@@ -233,10 +233,18 @@ del{color:var(--coral);text-decoration-thickness:1px}
 .d-meta{padding-bottom:12px}
 .d-meta .date{font-size:14px;color:var(--soft)}
 .d-meta h1{font-size:26px;font-weight:400;line-height:1.1;margin:4px 0}
-.d-meta h1.untitled{color:var(--soft);font-style:italic}
+/* Title edits in place: looks like a heading, underlines softly when tapped */
+.d-title{outline:none;border-radius:6px;padding:2px 4px;margin-left:-4px!important;cursor:text;transition:background .2s,box-shadow .2s;word-break:break-word}
+.d-title:empty::before{content:attr(data-ph);color:var(--soft);font-style:italic}
+.d-title:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.d-title:focus{background:var(--paper);box-shadow:0 0 0 1.5px var(--violet)}
+.edit-hint{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:12px;color:var(--faint)}
+.edit-hint svg{width:12px;height:12px}
+.d-imp{cursor:zoom-in;border-radius:50%;-webkit-tap-highlight-color:transparent}
 .d-meta small{font-size:13px;color:var(--soft)}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px}
-.acts button{min-height:50px;border-radius:14px;background:var(--line);font-size:15px}
+.acts button{min-height:64px;border-radius:14px;background:var(--line);font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;line-height:1.15}
+.acts svg{width:22px;height:22px;flex:none}
 .acts button:disabled{opacity:.5;cursor:default}
 .dstatus{font-size:14px;color:var(--soft);text-align:center;min-height:20px;margin:-8px 0 6px}
 .acts button:hover{background:rgba(143,108,240,.14)}
@@ -248,6 +256,9 @@ del{color:var(--coral);text-decoration-thickness:1px}
 
 /* Archive */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;margin-top:10px}
+.month{margin-top:14px}
+.month h2{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.month h2 span{font-weight:400;letter-spacing:0;color:var(--soft);opacity:.75}
 .grid button{display:grid;justify-items:center;gap:4px;padding:6px 2px;border-radius:14px;text-align:center}
 .grid button:hover{background:rgba(255,255,255,.55)}
 .grid svg{width:84px;height:84px}
@@ -286,6 +297,19 @@ del{color:var(--coral);text-decoration-thickness:1px}
 .sheet p{font-size:15px;line-height:1.55;color:var(--soft);margin-top:8px}
 .sheet .list{display:grid;gap:8px;margin-top:14px}
 .sheet .x{float:right;min-height:44px;min-width:44px;color:var(--soft)}
+.sheet .in{max-height:88vh;overflow:auto;overscroll-behavior:contain}
+.sheet .in.dragall{touch-action:none}
+.sheet .grab{height:22px;margin:-14px -22px 0;display:grid;place-items:center;touch-action:none;cursor:grab}
+.sheet .grab::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--faint);opacity:.7}
+.sheet h3{touch-action:none}
+/* Zoom: the imprint or picture grows out of its place */
+.zoom{position:fixed;inset:0;z-index:35;display:grid;place-items:center;align-content:center;gap:18px;padding:24px;background:color-mix(in srgb,var(--ivory) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:zoom-out}
+.zoom figure{display:grid;justify-items:center;gap:16px}
+.zoom svg{width:min(84vw,380px);height:min(84vw,380px);display:block}
+.zoom figcaption{display:grid;justify-items:center;gap:4px;text-align:center;transition:opacity .2s;animation:arrive .5s .2s ease both}
+.zoom figcaption b{font-size:22px;font-weight:400}
+.zoom figcaption span{font-size:13px;color:var(--soft);max-width:300px}
+.zoom .zx{font-size:13px;color:var(--faint);min-height:44px;transition:opacity .2s;animation:arrive .5s .35s ease both}
 .sheet .art{display:grid;place-items:center;margin-top:8px}
 .sheet .art svg{width:220px;height:220px}
 .sheet .lbl{display:block;font-size:13px;color:var(--soft);margin-top:16px}

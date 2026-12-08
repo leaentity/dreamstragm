@@ -33,7 +33,11 @@
     settings: svg('<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
     note: svg('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
     moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
-    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>')
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+    picture: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16.5l-5-5-8.5 7.5"/>'),
+    interpret: svg('<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a2 2 0 0 1-1-1.7z"/><path d="M12 7.5v4M10 9.5h4"/>'),
+    share: svg('<path d="M12 14.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 12.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-5.5"/>'),
+    pencil: svg('<path d="M14.5 5.5l4 4L9 19H5v-4z"/>')
   };
 
   /* ---------- The field: the one core dynamic effect ---------- */
@@ -172,7 +176,7 @@
     const dft = S.draft, [big, sub] = greeting(), n = D.dreams.length, top = threadCounts()[0];
     return `
       ${topBar()}
-      <div class="stage" id="stage"><p class="hint">touch the light — it moves with you</p></div>
+      <div class="stage" id="stage">${showHint() ? '<p class="hint">touch the light — it moves with you</p>' : ''}</div>
       <p class="dateline">${long(D.today)}</p>
       <h1 class="q" aria-label="${esc(big)}"><span aria-hidden="true">${letters(big)}</span></h1>
       <p class="sub">${esc(sub)}</p>
@@ -219,10 +223,26 @@
         <button data-a="circle"><b>Circle</b><span>${cL}</span></button></nav>`;
   }
 
+  /* The "touch the light" hint is for the first visit only; remembered on this browser (not dream data). */
+  let hintDone = false;
+  function showHint() {
+    if (hintDone) return false;
+    hintDone = true;
+    let seen = false; try { seen = localStorage.getItem('ds-b-hint') === '1'; localStorage.setItem('ds-b-hint', '1'); } catch (e) { /* storage blocked: show once per load */ }
+    return P.get('hint') === '1' || !seen;
+  }
+
+  /* 3b. Archive grouped by month, newest first. */
   function archive() {
+    const months = [];
+    [...D.dreams].sort((a, b) => b.date.localeCompare(a.date)).forEach(d => {
+      const k = d.date.slice(0, 7), last = months[months.length - 1];
+      last && last.k === k ? last.ds.push(d) : months.push({ k, ds: [d] });
+    });
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>${D.dreams.length} imprints</span></header>
-      ${D.dreams.length ? `<div class="grid">${D.dreams.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div>` : `<p class="empty">Nothing kept yet.</p>`}`;
+      ${months.length ? months.map(m => `<section class="month"><h2>${D.fmt(m.k + '-01', { month: 'long', year: 'numeric' })}<span>${m.ds.length}</span></h2>
+        <div class="grid">${m.ds.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div></section>`).join('') : `<p class="empty">Nothing kept yet.</p>`}`;
   }
 
   function patterns() {
@@ -330,15 +350,15 @@
     return `
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
-        <div class="d-imp" id="dimp">${I.art(d, swapIn ? 'imprint grow' : 'imprint')}</div>
-        <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="${d.title ? '' : 'untitled'}">${esc(d.title || 'Untitled')}</h1><small>${D.words(d.original)} words</small></div>
+        <div class="d-imp" id="dimp" role="button" tabindex="0" aria-label="Enlarge the ${d.picture ? 'picture' : 'imprint'}">${I.art(d, swapIn ? 'imprint grow' : 'imprint')}</div>
+        <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="Untitled">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
       <section class="paper">
         <div class="tabs"><button aria-pressed="${tab === 'gathered'}" data-a="tab:gathered">Gathered</button><button aria-pressed="${tab === 'original'}" data-a="tab:original">Your words</button></div>
         <div class="reading">${tab === 'gathered' ? esc(t.text) : D.markFillers(d.original)}</div>
         ${threadChips(d.tags)}
-        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</button><button data-a="sheet:interpret">Interpret</button><button data-a="sheet:share">Share</button></div>
+        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="sheet:interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
       <p class="caption">${d.picture ? 'Demo picture — the same sample scene for every dream. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
@@ -363,7 +383,16 @@
     const r = s.getBoundingClientRect();
     field.center = { x: .5, y: (r.top + r.height * .5 - c.top) / c.height }; if (D.reduced) field.still();
   }
-  const go = v => { view = v; placeField(); render(); window.scrollTo(0, 0); };
+  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2 };
+  const go = v => {
+    const from = view; view = v; placeField(); render(); window.scrollTo(0, 0);
+    if (D.reduced || from === v) return;
+    const dir = (DEPTH[v] ?? 1) >= (DEPTH[from] ?? 1) ? 1 : -1;
+    /* Animate the page's own children, not #app, so the fixed dock is not dragged along. */
+    [...app.children].filter(el => !el.classList.contains('doors-dock')).forEach((el, i) =>
+      el.animate([{ opacity: 0, transform: `translateX(${dir * 22}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 360, delay: Math.min(i, 4) * 25, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  };
   function placeField() {
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
     if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .24 }, .2);
@@ -399,14 +428,39 @@
 
   function bindSwipe() {
     const el = document.getElementById('swipe'); let x0 = null;
-    el.addEventListener('pointerdown', e => x0 = e.clientX);
+    el.addEventListener('pointerdown', e => { if (!e.target.closest('#dtitle')) x0 = e.clientX; });
     el.addEventListener('pointerup', e => {
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) < 8 && e.target.closest('#dimp')) { zoom(D.byId(curId)); return; }
       const { older, newer } = D.neighbours(curId);
       if (dx < -50 && older) nav(older.id); if (dx > 50 && newer) nav(newer.id);
     });
   }
   function nav(id) { curId = id; swapIn = !D.reduced; render(); }
+
+  /* Tap the imprint or picture: it grows out of its place to fill the screen; tap anywhere to put it back. */
+  function zoom(d) {
+    if (!d || painting.has(d.id) || document.querySelector('.zoom')) return;
+    const from = document.getElementById('dimp').getBoundingClientRect();
+    const z = document.createElement('div');
+    z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture ? 'Picture' : 'Imprint');
+    z.innerHTML = `<figure>${I.art(d, 'zbig')}<figcaption><b>${esc(d.title || 'Untitled')}</b><span>${d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    document.body.append(z);
+    const art = z.querySelector('svg'), to = art.getBoundingClientRect();
+    const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
+    const ease = { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' };
+    if (!D.reduced) { art.animate([{ transform: fromT }, { transform: 'none' }], ease); z.animate([{ backgroundColor: 'transparent' }, {}], ease); }
+    z.querySelector('.zx').focus({ preventScroll: true });
+    const close = () => {
+      removeEventListener('keydown', esc_);
+      if (D.reduced) { z.remove(); return; }
+      art.animate([{ transform: 'none' }, { transform: fromT }], { ...ease, duration: 340, fill: 'forwards' });
+      z.animate([{}, { backgroundColor: 'transparent' }], { duration: 340, fill: 'forwards' }).onfinish = () => z.remove();
+      z.querySelector('figcaption').style.opacity = 0; z.querySelector('.zx').style.opacity = 0;
+    };
+    const esc_ = e => { if (e.key === 'Escape') close(); };
+    z.addEventListener('click', close, { once: true }); addEventListener('keydown', esc_);
+  }
 
   async function startRec() {
     D.beginRec(S.draft); rec = 'recording'; view = 'record'; cue = '';
@@ -526,8 +580,43 @@
         <p class="note">Fades out gently at the end. Not yet tested with a phone screen locked.</p>`;
     }
     sheetKind = kind;
-    sheetEl.innerHTML = `<div class="in" role="dialog" aria-modal="true"><button class="x" data-a="close">Close</button>${body}</div>`;
+    sheetEl.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div><button class="x" data-a="close">Close</button>${body}</div>`;
     sheetEl.hidden = false;
+    bindSheetDrag(sheetEl.querySelector('.in'));
+  }
+  /* Pull a sheet down to close it. Short sheets drag from anywhere; tall ones from the handle and title. */
+  let dragged = false;
+  function bindSheetDrag(inEl) {
+    const fits = inEl.scrollHeight <= inEl.clientHeight + 1;
+    inEl.classList.toggle('dragall', fits);
+    let y0 = null, t0 = 0, dy = 0;
+    inEl.addEventListener('pointerdown', e => {
+      if (e.button > 0 || e.target.closest('input,textarea,.seg,.opts')) return;
+      if (!fits && !e.target.closest('.grab,h3')) return;
+      y0 = e.clientY; t0 = performance.now(); dy = 0; dragged = false;
+    });
+    inEl.addEventListener('pointermove', e => {
+      if (y0 === null) return;
+      dy = Math.max(0, e.clientY - y0);
+      if (dy > 6 && !dragged) { dragged = true; inEl.setPointerCapture(e.pointerId); inEl.style.animation = 'none'; }
+      if (dragged) { inEl.style.transform = `translateY(${dy}px)`; sheetEl.style.background = `rgba(43,24,56,${.25 * Math.max(0, 1 - dy / 320)})`; }
+    });
+    const end = () => {
+      if (y0 === null) return; y0 = null;
+      if (!dragged) return;
+      const fast = dy / Math.max(1, performance.now() - t0) > .6;
+      if (dy > 90 || (fast && dy > 30)) {
+        inEl.style.transition = 'transform .22s ease-in'; inEl.style.transform = 'translateY(105%)';
+        setTimeout(() => { inEl.style.cssText = ''; sheetEl.style.background = ''; closeSheet(); }, 220);
+      } else {
+        inEl.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; inEl.style.transform = ''; sheetEl.style.background = '';
+        setTimeout(() => { inEl.style.transition = ''; }, 300);
+      }
+      setTimeout(() => { dragged = false; }, 0);
+    };
+    inEl.addEventListener('pointerup', end); inEl.addEventListener('pointercancel', end);
+    /* A drag should not also count as a tap on whatever it started on. */
+    inEl.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
   /* ---------- Events ---------- */
@@ -604,7 +693,23 @@
     }
   });
   let typeTimer;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSheet();
+    if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
+  });
+  /* Renaming a dream in place: saved as you type, Enter or tapping away finishes. */
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'dtitle') return;
+    const d = D.byId(curId); if (d) d.title = e.target.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+  });
+  document.addEventListener('focusout', e => {
+    if (e.target.id !== 'dtitle') return;
+    const d = D.byId(curId); if (!d) return;
+    e.target.textContent = d.title; window.getSelection()?.removeAllRanges();
+    if (d.title !== e.target.dataset.was) toast(d.title ? 'Renamed' : 'Title cleared');
+  });
+  document.addEventListener('focusin', e => { if (e.target.id === 'dtitle') e.target.dataset.was = D.byId(curId)?.title || ''; });
 
   placeField(); render();
 })();
