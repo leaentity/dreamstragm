@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · 花瓣图鉴与规则（提议）</title>
+<style>
+  :root{--ink:#2b1838;--soft:#6e5a7e;--line:rgba(43,24,56,.12);--paper:#fffaf3;--ivory:#f6efe4}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 28px 60px;background:var(--ivory);color:var(--ink);font-family:"Seravek","Gill Sans","Trebuchet MS",system-ui,sans-serif;line-height:1.45}
+  h1{font-weight:300;font-size:32px;margin:0 0 6px}
+  h2{font-weight:400;font-size:22px;margin:36px 0 4px}
+  p.lead,p.sub{margin:0;color:var(--soft);font-size:15px;max-width:72ch}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft);vertical-align:2px}
+  .tag.new{background:var(--ink);color:var(--paper);box-shadow:none}
+  .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+  .card{background:var(--paper);border-radius:18px;padding:12px 14px 14px;box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:72px 1fr;gap:4px 12px;align-items:start}
+  .card svg.fl{width:72px;height:72px;grid-row:span 3}
+  .card b{font-size:17px;font-weight:500}
+  .card .zh{color:var(--soft);font-size:14px;margin-left:4px}
+  .card .w{grid-column:1/-1;font-size:12.5px;color:var(--soft);margin-top:6px}
+  .card .sh{font-size:12px;color:var(--soft)}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;max-width:860px}
+  .steps li{counter-increment:s;background:var(--paper);border-radius:14px;padding:10px 14px 10px 48px;position:relative;box-shadow:inset 0 0 0 1px var(--line)}
+  .steps li::before{content:counter(s);position:absolute;left:14px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:13px}
+  .steps li.off{opacity:.55}
+  .steps li.on{box-shadow:inset 0 0 0 2px #8f6cf0}
+  .steps small{display:block;color:var(--soft);font-size:13px}
+  .try{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  input,select,textarea,button{font:inherit;color:inherit}
+  input,select{min-height:42px;padding:0 12px;border-radius:12px;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+  input{width:200px}
+  textarea{width:100%;max-width:640px;min-height:120px;padding:10px 12px;border-radius:14px;border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
+  button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+  button.dark{background:var(--ink);color:var(--paper);box-shadow:none}
+  .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ex button{min-height:34px;font-size:14px}
+  .result{display:flex;gap:16px;align-items:center;margin-top:14px;background:var(--paper);border-radius:18px;padding:12px 16px;max-width:640px;box-shadow:inset 0 0 0 1px var(--line);min-height:96px}
+  .result svg{width:72px;height:72px;flex:none}
+  .result p{margin:2px 0}
+  .dream{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:14px}
+  .dream svg{width:220px;height:220px;flex:none}
+  .threads{font-size:14px;margin:8px 0 0;padding:0;list-style:none}
+  .threads li{margin:4px 0}
+  .threads i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+  .note{font-size:13px;color:var(--soft);margin-top:10px;max-width:72ch}
+</style>
+</head>
+<body>
+<h1>花瓣图鉴 · 提议</h1>
+<p class="lead">每种元素是一条公开规则：一种花瓣形状、一种颜色、一张中英文词表。花瓣只说明“这个梦里提到了什么”，不解释它的意思。这一页只是方案，B 里现在还是原来的 8 种。</p>
+
+<h2>1 · 元素家族 <span class="tag">现有 8 种</span> <span class="tag new">新增 8 种</span></h2>
+<p class="sub">每张卡左边是只有这一种元素时的花。形状负责辨认，颜色是辅助：16 种颜色难免接近，形状都不一样。现有的 8 种形状和颜色不变，只是 “家人” 扩成 “家人与熟人”，“房间” 扩成 “房间与地点”，给下面第 3 步用。</p>
+<div class="lib" id="lib"></div>
+
+<h2>2 · 遇到没设计过的词</h2>
+<p class="sub">按顺序找，前一步找到就停。每一步都是固定规则，同一个词在任何梦里都得到同一片花瓣。</p>
+<ol class="steps" id="steps">
+  <li data-s="1"><b>你的归类</b><small>你把某个词归到一个家族（比如 “钢琴 → 物品”），存在这个浏览器里，以后都用这个。你的选择永远排第一。</small></li>
+  <li data-s="2"><b>内置词表</b><small>上面 16 个家族的中英文词表。英文按整词匹配，也认复数和 -ed / -ing；中文按列出的词组匹配，尽量不用单字，避免 “上海” 被当成 “海”。</small></li>
+  <li data-s="3"><b>标签类型</b><small>你加过的人物、地点标签（11.14 的 person / place）：人物 → 家人与熟人，地点 → 房间与地点。比如 “Lin”“上海”。</small></li>
+  <li data-s="4" class="off"><b>AI 建议（接入后）</b><small>只能从这 16 个家族里选一个，作为建议显示并标明是 AI 给的；你确认后存进第 1 步，以后不再调用。演示版没有这一步。</small></li>
+  <li data-s="5"><b>其他</b><small>都没找到：用最朴素的椭圆花瓣，颜色由这个词本身按规则算出（6 种安静的颜色之一）。同一个词永远同一个颜色，但不代表任何意思。</small></li>
+</ol>
+<div class="try">
+  <input id="word" placeholder="输入一个词，比如 钢琴" aria-label="要试的词">
+  <select id="type" aria-label="标签类型"><option value="">不是标签</option><option value="person">人物标签</option><option value="place">地点标签</option></select>
+  <select id="mine" aria-label="你的归类"><option value="">不手动归类</option></select>
+</div>
+<div class="ex" id="ex"></div>
+<div class="result" id="result" aria-live="polite"></div>
+<p class="note">“你的归类”在这一页只是演示，刷新就没了，也不会写进 B 的数据。</p>
+
+<h2>3 · 用一整个梦试试</h2>
+<p class="sub">和 B 现在的规则一样：最先出现最多的元素决定外圈形状，前两个决定颜色；梦够长（40 个词以上，中文按 2 个字算 1 个词）时，第二个元素的形状、第三个的颜色做成内圈；花瓣数 = 句子数 + 元素数，3 到 10 片。</p>
+<div class="ex" id="dex"></div>
+<div class="dream">
+  <textarea id="dtext" aria-label="梦的文字"></textarea>
+  <div><div id="dflower"></div><ul class="threads" id="dthreads"></ul></div>
+</div>
+<p class="note">示例梦是我写的演示文字，不是真实记录。</p>
+
+<script src="../shared/demo.js?v=r60"></script>
+<script src="imprint.js?v=r60"></script>
+<script src="petal-library.js?v=r60"></script>
+<script>
+  /* Display only: draws with imprint.js's own petal shapes; nothing is saved. */
+  const { FAMILIES, BY, resolve, hitsOf } = PetalLibrary, I = Imprint, INK = '#2b1838';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const SHAPE_ZH = { drop: '水滴', square: '方块', arch: '拱门', leaf: '叶片', fan: '扇形', heart: '心形', blade: '细刃', dot: '圆头针',
+    hook: '下坠的弯钩', chevron: '往外的箭头', tooth: '牙齿（根朝里）', sprig: '小枝', ray: '光芒', crescent: '月牙', diamond: '菱形', hollow: '空心椭圆', oval: '椭圆' };
+
+  /* The same rules as imprint.js spec(): outer shape and colours from the first two families, inner ring from the next. */
+  function flower(info, { n = 8, rot = -90, words = 0 } = {}) {
+    if (!info.length) info = [I.NONE];
+    const out = info[0], [L, W] = I.SIZE[out.shape], cols = info.slice(0, 2).map(x => x.c), marks = [];
+    for (let i = 0; i < n; i++) marks.push(`<path d="${I.petalPath(out.shape, 54, L, W)}" fill="${cols[i % cols.length]}" opacity=".72" transform="rotate(${(rot + i * 360 / n).toFixed(1)} 50 50)"/>`);
+    if (words >= 40 && info.length > 1) {
+      const inn = info[1], [l2, w2] = I.SIZE[inn.shape], m = Math.max(3, Math.round(n / 2));
+      for (let i = 0; i < m; i++) marks.push(`<path d="${I.petalPath(inn.shape, 52, l2 * .5, w2 * .6)}" fill="${(info[2] || info[1]).c}" opacity=".92" transform="rotate(${(rot + (i + .5) * 360 / m).toFixed(1)} 50 50)"/>`);
+    }
+    return `<svg class="fl" viewBox="0 0 100 100" aria-hidden="true">${marks.join('')}<circle cx="50" cy="50" r="3.4" fill="${INK}"/></svg>`;
+  }
+
+  /* 1 · Library */
+  document.getElementById('lib').innerHTML = FAMILIES.map(x => `<div class="card">${flower([x])}
+    <div><b>${esc(x.en)}</b><span class="zh">${esc(x.zh)}</span></div>
+    <div><span class="tag ${x.is === 'new' ? 'new' : ''}">${x.is === 'new' ? '新增' : '现有'}</span></div>
+    <div class="sh">${SHAPE_ZH[x.shape]}</div>
+    <div class="w">${esc(x.words.slice(0, 6).join(', '))}<br>${esc(x.zhw.slice(0, 6).join('、'))}</div></div>`).join('')
+    + `<div class="card">${flower([PetalLibrary.other('钢琴')])}<div><b>Other</b><span class="zh">其他</span></div><div><span class="tag">兜底</span></div><div class="sh">椭圆，颜色由词算出</div><div class="w">没有家族的词，见第 2 部分第 5 步</div></div>`
+    + `<div class="card">${flower([])}<div><b>None</b><span class="zh">无</span></div><div><span class="tag">现有</span></div><div class="sh">灰色椭圆</div><div class="w">梦里一个元素都没有时</div></div>`;
+
+  /* 2 · One word */
+  const user = {}, $ = id => document.getElementById(id);
+  $('mine').innerHTML += FAMILIES.map(x => `<option value="${x.id}">归到 ${esc(x.zh)}</option>`).join('');
+  const STEP = { 1: '第 1 步 · 你的归类', 2: '第 2 步 · 内置词表', 3: '第 3 步 · 标签类型', 5: '第 5 步 · 其他' };
+  function tryWord() {
+    const w = $('word').value.trim(), key = w.toLowerCase();
+    if ($('mine').value) user[key] = $('mine').value; else delete user[key];
+    const r = resolve(w, { type: $('type').value, user });
+    document.querySelectorAll('#steps li').forEach(li => li.classList.toggle('on', !!r && Number(li.dataset.s) === r.step));
+    $('result').innerHTML = r ? `${flower([r.fam])}<div><p><b translate="no">${esc(w)}</b> → ${esc(r.fam.zh)} · ${esc(r.fam.en)}</p><p class="note" style="margin:0">${STEP[r.step]}${r.step === 5 ? '：颜色由这个词算出，不代表含义' : ''}</p></div>` : '<p class="note" style="margin:0">输入一个词看看它会得到哪片花瓣。</p>';
+  }
+  const EX = [['钢琴', '', ''], ['钢琴', '', 'Objects'], ['teeth', '', ''], ['falling', '', ''], ['Lin', 'person', ''], ['上海', 'place', ''], ['上海', '', ''], ['lighthouse', '', ''], ['萤火虫', '', '']];
+  $('ex').innerHTML = EX.map(([w, t, m], i) => `<button data-i="${i}">${esc(w)}${t ? `（${t === 'person' ? '人物' : '地点'}标签）` : ''}${m ? `（归到${BY[m].zh}）` : ''}</button>`).join('');
+  $('ex').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const [w, t, m] = EX[b.dataset.i]; $('word').value = w; $('type').value = t; $('mine').value = m; tryWord(); });
+  ['word', 'type', 'mine'].forEach(id => $(id).addEventListener('input', tryWord));
+  tryWord();
+
+  /* 3 · A whole dream */
+  const DREAMS = [
+    ['中文示例', '我在一座灯塔里，楼梯一直往下转。外面是漆黑的大海，月亮很低。我好像在找我的钥匙，然后突然往下掉，醒了。'],
+    ['English sample', 'I was in a hotel and my teeth kept falling out. My sister was chasing a dog down the hallway. Outside it was night and the moon was huge. I woke up before the elevator doors opened.'],
+    ['没有元素的梦', '我在排队，但不知道在等什么。']
+  ];
+  $('dex').innerHTML = DREAMS.map(([t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
+  $('dex').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('dtext').value = DREAMS[b.dataset.i][1]; drawDream(); });
+  function drawDream() {
+    const text = $('dtext').value, hits = hitsOf(text), order = FAMILIES.map(x => x.id);
+    const ids = Object.keys(hits).sort((a, b) => hits[b].length - hits[a].length || order.indexOf(a) - order.indexOf(b));
+    const sentences = (text.match(/[^.!?。！？]+[.!?。！？]*/g) || []).filter(s => s.trim()).length;
+    const words = (text.match(/[A-Za-z']+/g) || []).length + Math.round((text.match(/[㐀-鿿]/g) || []).length / 2);
+    const n = Math.max(3, Math.min(10, sentences + ids.length)), rot = (DS.hash(text) % 360) - 90;
+    $('dflower').innerHTML = flower(ids.slice(0, 3).map(id => BY[id]), { n, rot, words });
+    $('dthreads').innerHTML = ids.length ? ids.map((id, k) => `<li><i style="background:${BY[id].c}"></i>${esc(BY[id].zh)}：<span translate="no">${esc(hits[id].join('、'))}</span>${k > 2 ? '（只用前 3 个）' : ''}</li>`).join('')
+      + `<li class="note">${n} 片花瓣 · 约 ${words} 个词${words >= 40 && ids.length > 1 ? ' · 有内圈' : ''}</li>` : '<li class="note">没有匹配到元素：灰色椭圆。</li>';
+  }
+  $('dtext').addEventListener('input', drawDream);
+  $('dtext').value = DREAMS[0][1]; drawDream();
+</script>
+</body>
+</html>

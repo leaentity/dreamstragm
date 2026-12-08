@@ -17,7 +17,9 @@
     Animals: { c: '#b9825a', shape: 'dot' }
   };
   const NONE = { c: '#b9a9bf', shape: 'oval' };
-  const SIZE = { oval: [30, 9], drop: [30, 11], square: [26, 9], arch: [30, 7], leaf: [31, 10], fan: [28, 12], heart: [29, 11], blade: [34, 5.5], dot: [30, 8.5] };
+  /* hook … hollow are proposed shapes for the larger petal library (petals.html); no thread uses them yet. */
+  const SIZE = { oval: [30, 9], drop: [30, 11], square: [26, 9], arch: [30, 7], leaf: [31, 10], fan: [28, 12], heart: [29, 11], blade: [34, 5.5], dot: [30, 8.5],
+    hook: [30, 9], chevron: [30, 9], tooth: [28, 9], sprig: [32, 9], ray: [32, 7], crescent: [32, 6], diamond: [31, 9], hollow: [30, 9.5] };
   const INK = '#2b1838';
 
   const f = n => n.toFixed(1);
@@ -32,6 +34,17 @@
       case 'heart': return `M${f(b)} ${y0} C${f(b + L * .25)} ${f(y0 - W * 1.4)} ${f(t + L * .1)} ${f(y0 - W * 1.1)} ${f(t)} ${f(y0 - W * .25)} L${f(b + L * .82)} ${y0} L${f(t)} ${f(y0 + W * .25)} C${f(t + L * .1)} ${f(y0 + W * 1.1)} ${f(b + L * .25)} ${f(y0 + W * 1.4)} ${f(b)} ${y0}Z`;
       case 'blade': return `M${f(b)} ${y0} Q${f(b + L * .55)} ${f(y0 - W * 2)} ${f(t)} ${y0} Q${f(b + L * .55)} ${f(y0 + W * 2)} ${f(b)} ${y0}Z`;
       case 'dot': { const R = W * 1.2, cx = t - R; return `M${f(b)} ${f(y0 - 1.2)}H${f(cx)}V${f(y0 + 1.2)}H${f(b)}Z M${f(cx - R)} ${y0} a${f(R)} ${f(R)} 0 1 0 ${f(2 * R)} 0 a${f(R)} ${f(R)} 0 1 0 ${f(-2 * R)} 0Z`; }
+      case 'hook': return `M${f(b)} ${y0} C${f(b + L * .3)} ${f(y0 - W * 1.6)} ${f(t + W * .3)} ${f(y0 - W * 1.2)} ${f(t)} ${f(y0 + W * .3)} C${f(t - L * .12)} ${f(y0 - W * .15)} ${f(b + L * .5)} ${f(y0 + W * .9)} ${f(b)} ${y0}Z`;
+      case 'chevron': return `M${f(b + L * .15)} ${f(y0 - W)} L${f(b + L * .58)} ${f(y0 - W)} L${f(t)} ${y0} L${f(b + L * .58)} ${f(y0 + W)} L${f(b + L * .15)} ${f(y0 + W)} L${f(b + L * .57)} ${y0}Z`;
+      /* A tooth: two roots toward the centre, a flat crown outward. */
+      case 'tooth': return `M${f(b)} ${f(y0 - W * .6)} Q${f(b + L * .45)} ${f(y0 - W * 1.15)} ${f(t - L * .15)} ${f(y0 - W)} Q${f(t)} ${f(y0 - W * .95)} ${f(t)} ${f(y0 - W * .5)} L${f(t)} ${f(y0 + W * .5)} Q${f(t)} ${f(y0 + W * .95)} ${f(t - L * .15)} ${f(y0 + W)} Q${f(b + L * .45)} ${f(y0 + W * 1.15)} ${f(b)} ${f(y0 + W * .6)} L${f(b + L * .3)} ${y0}Z`;
+      case 'sprig': { const e = (cx, cy, rx, ry) => `M${f(cx - rx)} ${f(cy)} a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0 a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
+        return `M${f(b)} ${f(y0 - .9)}H${f(t - W * 1.75)}V${f(y0 + .9)}H${f(b)}Z ` + e(b + L * .42, y0 - W * .62, W * .8, W * .48) + e(b + L * .64, y0 + W * .62, W * .8, W * .48) + e(t - W * .85, y0, W * .9, W * .52); }
+      case 'ray': return `M${f(b)} ${f(y0 - W)} L${f(t)} ${y0} L${f(b)} ${f(y0 + W)}Z`;
+      case 'crescent': return `M${f(b)} ${y0} Q${f(b + L * .5)} ${f(y0 - W * 2.6)} ${f(t)} ${y0} Q${f(b + L * .5)} ${f(y0 - W * .8)} ${f(b)} ${y0}Z`;
+      case 'diamond': return `M${f(b)} ${y0} L${f(b + L * .55)} ${f(y0 - W)} L${f(t)} ${y0} L${f(b + L * .55)} ${f(y0 + W)}Z`;
+      /* An outlined oval: the inner oval runs the other way, so it is cut out. */
+      case 'hollow': return `M${f(b)} ${y0} a${f(L / 2)} ${f(W)} 0 1 0 ${f(L)} 0 a${f(L / 2)} ${f(W)} 0 1 0 ${f(-L)} 0Z M${f(b + L * .2)} ${y0} a${f(L * .3)} ${f(W * .45)} 0 1 1 ${f(L * .6)} 0 a${f(L * .3)} ${f(W * .45)} 0 1 1 ${f(-L * .6)} 0Z`;
       default: return `M${f(b)} ${y0} a${f(L / 2)} ${f(W)} 0 1 0 ${f(L)} 0 a${f(L / 2)} ${f(W)} 0 1 0 ${f(-L)} 0Z`;
     }
   }
@@ -164,5 +177,5 @@
     requestAnimationFrame(tick);
   }
 
-  window.Imprint = { THREAD, NONE, threadsOf, spec, petals, picture, art, swatch, develop };
+  window.Imprint = { THREAD, NONE, SIZE, petalPath, threadsOf, spec, petals, picture, art, swatch, develop };
 })();
