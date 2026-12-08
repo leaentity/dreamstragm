@@ -138,7 +138,7 @@
   function endRec(d, sig) { const r = liveText(d, sig); d.text = r.text.trim(); d.wordIdx = r.n; d.secs = r.secs; sig.stop(); }
 
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const fmt = (d, o) => parse(d).toLocaleDateString('en-GB', o);
+  const fmt = (d, o) => parse(d).toLocaleDateString(window.I18n?.intl?.() || 'en-GB', o);
 
   window.DS = {
     reduced, today, parse, iso, esc, fmt, mmss, dreams, byId, neighbours, sortDreams,

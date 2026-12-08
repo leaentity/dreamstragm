@@ -151,7 +151,7 @@
 
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
   const long = d => D.fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
-  const threadChips = (tags, kinds = {}) => tags.length ? `<div class="chips">${tags.map(x => D.THEMES[x] ? `<span class="chip">${I.swatch(x)}${esc(x)}</span>` : `<span class="chip x">${esc(x)}<small>${esc(kinds[x] === 'place' ? 'place' : kinds[x] === 'person' ? 'person' : '')}</small></span>`).join('')}</div>` : '';
+  const threadChips = (tags, kinds = {}) => tags.length ? `<div class="chips">${tags.map(x => D.THEMES[x] ? `<span class="chip">${I.swatch(x)}${esc(x)}</span>` : `<span class="chip x"><span translate="no">${esc(x)}</span><small>${esc(kinds[x] === 'place' ? 'place' : kinds[x] === 'person' ? 'person' : '')}</small></span>`).join('')}</div>` : '';
   function threadCounts() {
     const c = {}; D.dreams.forEach(x => x.tags.forEach(t => c[t] = (c[t] || 0) + 1));
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
@@ -160,10 +160,10 @@
   /* ---------- Greeting: changes with the time of day; letters wake from a blur ---------- */
   const hour = P.has('hour') ? Number(P.get('hour')) : new Date().getHours();
   function greeting() {
-    if (hour >= 4 && hour < 11) return ['Welcome back.', 'Where did you go last night?'];
-    if (hour >= 11 && hour < 18) return ['Hello again.', 'Anything left from last night?'];
-    if (hour >= 18 && hour < 22) return ['Evening.', 'Put on a sound and let the day go.'];
-    return ['Sleep well.', 'If a dream wakes you, tell it here.'];
+    /* Translated before it is split into letters, since each letter is its own element. */
+    const g = hour >= 4 && hour < 11 ? ['Welcome back.', 'Where did you go last night?'] : hour >= 11 && hour < 18 ? ['Hello again.', 'Anything left from last night?']
+      : hour >= 18 && hour < 22 ? ['Evening.', 'Put on a sound and let the day go.'] : ['Sleep well.', 'If a dream wakes you, tell it here.'];
+    return g.map(x => I18n.t(x));
   }
   const letters = s => [...s].map((c, i) => c === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(c)}</span>`).join('');
 
@@ -285,7 +285,7 @@
         : held ? `<button class="resume" data-a="resumeHeld:${held.id}"><b>Continue</b> · “${esc(held.pendingDraft.text.slice(0, 42))}…”</button>` : ''}
       <section class="recent">
         <div class="rh"><h2>Recent imprints</h2></div>
-        ${n ? `<div class="strip">${D.dreams.slice(0, 5).map((d, k) => `<button class="imp-btn" style="--o:${k}" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d, firstHome ? 'imprint grow' : 'imprint')}<span>${short(d.date)}</span></button>`).join('')}</div>`
+        ${n ? `<div class="strip">${D.dreams.slice(0, 5).map((d, k) => `<button class="imp-btn" style="--o:${k}" data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}, ${long(d.date)}">${I.art(d, firstHome ? 'imprint grow' : 'imprint')}<span>${short(d.date)}</span></button>`).join('')}</div>`
           : `<p class="empty">No imprints yet. The first dream you keep will leave one here.</p>`}
       </section>
       ${doors(n, top)}
@@ -351,7 +351,7 @@
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>${D.dreams.length} imprints</span></header>
       ${months.length ? months.map(m => `<section class="month"><h2>${D.fmt(m.k + '-01', { month: 'long', year: 'numeric' })}<span>${m.ds.length}</span></h2>
-        <div class="grid">${m.ds.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div></section>`).join('') : `<p class="empty">Nothing kept yet.</p>`}`;
+        <div class="grid">${m.ds.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div></section>`).join('') : `<p class="empty">Nothing kept yet.</p>`}`;
   }
 
   function patterns() {
@@ -362,7 +362,7 @@
       <p class="sub">Each thread has its own petal and colour. Counts come from the dreams you kept.</p>
       ${rows.length ? `<div class="trows">${rows.map(([k, c]) => `
         <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
-        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => d.tags.includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
+        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => d.tags.includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
         : `<p class="empty">Keep a few dreams and their threads will gather here.</p>`}
       ${unused.length ? `<p class="note">Not seen yet: ${unused.join(', ')}.</p>` : ''}`;
   }
@@ -377,7 +377,7 @@
     const src = postSeed(p), img = p.imageId ? BStore.pictureUrl(p.imageId) : p.imgUrl || '';
     return `<article class="post${own ? ' own' : ''}${fresh ? ' fresh' : ''}">${I.petals(src)}<div>
       <p class="who"><b>${own ? 'You' : esc(p.name)}</b> · ${preview ? 'now' : own ? ago(p.at) : esc(p.when)}</p>
-      ${p.text ? `<p>${esc(p.text)}</p>` : '<p class="dim">Shared threads only.</p>'}
+      ${p.text ? `<p translate="no">${esc(p.text)}</p>` : '<p class="dim">Shared threads only.</p>'}
       ${threadChips(p.tags)}
       ${img ? `<img class="ppic" src="${img}" alt="Picture shared with this post">` : ''}
       ${p.card ? `<div class="pcard">${cardFace(p.card, src)}</div>` : ''}
@@ -409,6 +409,8 @@
   const pubThemes = () => { const d = (pub.from ? D.byId(pub.from) : null); return [...new Set([...(d ? d.tags.filter(t => D.THEMES[t]) : Object.keys(D.themeHits(pub.text))), ...pub.tags])]; };
   /* Names you added to this dream that also appear in the public words — worth a second look. */
   const pubNames = () => { const d = (pub.from ? D.byId(pub.from) : null); if (!d || pub.mode !== 'words') return []; const t = pub.text.toLowerCase(); return d.tags.filter(x => !D.THEMES[x] && t.includes(x.toLowerCase())); };
+  const namesNote = (names, d) => names.length ? I18n.t(names.length === 1 ? 'Mentions {names} — you added this name to the dream. Remove it here if you’d rather not share.' : 'Mentions {names} — you added these names to the dream. Remove them here if you’d rather not share.', { names: names.join(I18n.t(', ')) })
+    : d ? I18n.t('Changing these words here does not change your dream.') : '';
   const pubPost = () => {
     const d = (pub.from ? D.byId(pub.from) : null), pic = d?.pictures.find(p => p.id === pub.picId), card = d?.cards.find(c => c.id === pub.cardId);
     return { text: pub.mode === 'words' ? pub.text.trim() : '', tags: pub.tags.filter(t => D.THEMES[t]), imgUrl: pic ? BStore.pictureUrl(pic.id) : '', pictureId: pic?.id || '', card: card ? { guide: card.guide, date: card.date, fields: card.fields } : null };
@@ -423,12 +425,12 @@
         <span class="lbl">From</span>
         <div class="srcstrip" role="group" aria-label="Choose a dream or free writing">
           <button aria-pressed="${!pub.from}" data-a="pubSrc:"><span class="free" aria-hidden="true">✎</span><small>Free writing</small></button>
-          ${D.dreams.filter(x => !x.unfinished).map(x => `<button aria-pressed="${pub.from === x.id}" data-a="pubSrc:${x.id}" aria-label="${esc(x.title || 'Untitled')}, ${long(x.date)}">${I.art(x)}<small>${esc(x.title || 'Untitled')}</small></button>`).join('')}
+          ${D.dreams.filter(x => !x.unfinished).map(x => `<button aria-pressed="${pub.from === x.id}" data-a="pubSrc:${x.id}" aria-label="${esc(x.title || I18n.t('Untitled'))}, ${long(x.date)}">${I.art(x)}<small${x.title ? ' translate="no"' : ''}>${esc(x.title || 'Untitled')}</small></button>`).join('')}
         </div>
         ${d ? `<span class="lbl">What to share</span><div class="seg"><button aria-pressed="${pub.mode === 'words'}" data-a="pubMode:words">Words</button><button aria-pressed="${pub.mode === 'threads'}" data-a="pubMode:threads">Threads only</button></div>` : ''}
         ${pub.mode === 'words' ? `<span class="lbl">Public words · check for names and private details</span>
           <textarea class="reading edit" data-p="text" maxlength="2000" aria-label="Public words" placeholder="${d ? '' : 'Write what you would like to share.'}">${esc(pub.text)}</textarea>
-          <p class="note" id="pubNames">${names.length ? `Mentions ${names.map(esc).join(', ')} — you added ${names.length === 1 ? 'this name' : 'these names'} to the dream. Remove ${names.length === 1 ? 'it' : 'them'} here if you’d rather not share.` : d ? 'Changing these words here does not change your dream.' : ''}</p>`
+          <p class="note" id="pubNames">${namesNote(names.map(esc), d)}</p>`
         : '<p class="note">Only the threads below are shared — none of your words.</p>'}
         <span class="lbl">Threads to show</span>
         <div class="chips" id="pubThreads">${themes.length ? themes.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'}</div>
@@ -459,7 +461,7 @@
       pub = null; go('circle'); toast('Shared to this browser’s Circle');
     } catch (e) {
       if (b) { b.disabled = false; b.textContent = 'Share · demo'; }
-      toast((e.message || 'Could not share.') + ' Nothing was posted.');
+      toast([e.message || 'Could not share.', 'Nothing was posted.']);
     }
   }
   function redrawPub(focus) {
@@ -471,7 +473,7 @@
     const d = S.draft, voice = d.mode === 'voice', live = voice && rec === 'recording', empty = !d.text.trim();
     let body, controls;
     if (live) {
-      body = `<p class="transcript" id="live" aria-live="polite"></p>`;
+      body = `<p class="transcript" id="live" aria-live="polite" translate="no"></p>`;
       controls = `<button class="pill big" data-a="stop">I’m done</button>`;
     } else if (voice && empty && !d.secs) {
       body = `<p class="transcript"><span class="wait">Speak in any order. Stuck? Tap a question above.</span></p>`;
@@ -518,7 +520,7 @@
   function extraBlock(d) {
     const list = d.extra || [], k = d.xtype || 'person';
     return `<span class="lbl">People and places</span>
-      ${list.length ? `<div class="chips">${list.map((e, i) => `<button class="chip x" data-a="unextra:${i}" aria-label="Remove ${esc(e.name)}">${esc(e.name)}<small>${e.type}</small><span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
+      ${list.length ? `<div class="chips">${list.map((e, i) => `<button class="chip x" data-a="unextra:${i}" aria-label="Remove ${esc(e.name)}"><span translate="no">${esc(e.name)}</span><small>${e.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
       <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person or place" aria-label="Name of a person or place" autocomplete="off">
         <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${x === 'person' ? 'Person' : 'Place'}</button>`).join('')}</div>
         <button class="tlink" data-a="addextra">Add</button></div>`;
@@ -537,16 +539,16 @@
     if (review.state === 'processing') return `
       <header class="top"><span>Gathering</span><button data-a="edit">Cancel</button></header>
       <div class="stage" style="height:40vh"><div class="gather" role="status"><b>Gathering your words…</b><span>Simulated tidy-up · no AI</span></div></div>
-      <section class="paper"><p class="threads"><span style="font-size:13px;color:var(--soft)">Your words, kept as they are</span></p><div class="reading dim">${esc(d.text)}</div></section>`;
+      <section class="paper"><p class="threads"><span style="font-size:13px;color:var(--soft)">Your words, kept as they are</span></p><div class="reading dim" translate="no">${esc(d.text)}</div></section>`;
     if (review.state === 'failed' && review.why) return `
       <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
       <div class="stage" style="height:22vh"></div>
-      <section class="paper"><p class="notice"><b>Your words couldn’t be saved first.</b>${esc(review.why)} Nothing was sent, and your words are still here.</p><div class="reading dim">${esc(d.text)}</div>
+      <section class="paper"><p class="notice"><b>Your words couldn’t be saved first.</b>${esc(review.why)} Nothing was sent, and your words are still here.</p><div class="reading dim" translate="no">${esc(d.text)}</div>
         <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="edit">Back to writing</button></div></section>`;
     if (review.state === 'failed') return `
       <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
       <div class="stage" style="height:22vh"></div>
-      <section class="paper"><p class="notice"><b>The tidy-up didn’t come back.</b>${BStore.persistent ? 'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.' : 'Your words are safe here.'}</p><div class="reading dim">${esc(d.text)}</div>
+      <section class="paper"><p class="notice"><b>The tidy-up didn’t come back.</b>${BStore.persistent ? 'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.' : 'Your words are safe here.'}</p><div class="reading dim" translate="no">${esc(d.text)}</div>
         <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="keepRaw">Keep as written</button></div></section>`;
     if (review.state === 'empty') return `
       <header class="top"><span>Almost</span><button data-a="edit">Back</button></header>
@@ -560,7 +562,7 @@
         <div class="tabs"><button aria-pressed="${rtab === 'gathered'}" data-a="rtab:gathered">Gathered</button><button aria-pressed="${rtab === 'original'}" data-a="rtab:original">Your words</button></div>
         ${rtab === 'gathered' ? `<textarea class="reading edit" data-f="gathered" aria-label="Gathered text — you can edit it">${esc(d.gathered ?? r.text)}</textarea>
         <p class="note">Change anything here. Your words stay as they are.</p>`
-        : `<div class="reading">${D.markFillers(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
+        : `<div class="reading" translate="no">${D.markFillers(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
         <div class="threads">
           <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
@@ -586,7 +588,7 @@
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
         <div class="d-imp" id="dimp" role="button" tabindex="0" aria-label="Enlarge the ${draft || d.picture ? 'picture' : 'imprint'}">${I.art(artOf(d), swapIn ? 'imprint grow' : 'imprint')}</div>
-        <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="Untitled">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
+        <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="${I18n.t('Untitled')}" translate="no">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
       ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>Not kept yet. Demo — the same sample scene, styled by rule.</p>
@@ -594,7 +596,7 @@
       ${d.unfinished ? `<p class="unfin">Not finished — your words were saved before gathering. <button data-a="resumeHeld:${d.id}">Continue</button></p>` : ''}
       <section class="paper">
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button aria-pressed="${cur === k}" data-a="tab:${k}">${l}</button>`).join('')}</div>` : ''}
-        <div class="reading">${reading}</div>
+        <div class="reading" translate="no">${reading}</div>
         ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
         ${threadChips(d.tags, d.kinds)}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.pictures.length ? 'New picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
@@ -603,7 +605,7 @@
       ${d.pictures.length ? `<section class="reflections" id="pictures"><h2>Pictures · ${d.pictures.length}</h2><div class="pgrid">${d.pictures.slice().reverse().map(p => `
         <button class="pmini" data-a="viewPic:${p.id}" aria-label="${p.style} picture, made from version ${p.from}"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}<br>v${p.from} · ${short(p.at.slice(0, 10))}</small></button>`).join('')}</div></section>` : ''}
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
-        <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b>${esc(c.fields.title || 'Reflection')}</b><span>${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
+        <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b${c.fields.title ? ' translate="no"' : ''}>${esc(c.fields.title || 'Reflection')}</b><span translate="no">${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
       <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
   }
@@ -656,23 +658,27 @@
     ed.saving = true; edDirty();
     try {
       const d = await BStore.edit(ed.id, ed);
-      ed = null; tab = 'gathered'; go('detail'); toast(`Saved as version ${d.versions.length}`);
+      ed = null; tab = 'gathered'; go('detail'); toast(I18n.t('Saved as version {n}', { n: d.versions.length }));
     } catch (e) {
       /* Nothing changed in the store; your edits stay on the page. */
       if (ed) { ed.saving = false; edDirty(); }
       const m = document.getElementById('edMsg'), why = e.message || 'Could not save.';
-      if (m) m.textContent = why + (/not been saved/.test(why) ? ' They are still on this page.' : ' Nothing was saved; your changes are still on this page.');
+      if (m) m.textContent = sentences(why, /not been saved/.test(why) ? 'They are still on this page.' : 'Nothing was saved; your changes are still on this page.');
     }
   }
   function leaveEdit() { ed = null; closeSheet(); go(D.byId(curId) ? 'detail' : 'archive'); }
 
+  /* Counts and lists in the interface language: "{n} versions" → "{n} 个版本". */
+  const plural = (n, one, many) => I18n.t(n === 1 ? '{n} ' + one : '{n} ' + many, { n });
+  const listOf = parts => parts.length > 1 ? parts.slice(0, -1).join(I18n.t(', ')) + I18n.t(' and ') + parts.at(-1) : parts[0] || '';
+  /* Two sentences, each translated: a space between them in English, none in Chinese. */
+  const sentences = (...xs) => xs.filter(Boolean).map(x => I18n.t(x)).join(I18n.locale() === 'zh-CN' ? '' : ' ');
   /* What leaves with a deletion, counted from what is actually kept. */
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function deleteSummary(d) {
     const parts = [plural(d.versions.length, 'version', 'versions')];
     if (d.pictures.length) parts.push(plural(d.pictures.length, 'picture', 'pictures'));
     if (d.cards.length) parts.push(plural(d.cards.length, 'reflection card', 'reflection cards'));
-    return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
+    return listOf(parts);
   }
   async function deleteDream() {
     const id = curId, d = D.byId(id); if (!d) return;
@@ -682,7 +688,39 @@
       closeSheet(); chat = null; cardDraft = null; picDrafts.delete(id); curId = null; go('archive'); toast('Deleted from this browser');
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
-      toast((e.message || 'Could not delete.') + ' Nothing was removed.');
+      toast([e.message || 'Could not delete.', 'Nothing was removed.']);
+    }
+  }
+
+  /* Backup and restore (11.14 format). The file is made in the browser; restoring asks first. */
+  let restorePending = null;
+  async function backupNow() {
+    const b = sheetEl.querySelector('[data-a="backupNow"]'); if (b) { b.disabled = true; b.textContent = 'Preparing…'; }
+    try {
+      const url = URL.createObjectURL(new Blob([await BStore.backup()], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = `dreamstragm-b-preview-${D.today}.json`;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Backup file ready in your downloads');
+    } catch (e) { toast(e.message || 'Could not make a backup.'); }
+    if (b && b.isConnected) { b.disabled = false; b.textContent = 'Download backup'; }
+  }
+  document.addEventListener('change', async e => {
+    if (e.target.id !== 'restoreFile') return;
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 30 * 1024 * 1024) { toast('This backup is too large (maximum 30 MB). Nothing was replaced.'); return; }
+    try { const text = await f.text(); restorePending = { text, name: f.name, info: BStore.peek(text) }; openSheet('restore'); }
+    catch (err) { toast(err.message || 'This file could not be read. Nothing was replaced.'); }
+  });
+  async function restoreNow() {
+    if (!restorePending) return;
+    const b = sheetEl.querySelector('[data-a="restoreYes"]'); if (b) { b.disabled = true; b.textContent = 'Restoring…'; }
+    try {
+      await BStore.restore(restorePending.text);
+      restorePending = null; closeSheet(); ed = null; pub = null; chat = null; cardDraft = null; picDrafts.clear(); curId = null;
+      go('home'); toast(I18n.t('Restored {what} from the backup', { what: plural(D.dreams.length, 'dream', 'dreams') }));
+    } catch (e) {
+      if (b && b.isConnected) { b.disabled = false; b.textContent = 'Replace'; }
+      toast(e.message || 'Could not restore. Nothing was replaced.');
     }
   }
 
@@ -690,7 +728,7 @@
   const xopt = { original: true, versions: false, cards: true };
   /* Earlier texts worth exporting: skip a version whose text the next one kept unchanged (a rename, say). */
   const earlier = d => d.versions.slice(0, -1).filter((v, i) => v.text !== d.versions[i + 1].text);
-  const stamp = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const stamp = iso => new Date(iso).toLocaleString(I18n.intl(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function markdown(d) {
     const L = [`# ${d.title || 'Untitled dream'}`, '', `Night of ${D.fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`];
     if (d.tags.length) L.push(`Threads: ${d.tags.map(t => d.kinds[t] === 'person' || d.kinds[t] === 'place' ? `${t} (${d.kinds[t]})` : t).join(', ')}`);
@@ -750,7 +788,7 @@
   }
   function demoReply(c, said) {
     const g = GUIDES[c.guide], d = D.byId(c.dreamId), n = c.msgs.filter(m => m.who === 'guide').length - 1;
-    return g.asks[n % g.asks.length].replace('{f}', shortBit(said)).replace('{i}', imageWord(said, d.body || d.original));
+    return I18n.t(g.asks[n % g.asks.length]).replace('{f}', shortBit(said)).replace('{i}', imageWord(said, d.body || d.original));
   }
 
   function guides() {
@@ -771,8 +809,8 @@
       <header class="top"><button data-a="back:guides">‹ Guides</button><span>${c.guide}</span><button data-a="restart">Start again</button></header>
       <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
       <p class="r-intro">${g.intro} <span>Demo · stays on this page and is cleared when you leave the dream.</span></p>
-      <details class="r-dream"><summary>${esc(d.title || 'This dream')} · ${short(d.date)}</summary><p>${esc(d.body || d.original)}</p></details>
-      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}${m.demo ? ' · demo reply' : ''}</small>` : ''}<p>${esc(m.text)}</p></div>`).join('')}
+      <details class="r-dream"><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary><p translate="no">${esc(d.body || d.original)}</p></details>
+      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}${m.demo ? ' · demo reply' : ''}</small>` : ''}<p translate="no">${esc(m.text)}</p></div>`).join('')}
         ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
       ${full ? `<p class="note">This conversation has reached ${CHAT_LIMIT} replies. Start again to continue.</p>` : `
       <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
@@ -785,9 +823,9 @@
   function cardFace(card, d) {
     const g = GUIDES[card.guide] || GUIDES.Freud, f = card.fields;
     return `<article class="rcard" style="--gc:${g.c}">
-      <header><span class="stamp" aria-hidden="true">${I.petals(d)}</span><small>${card.guide} · ${g.sub}</small><h3>${esc(f.title || 'Reflection')}</h3><time>${long(card.date)}</time></header>
-      ${CARD_PARTS.filter(([k]) => (f[k] || '').trim()).map(([k, l]) => `<section><h4>${l}</h4><p>${esc(f[k])}</p></section>`).join('')}
-      ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>for fun · demo line</small></h4><p>${esc(f.fortune)}</p></section>` : ''}
+      <header><span class="stamp" aria-hidden="true">${I.petals(d)}</span><small>${card.guide} · ${g.sub}</small><h3${f.title ? ' translate="no"' : ''}>${esc(f.title || 'Reflection')}</h3><time>${long(card.date)}</time></header>
+      ${CARD_PARTS.filter(([k]) => (f[k] || '').trim()).map(([k, l]) => `<section><h4>${l}</h4><p translate="no">${esc(f[k])}</p></section>`).join('')}
+      ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>for fun · demo line</small></h4><p translate="no">${esc(f.fortune)}</p></section>` : ''}
     </article>`;
   }
   function cardV() {
@@ -807,7 +845,7 @@
         ${field('question', 'A question to keep', 'Something to carry into today', 'the guide’s last question')}
         ${field('fortune', 'Today’s fortune', 'A line for fun', 'demo line, for fun')}
         <div class="row"><button class="pill big" data-a="keepCard" id="keepCard" ${missing.length ? 'disabled' : ''}>Keep with this dream</button><button class="tlink" data-a="toCircle">Share to Circle</button></div>
-        <p class="note" id="cardMissing">${missing.length ? 'To keep it, fill in: ' + missing.map(k => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[k]).join(', ') + '.' : ''}</p>
+        <p class="note" id="cardMissing">${missing.length ? I18n.t('To keep it, fill in: {list}.', { list: missing.map(k => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[k]).map(x => I18n.t(x)).join(I18n.t(', ')) }) : ''}</p>
       </section>`;
   }
   function startCard() {
@@ -818,7 +856,7 @@
     const detail = sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
     cardDraft = { dreamId: c.dreamId, guide: c.guide, date: D.today, fields: {
       title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
-      question: (asked[asked.length - 1] || '').slice(0, 400), fortune: FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length] } };
+      question: (asked[asked.length - 1] || '').slice(0, 400), fortune: I18n.t(FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length]) } };
     go('card');
   }
   async function keepCard() {
@@ -927,7 +965,7 @@
     const from = document.getElementById('dimp').getBoundingClientRect();
     const z = document.createElement('div');
     z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture || picDrafts.has(d.id) ? 'Picture' : 'Imprint');
-    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
     document.body.append(z);
     const art = z.querySelector('svg'), to = art.getBoundingClientRect();
     const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
@@ -997,7 +1035,7 @@
     catch (e) { toast(e.message || 'Could not keep this dream. Your words are still here.'); return; }
     finally { saving = false; }
     const where = BStore.persistent ? 'Saved on this browser' : 'Not kept after a refresh';
-    if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept · ' + where); return; }
+    if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast(I18n.t('Kept · {where}', { where: I18n.t(where) })); return; }
     field.set('condense', { x: .5, y: .45 });
     window.scrollTo(0, 0);
     app.classList.add('leaving');
@@ -1051,7 +1089,7 @@
     } catch (e) {
       /* Not written: the picture stays on offer. */
       if (b) { b.disabled = false; b.textContent = 'Keep this picture'; }
-      toast((e.message || 'The picture could not be kept.') + ' It is still here.');
+      toast([e.message || 'The picture could not be kept.', 'It is still here.']);
     }
   }
 
@@ -1061,7 +1099,7 @@
     const face = document.getElementById('cardface'); if (face) face.innerHTML = cardFace(cardDraft, D.byId(cardDraft.dreamId));
     const missing = ['detail', 'reading', 'question', 'fortune'].filter(x => !(cardDraft.fields[x] || '').trim());
     const b = document.getElementById('keepCard'); if (b) b.disabled = !!missing.length;
-    const m = document.getElementById('cardMissing'); if (m) m.textContent = missing.length ? 'To keep it, fill in: ' + missing.map(x => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[x]).join(', ') + '.' : '';
+    const m = document.getElementById('cardMissing'); if (m) m.textContent = missing.length ? I18n.t('To keep it, fill in: {list}.', { list: missing.map(x => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[x]).map(x => I18n.t(x)).join(I18n.t(', ')) }) : '';
   }
   function letGo() { S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); }
   /* Pick up a dream whose words were saved before gathering (e.g. after a refresh). */
@@ -1077,7 +1115,7 @@
   /* Leaving the page with words that were never written down: let the browser ask first. */
   addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged() || picDrafts.size || pubChanged()) { e.preventDefault(); e.returnValue = ''; } });
 
-  function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
+  function toast(m) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = Array.isArray(m) ? sentences(...m) : m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
   /* ---------- Sleep sound ---------- */
   let chipTimer;
@@ -1105,8 +1143,8 @@
       ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet. Kept pictures stay.</p>' : ''}
       <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream, with the style applied by rule. You choose whether to keep it.</p>`;
     if (kind === 'pic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Picture</h3><div class="art"><img class="big" src="${BStore.pictureUrl(p.id)}" alt="${p.style} picture of this dream"></div>
-      <p><b>${p.style}</b> · made from version ${p.from}${p.from < d.versions.length ? ' (the text has changed since)' : ''} · kept ${stamp(p.at)}</p>
-      ${p.scene ? `<span class="lbl">Scene</span><p class="pscene">${esc(p.scene)}</p>` : ''}
+      <p><b>${p.style}</b> · ${I18n.t(p.from < d.versions.length ? 'made from version {n} (the text has changed since)' : 'made from version {n}', { n: p.from })} · ${I18n.t('kept {when}', { when: stamp(p.at) })}</p>
+      ${p.scene ? `<span class="lbl">Scene</span><p class="pscene" translate="no">${esc(p.scene)}</p>` : ''}
       <p class="note">Demo picture — the same sample scene for every dream, styled by rule. Shown as it was kept.</p>
       <div class="list"><button class="pill light" data-a="shared">Save to photos</button></div>`; }
     if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
@@ -1120,20 +1158,36 @@
     }
     if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
         <button class="pill light" data-a="sheet:sound">Sleep sounds</button>
-        <button class="pill light" data-a="soon">Language · English</button>
-        <button class="pill light" data-a="soon">Backup &amp; restore</button>
-        <button class="pill light" data-a="soon">Privacy</button>
-        <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
-      <p>Kept from the current app; not redesigned in this round.</p>`;
+        <button class="pill light" data-a="sheet:lang">Language · ${I18n.locale() === 'zh-CN' ? '简体中文' : 'English'}</button>
+        <button class="pill light" data-a="sheet:backup">Backup &amp; restore</button>
+        <button class="pill light" data-a="sheet:privacy">Privacy</button>
+        <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>`;
+    if (kind === 'lang') body = `<h3>Language</h3><div class="opts">
+        <button aria-pressed="${I18n.locale() === 'en'}" data-a="setLang:en" lang="en">English</button>
+        <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
+      <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
+    if (kind === 'backup') body = `<h3>Backup &amp; restore</h3>
+      <p>A backup holds this preview’s dreams with their first words, every version, threads, pictures, reflection cards and your Circle posts. Keep the file private.</p>
+      <div class="row"><button class="pill big" data-a="backupNow">Download backup</button></div>
+      <span class="lbl">Restore from a backup</span>
+      <label class="pill light filepick"><input type="file" id="restoreFile" accept="application/json,.json"><span>Choose a backup file</span></label>
+      <p class="note">You will see what is in the file before anything is replaced. Restoring changes only this preview, not the app’s own dreams.</p>`;
+    if (kind === 'restore' && restorePending) { const r = restorePending.info; body = `<h3>Replace with this backup?</h3>
+      <p>${I18n.t('“{file}” holds {what}. Everything now in this preview will be replaced. This can’t be undone — download a backup first if you want to keep it.', { file: esc(restorePending.name), what: listOf([plural(r.dreams, 'dream', 'dreams'), r.posts && plural(r.posts, 'Circle post', 'Circle posts')].filter(Boolean)) })}</p>
+      <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
+    if (kind === 'privacy') body = `<h3>Privacy</h3>
+      <p>Everything in this preview — dreams, pictures, reflection cards and Circle posts — is stored only in this browser, on this device. There is no account and no sync.</p>
+      <p>Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.</p>
+      <p class="note">Clearing this browser’s data removes the preview. Download a backup if you want to keep it.</p>`;
     if (kind === 'history' && d) {
-      const mark = n => [...d.pictures.filter(p => p.from === n).map(p => p.style + ' picture'), ...d.cards.filter(c => c.from === n).map(c => c.guide + ' card')];
+      const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
       body = `<h3>History</h3><p>Every saved text of this dream, newest first. Your first words are kept apart and never change.</p>
         <div class="hist">${d.versions.slice().reverse().map((v, i, all) => {
           const prev = all[i + 1], same = prev && prev.text === v.text, made = mark(v.n);
           return `<details${i === 0 ? ' open' : ''}><summary><b>Version ${v.n}</b>${i === 0 ? '<em>current</em>' : ''}<small>${stamp(v.at)}</small></summary>
-            ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or threads changed.</p>` : `<div class="htext">${esc(v.text)}</div>`}
-            ${made.length ? `<p class="note">Made from this version: ${made.join(', ')}.</p>` : ''}</details>`; }).join('')}
-          <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : 'as you wrote them'}</small></summary><div class="htext">${esc(d.original)}</div></details></div>
+            ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or threads changed.</p>` : `<div class="htext" translate="no">${esc(v.text)}</div>`}
+            ${made.length ? `<p class="note">${I18n.t('Made from this version: {list}.', { list: made.join(I18n.t(', ')) })}</p>` : ''}</details>`; }).join('')}
+          <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : 'as you wrote them'}</small></summary><div class="htext" translate="no">${esc(d.original)}</div></details></div>
         ${d.isDemo ? '<p class="note">Sample dream: version 1 is its rule-based gathered text.</p>' : ''}`;
     }
     if (kind === 'export' && d) body = `<h3>Export</h3><p>A Markdown file of this dream, made in your browser. Nothing is uploaded.</p>
@@ -1144,7 +1198,7 @@
       <div class="row"><button class="pill big" data-a="exportMd">Download .md</button></div>
       <p class="note">The current text is always included. Pictures are not part of the file.</p>`;
     if (kind === 'delete' && d) body = `<h3>Delete this dream?</h3>
-      <p>“${esc(d.title || 'Untitled')}”, with its ${deleteSummary(d)}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.</p>
+      <p>${I18n.t('“{title}”, with its {what}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.', { title: esc(d.title || I18n.t('Untitled')), what: deleteSummary(d) })}</p>
       <div class="list"><button class="pill danger" data-a="deleteYes">Delete</button><button class="pill light" data-a="close">Keep it</button></div>`;
     if (kind === 'leavePub') body = `<h3>Leave without sharing?</h3><p>Nothing has been posted. What you chose here will be lost; your dream is not touched.</p>
       <div class="list"><button class="pill" data-a="leavePub">Leave</button><button class="pill light" data-a="close">Keep editing</button></div>`;
@@ -1234,7 +1288,7 @@
       case 'delPostYes': {
         const btn = sheetEl.querySelector('[data-a^="delPostYes"]'); if (btn) btn.disabled = true;
         BStore.deletePost(v).then(() => { closeSheet(); render(); toast('Post deleted. Your journal is unchanged.'); },
-          e => { if (btn) btn.disabled = false; toast((e.message || 'Could not delete.') + ' The post is still there.'); });
+          e => { if (btn) btn.disabled = false; toast([e.message || 'Could not delete.', 'The post is still there.']); });
         break;
       }
       case 'speak': if (!S.draft) { D.newDraft('voice'); autoCues = 0; } S.draft.mode = 'voice'; startRec(); break;
@@ -1248,7 +1302,7 @@
         /* Writing: the question starts a new line for you. Speaking: it shows large in the light. */
         const ta = app.querySelector('textarea');
         if (ta && S.draft.mode === 'text') {
-          S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[v];
+          S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + I18n.t(STARTERS[v]);
           ta.value = S.draft.text; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
           const t = document.getElementById('tidyBtn'); if (t) t.disabled = false;
           growPetals(S.draft.text);
@@ -1290,19 +1344,22 @@
       case 'when': setWhen(v); break;
       case 'interpret': chat = null; cardDraft = null; go('guides'); break;
       case 'guide': {
-        if (!chat || chat.guide !== v || chat.dreamId !== curId) { chat = { dreamId: curId, guide: v, msgs: [{ who: 'guide', text: GUIDES[v].opener }], typing: '' }; }
+        if (!chat || chat.guide !== v || chat.dreamId !== curId) { chat = { dreamId: curId, guide: v, msgs: [{ who: 'guide', text: I18n.t(GUIDES[v].opener) }], typing: '' }; }
         field.clearThreads(); field.addThread(GUIDES[v].c); go('room'); break;
       }
       case 'send': sendReply(); break;
       case 'cancelReply': if (chat) { chat.waiting = false; chat.turn++; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
       case 'restart': if (chat && chat.msgs.length > 1) openSheet('restart'); break;
-      case 'restartYes': closeSheet(); chat = { dreamId: chat.dreamId, guide: chat.guide, msgs: [{ who: 'guide', text: GUIDES[chat.guide].opener }], typing: '' }; renderRoom(); break;
+      case 'restartYes': closeSheet(); chat = { dreamId: chat.dreamId, guide: chat.guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[chat.guide].opener) }], typing: '' }; renderRoom(); break;
       case 'makeCard': startCard(); break;
       case 'keepCard': keepCard(); break;
       case 'viewCard': openSheet('card', v); break;
       case 'back': if (v === 'detail') { chat = null; cardDraft = null; field.clearThreads(); } go(v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
       case 'soon': toast('Same as the current app'); break;
+      case 'setLang': I18n.set(v); closeSheet(); render(); openSheet('lang'); break;
+      case 'backupNow': backupNow(); break;
+      case 'restoreYes': restoreNow(); break;
       case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
       case 'close': closeSheet(); break;
       case 'editDream': startEdit(); break;
@@ -1332,7 +1389,7 @@
       clearTimeout(typeTimer); typeTimer = setTimeout(() => {
         if (view !== 'publish' || !pub) return;
         const n = document.getElementById('pubNames'), names = pubNames(), d = (pub.from ? D.byId(pub.from) : null);
-        if (n) n.textContent = names.length ? `Mentions ${names.join(', ')} — you added ${names.length === 1 ? 'this name' : 'these names'} to the dream. Remove ${names.length === 1 ? 'it' : 'them'} here if you’d rather not share.` : d ? 'Changing these words here does not change your dream.' : '';
+        if (n) n.textContent = namesNote(names, d);
         if (!pub.from) { const c = document.getElementById('pubThreads'), th = pubThemes(); if (c) c.innerHTML = th.length ? th.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'; }
       }, 350);
       return;

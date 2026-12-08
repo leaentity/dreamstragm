@@ -191,6 +191,19 @@
       return urls.get(assetId);
     },
 
+    /* Backup and restore through the 11.14 format. Restoring replaces only this preview's database. */
+    backup: () => store.backup(),
+    /* A quick look inside a backup file before anything is replaced; the store checks it fully on restore. */
+    peek(text) {
+      let x; try { x = JSON.parse(text); } catch { throw new Error('This is not a valid JSON backup. Nothing was replaced.'); }
+      if (x?.format !== 'dreamstragm-backup' || !x.state || !Array.isArray(x.state.dreams)) throw new Error('This file is not a Dreamstragm backup. Nothing was replaced.');
+      return { dreams: x.state.dreams.length, posts: (x.state.posts || []).filter(p => p.name === 'You').length, files: (x.files || []).length };
+    },
+    async restore(text) {
+      await store.restore(text);
+      urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); refresh();
+    },
+
     /* Start the preview over: delete only B's preview database, then reload. */
     async reset() {
       if (temporary || !api.persistent) { location.reload(); return; }
