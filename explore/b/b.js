@@ -320,8 +320,8 @@
   /* Speak / Write. The glow orb is the chosen design; ?cta=pill | glass | line keeps the earlier ink pill and the
      other candidates to compare (side by side on cta.html). All of them keep both words visible and the same two actions. */
   const CTA = ['pill', 'glass', 'line'].includes(P.get('cta')) ? P.get('cta') : 'orb';
-  /* Guide avatars on "Choose a guide": the light dot by default, or one of the avatars.js sets (?av=cut|glow|line). */
-  const AV = (window.GuideArt?.sets || []).includes(P.get('av')) ? P.get('av') : 'orb';
+  /* Guide avatars on "Choose a guide": the paper cut-out set by default; ?av=glow|line for the other sets, ?av=orb for the old light dot. */
+  const AV = P.get('av') === 'orb' || !window.GuideArt ? 'orb' : GuideArt.sets.includes(P.get('av')) ? P.get('av') : 'cut';
   const bars = n => `<span class="wave" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
   function cta() {
     /* 1 · Glow orb: Speak is a small piece of the light field you can press; Write is a quiet paper disc. */

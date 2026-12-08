@@ -26,7 +26,7 @@
 <body>
 <header>
   <h1>解梦视角头像 · 三个方案</h1>
-  <p class="lead">每一格都是真实的 B “Choose a guide” 页（手机尺寸），只换了左边的入口标识，可以直接点进去聊。头像都是手画的 SVG 插画，不是照片，也不是生成的图片；页面底部仍写着这些视角只是受这些传统启发，不代表本人。</p>
+  <p class="lead">每一格都是真实的 B “Choose a guide” 页（手机尺寸），只换了左边的入口标识，可以直接点进去聊。已采用方案 1 · 剪纸色块，第一格是之前的样子。头像都是手画的 SVG 插画，不是照片，也不是生成的图片；页面底部仍写着这些视角只是受这些传统启发，不代表本人。</p>
   <div class="bar" role="group" aria-label="显示">
     <button data-theme="day" aria-pressed="true">白天</button><button data-theme="night" aria-pressed="false">夜间</button>
     <button data-lang="en" aria-pressed="true">English</button><button data-lang="zh-CN" aria-pressed="false">简体中文</button>
@@ -34,8 +34,8 @@
   </div>
 </header>
 <div class="grid">
-  <div class="col"><h2>现在 · 光点</h2><p>每个视角是一颗它自己颜色的小光点，只靠颜色和名字区分。</p><iframe data-av="" title="现在的光点"></iframe></div>
-  <div class="col"><h2>方案 1 · 剪纸色块</h2><p>平涂、硬边，后面叠一层深一点的同色，像两层纸。Freud 是灰发、修短的胡子和小圆眼镜，Jung 是秃顶、两侧白发和浓密的八字胡，民俗是黑白阴阳。小尺寸下最容易认。</p><iframe data-av="cut" title="方案 1 剪纸色块"></iframe></div>
+  <div class="col"><h2>之前 · 光点</h2><p>每个视角是一颗它自己颜色的小光点，只靠颜色和名字区分。</p><iframe data-av="orb" title="之前的光点"></iframe></div>
+  <div class="col"><h2>方案 1 · 剪纸色块（已采用）</h2><p>平涂、硬边，后面叠一层深一点的同色，像两层纸。Freud 是灰发、修短的胡子和小圆眼镜，Jung 是秃顶、两侧白发和浓密的八字胡，民俗是黑白阴阳。小尺寸下最容易认。</p><iframe data-av="" title="方案 1 剪纸色块，已采用"></iframe></div>
   <div class="col"><h2>方案 2 · 光晕</h2><p>同样的人像，边缘柔化，放进一小片和首页一样的光场里，阴阳也是柔光。和 B 的整体气质最一致，但人像最不清楚。</p><iframe data-av="glow" title="方案 2 光晕"></iframe></div>
   <div class="col"><h2>方案 3 · 线描 + 色块</h2><p>人像用一笔墨线画，视角的颜色错开一点垫在下面（头后的圆和外套），像孔版印刷。插画感最强；夜间版里纸色圆片最跳。</p><iframe data-av="line" title="方案 3 线描加色块"></iframe></div>
 </div>
@@ -45,7 +45,7 @@
   function load() {
     document.body.classList.toggle('night', state.theme === 'night');
     document.querySelectorAll('iframe').forEach(f => {
-      const q = new URLSearchParams({ r: '56', at: 'guides', theme: state.theme, lang: state.lang });
+      const q = new URLSearchParams({ r: '57', at: 'guides', theme: state.theme, lang: state.lang });
       if (f.dataset.av) q.set('av', f.dataset.av);
       f.src = './?' + q;
     });

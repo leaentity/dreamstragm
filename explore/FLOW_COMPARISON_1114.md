@@ -170,6 +170,8 @@
 
 > **进度**：上面四步已在分支 `explore/b-1114-data` 上实现。视角的回复是**按规则从用户自己的话里拼出的问题**，每条标注 "demo reply"，不调用任何 AI。卡片里的 "One possible reading" 留空，由用户自己写。"Today's fortune" 是固定的演示句，标注 "for fun · demo line"。卡片按 11.14 的卡片格式（`god`、`fields`、`isDemo`）存进这个梦，刷新后还在。对话只留在当前页面，离开这个梦就清空，和 11.14 一样不保存聊天。
 >
+> **视角头像**：“Choose a guide” 的入口用 `explore/b/avatars.js` 里手画的 SVG 头像，采用方案 1 · 剪纸色块：Freud、Jung 是风格化的人像，民俗解梦是阴阳符号，各用视角自己的颜色。不是照片，也不是生成的图片；页面上“受这些传统启发，不代表本人”的说明保留。三套方案的对比在 `explore/b/avatars.html`，`?av=orb` 可看回原来的光点。
+>
 > **读法改为选填**（用户试用后觉得必填的空栏让人卡住，也不清楚卡片和下面输入框的关系）：
 > - 读法不写也能保存，卡片上就不显示这一栏。
 > - 输入框下面有四个起句提示（"Maybe it's about…" "It could stand for…" "It reminds me of…" "Part of me might be…"），点一下把开头填进去，只给句式，不给含义。
