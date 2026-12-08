@@ -183,12 +183,40 @@
         ${n ? `<div class="strip">${D.dreams.slice(0, 5).map((d, k) => `<button class="imp-btn" style="--o:${k}" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d, firstHome ? 'imprint grow' : 'imprint')}<span>${short(d.date)}</span></button>`).join('')}</div>`
           : `<p class="empty">No imprints yet. The first dream you keep will leave one here.</p>`}
       </section>
-      <nav class="doors" aria-label="More">
-        <button data-a="archive"><b>Archive</b><span>${n} dream${n === 1 ? '' : 's'}</span></button>
-        <button data-a="patterns"><b>Patterns</b><span>${top ? `Mostly ${top[0].toLowerCase()}` : 'After a few dreams'}</span></button>
-        <button data-a="circle"><b>Circle</b><span>${POSTS.length} new today</span></button>
-      </nav>
+      ${doors(n, top)}
       <p class="demo">Demo — voice, tidy-up, pictures and saving are simulated. Resets on refresh.</p>`;
+  }
+
+  /* Home doors, three candidate designs (?doors=orbs | keepsakes | dock); the plain text row stays the default.
+     Every colour and count is worked out from the dreams by rule; Circle petals come from the fictional posts. */
+  const DOORS = ['orbs', 'keepsakes', 'dock'].includes(P.get('doors')) ? P.get('doors') : 'text';
+  function doors(n, top) {
+    const counts = threadCounts(), total = counts.reduce((s, [, c]) => s + c, 0) || 1;
+    const col = k => (I.THREAD[k] || I.NONE).c;
+    let a = 0;
+    const ring = counts.length ? `conic-gradient(${counts.map(([k, c]) => { const s = a; a += c / total * 360; return `${col(k)} ${s}deg ${a}deg`; }).join(',')})` : I.NONE.c;
+    const nL = `${n} dream${n === 1 ? '' : 's'}`, tL = top ? `Mostly ${top[0].toLowerCase()}` : 'After a few dreams', cL = `${POSTS.length} new today`;
+    const recent = D.dreams.slice(0, 3);
+    if (DOORS === 'orbs') {
+      const orb = cs => `<span class="orb" aria-hidden="true">${(cs.length ? cs : [I.NONE.c]).slice(0, 3).map((c, i) => `<i style="background:${c};--dl:${-i * 1.7}s"></i>`).join('')}</span>`;
+      const mine = [...new Set(recent.flatMap(d => d.tags.map(col)))];
+      return `<nav class="doors-orbs" aria-label="More">
+        <button data-a="archive">${orb(mine)}<b>Archive</b><span>${nL}</span></button>
+        <button data-a="patterns">${orb(counts.map(([k]) => col(k)))}<b>Patterns</b><span>${tL}</span></button>
+        <button data-a="circle">${orb(POSTS.map(p => col(p.tags[0])))}<b>Circle</b><span>${cL}</span></button></nav>`;
+    }
+    if (DOORS === 'keepsakes') return `<nav class="doors-keep" aria-label="More">
+        <button data-a="archive"><span class="tok stack" aria-hidden="true">${recent.map(d => I.petals(d)).join('')}</span><b>Archive</b><span>${nL}</span></button>
+        <button data-a="patterns"><span class="tok" aria-hidden="true"><span class="ring" style="background:${ring}"></span></span><b>Patterns</b><span>${tL}</span></button>
+        <button data-a="circle"><span class="tok cluster" aria-hidden="true">${POSTS.map(p => I.petals(p)).join('')}</span><b>Circle</b><span>${cL}</span></button></nav>`;
+    if (DOORS === 'dock') return `<nav class="doors-dock" aria-label="More">
+        <button data-a="archive" aria-label="Archive, ${nL}">${recent[0] ? I.petals(recent[0]) : ''}<b>Archive</b></button>
+        <button data-a="patterns" aria-label="Patterns, ${tL}"><span class="pip" style="background:${ring}"></span><b>Patterns</b></button>
+        <button data-a="circle" aria-label="Circle, ${cL}"><span class="new">${I.petals(POSTS[0])}</span><b>Circle</b></button></nav>`;
+    return `<nav class="doors" aria-label="More">
+        <button data-a="archive"><b>Archive</b><span>${nL}</span></button>
+        <button data-a="patterns"><b>Patterns</b><span>${tL}</span></button>
+        <button data-a="circle"><b>Circle</b><span>${cL}</span></button></nav>`;
   }
 
   function archive() {
