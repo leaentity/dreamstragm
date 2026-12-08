@@ -33,8 +33,7 @@
     settings: svg('<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
     note: svg('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
     moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
-    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
-    circle: svg('<circle cx="9" cy="10" r="4.5"/><circle cx="15" cy="10" r="4.5"/><circle cx="12" cy="15" r="4.5"/>')
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>')
   };
 
   /* ---------- The field: the one core dynamic effect ---------- */
@@ -139,7 +138,7 @@
       lab.addEventListener('animationend', () => lab.remove()); st.append(lab);
     }, i * 500));
     const el = document.getElementById('livep');
-    if (el) el.innerHTML = text.trim() ? `${I.petals({ original: text, tags: th }, 'pvl')}<span>${th.length ? 'Your petals' : ''}</span>` : '';
+    if (el) el.innerHTML = text.trim() ? `${I.petals({ original: text, tags: th, seed: S.draft.id }, 'pvl grow')}<span>${th.length ? 'Your petals' : ''}</span>` : '';
   }
 
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
@@ -181,13 +180,13 @@
       ${dft && dft.text ? `<button class="resume" data-a="resume"><b>Continue</b> · “${esc(dft.text.slice(0, 42))}…”</button>` : ''}
       <section class="recent">
         <div class="rh"><h2>Recent imprints</h2></div>
-        ${n ? `<div class="strip">${D.dreams.slice(0, 5).map(d => `<button class="imp-btn" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>`
+        ${n ? `<div class="strip">${D.dreams.slice(0, 5).map((d, k) => `<button class="imp-btn" style="--o:${k}" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d, firstHome ? 'imprint grow' : 'imprint')}<span>${short(d.date)}</span></button>`).join('')}</div>`
           : `<p class="empty">No imprints yet. The first dream you keep will leave one here.</p>`}
       </section>
       <nav class="doors" aria-label="More">
-        <button data-a="archive"><span class="ico">${n ? I.art(D.dreams[0], 'mini') : I.petals({ original: '' }, 'mini')}</span><b>Archive</b><span>${n} dream${n === 1 ? '' : 's'}</span></button>
-        <button data-a="patterns"><span class="ico">${top ? I.swatch(top[0], 'mini') : I.swatch('', 'mini')}</span><b>Patterns</b><span>${top ? `${top[0]} · ${top[1]}` : 'After a few dreams'}</span></button>
-        <button data-a="circle"><span class="ico">${ICON.circle}</span><b>Circle</b><span>${POSTS.length} new posts</span></button>
+        <button data-a="archive"><b>Archive</b><span>${n} dream${n === 1 ? '' : 's'}</span></button>
+        <button data-a="patterns"><b>Patterns</b><span>${top ? `Mostly ${top[0].toLowerCase()}` : 'After a few dreams'}</span></button>
+        <button data-a="circle"><b>Circle</b><span>${POSTS.length} new today</span></button>
       </nav>
       <p class="demo">Demo — voice, tidy-up, pictures and saving are simulated. Resets on refresh.</p>`;
   }
@@ -253,7 +252,7 @@
       </section>`;
   }
 
-  const preview = d => I.petals({ original: d.text, tags: d.chosen }, 'pv');
+  const preview = d => I.petals({ original: d.text, tags: d.chosen, seed: d.id }, 'pv grow');
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
@@ -292,7 +291,7 @@
     return `
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
-        <div class="d-imp ${swapIn ? 'in' : ''}" id="dimp">${I.art(d)}</div>
+        <div class="d-imp" id="dimp">${I.art(d, swapIn ? 'imprint grow' : 'imprint')}</div>
         <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="${d.title ? '' : 'untitled'}">${esc(d.title || 'Untitled')}</h1><small>${D.words(d.original)} words</small></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
@@ -307,12 +306,12 @@
   }
 
   /* ---------- Render ---------- */
-  let swapIn = false;
+  let swapIn = false, firstHome = true;
   function render() {
     clearInterval(liveTimer);
     document.body.className = 'v-' + view + (field.mode === 'grey' ? ' grey' : '');
     app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail })[view]();
-    swapIn = false;
+    swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
     bindStage();
     if (view === 'record') growPetals(S.draft.text, true);
@@ -390,6 +389,7 @@
   function doSave() {
     token++;
     const dream = D.save();
+    dream.seed = dream.id; /* same petals as the ones that grew while you spoke */
     if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept'); return; }
     field.set('condense', { x: .5, y: .45 });
     window.scrollTo(0, 0);
@@ -399,7 +399,7 @@
     const fly = document.createElement('div');
     fly.className = 'fly'; fly.setAttribute('role', 'status');
     fly.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px`;
-    fly.innerHTML = `${I.petals(dream)}<b>Kept.</b>`;
+    fly.innerHTML = `${I.petals(dream, 'imprint grow')}<b>Kept.</b>`;
     setTimeout(() => document.body.append(fly), 500);
     setTimeout(() => {
       field.clearThreads(); curId = dream.id; tab = 'gathered';
@@ -513,7 +513,7 @@
         break;
       }
       case 'save': doSave(); break;
-      case 'open': curId = v; tab = 'gathered'; go('detail'); break;
+      case 'open': curId = v; tab = 'gathered'; swapIn = !D.reduced; go('detail'); break;
       case 'tab': tab = v; render(); break;
       case 'nav': if (v) nav(v); break;
       case 'picture': openSheet(D.byId(curId).picture ? 'image' : 'paint'); break;
