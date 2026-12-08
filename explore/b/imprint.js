@@ -6,18 +6,17 @@
   'use strict';
   const D = window.DS;
 
-  /* One soft family: every colour sits at a similar lightness, close to the light field's coral and violet. */
   const THREAD = {
-    Water: { c: '#7f9fe6', shape: 'drop' },
-    Rooms: { c: '#a78bef', shape: 'square' },
-    Doors: { c: '#f2ae7c', shape: 'arch' },
-    School: { c: '#86bfae', shape: 'leaf' },
-    Travel: { c: '#f58f7a', shape: 'fan' },
-    Family: { c: '#ef9bbd', shape: 'heart' },
-    Flight: { c: '#93c9ea', shape: 'blade' },
-    Animals: { c: '#cfa287', shape: 'dot' }
+    Water: { c: '#4c8fe0', shape: 'drop' },
+    Rooms: { c: '#8f6cf0', shape: 'square' },
+    Doors: { c: '#e7a23b', shape: 'arch' },
+    School: { c: '#2fa585', shape: 'leaf' },
+    Travel: { c: '#ff7f66', shape: 'fan' },
+    Family: { c: '#f08bb8', shape: 'heart' },
+    Flight: { c: '#5cbde6', shape: 'blade' },
+    Animals: { c: '#b9825a', shape: 'dot' }
   };
-  const NONE = { c: '#c3b4d0', shape: 'oval' };
+  const NONE = { c: '#b9a9bf', shape: 'oval' };
   const SIZE = { oval: [30, 9], drop: [30, 11], square: [26, 9], arch: [30, 7], leaf: [31, 10], fan: [28, 12], heart: [29, 11], blade: [34, 5.5], dot: [30, 8.5] };
   const INK = '#2b1838';
 
@@ -63,7 +62,7 @@
     return { th, n, petals };
   }
   const rt = (p, spin = 0) => `rotate(${f(p.a + spin)} 50 50) rotate(${f(p.t)} ${p.b} 50)`;
-  const petalMarks = sp => sp.petals.map((p, i) => `<g class="pt" style="--d:${i}"><path d="${p.d}" fill="${p.fill}" opacity="${p.ring ? .95 : .82}" transform="${rt(p)}"/></g>`).join('') + `<circle class="core" cx="50" cy="50" r="3.4" fill="${INK}"/>`;
+  const petalMarks = sp => sp.petals.map((p, i) => `<g class="pt" style="--d:${i}"><path d="${p.d}" fill="${p.fill}" opacity="${p.ring ? .92 : .72}" transform="${rt(p)}"/></g>`).join('') + `<circle class="core" cx="50" cy="50" r="3.4" fill="${INK}"/>`;
   const badge = sp => `<g class="badge" transform="translate(70 70) scale(.3)"><circle cx="50" cy="50" r="48" style="fill:var(--paper)"/>${petalMarks(sp)}</g>`;
 
   const petals = (d, cls = 'imprint') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${petalMarks(spec(d))}</svg>`;

@@ -125,12 +125,10 @@ del{color:var(--coral);text-decoration-thickness:1px}
 .notice b{display:block;font-size:22px;font-weight:400;margin-bottom:4px}
 
 /* Imprint & save */
-/* Petals: each one unfolds from the centre in turn; overlaps mix like watercolour by day, glow by night */
+/* Petals: each one unfolds from the centre in turn */
 .pt{transform-box:view-box;transform-origin:50% 50%}
 .grow .pt{animation:unfold .95s cubic-bezier(.34,1.45,.5,1) both;animation-delay:calc(var(--o, 0) * 120ms + var(--d) * 45ms)}
 @keyframes unfold{from{transform:scale(.1) rotate(-60deg);opacity:0}}
-html:not(.night) .pt path{mix-blend-mode:multiply}
-html.night .pt path{mix-blend-mode:screen}
 
 /* Save: the review fades, the imprint blooms out of the condensed light and settles on the dream's page */
 #app.leaving{animation:leave .5s ease forwards}
