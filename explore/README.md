@@ -18,7 +18,7 @@ python3 -m http.server 5181 --bind 127.0.0.1
 
 Open http://127.0.0.1:5181/b/ (best at a 390 × 844 phone viewport).
 
-URL flags: `?empty=1` empty archive · `?fail=1` first tidy-up fails · `?rm=1` reduced motion · `?theme=night` or `?theme=day` · `?hour=7` greeting for that hour · home doors default to the floating dock; `?doors=orbs`, `keepsakes` or `text` shows the other candidates (compare at `b/doors.html`).
+URL flags: `?empty=1` empty archive · `?fail=1` first tidy-up fails · `?rm=1` reduced motion · `?theme=night` or `?theme=day` · `?hour=7` greeting for that hour · home doors default to the floating dock; `?doors=orbs`, `keepsakes` or `text` shows the other candidates (compare at `b/doors.html`). The four greeting-motion ideas are at `b/greet.html`; home uses C (light through the letters) with D's tap ring.
 
 `b/lab.html` compares the old and new petal rules and both picture shapes that were considered.
 

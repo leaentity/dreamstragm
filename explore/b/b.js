@@ -47,7 +47,7 @@
     blobs: ['#ff7f66', '#8f6cf0', '#ffb08a', '#c4a2ff', '#ff9ec4', '#7454e6', '#ffc9a8'].map((c, i) => ({ c, ph: i * 1.7, sp: .55 + i * .12, x: .5 + Math.cos(i) * .2, y: .5 + Math.sin(i) * .2, r: .2 + (i % 3) * .05 })),
     resize() { const r = cv.getBoundingClientRect(); cv.width = Math.max(1, r.width * .5); cv.height = Math.max(1, r.height * .5); if (D.reduced) this.draw(); },
     set(mode, center, spread) { this.mode = mode; if (center) this.center = center; if (spread) this.spread = spread; document.body.classList.toggle('grey', mode === 'grey'); if (D.reduced) this.still(); },
-    still() { for (let k = 0; k < 90; k++) this.step(4000 + k * 16, true); this.draw(); },
+    still() { for (let k = 0; k < 90; k++) this.step(4000 + k * 16, true); this.draw(); this.after?.(performance.now()); },
     /* While listening: every syllable swells the light, a phrase starting sends out a ripple,
        and in a pause the light slows down and breathes, as if waiting for you. */
     step(t, quiet) {
@@ -89,7 +89,7 @@
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
       }
     },
-    loop() { const f = t => { if (!document.hidden) { this.step(t); this.draw(); } else this.last = 0; requestAnimationFrame(f); }; requestAnimationFrame(f); },
+    loop() { const f = t => { if (!document.hidden) { this.step(t); this.draw(); this.after?.(t); } else this.last = 0; requestAnimationFrame(f); }; requestAnimationFrame(f); },
     /* A thread heard in your words drifts in as a light of its own colour. */
     addThread(color) {
       const extra = this.blobs.filter(b => b.extra);
@@ -111,7 +111,9 @@
 
   function bindStage() {
     const st = document.getElementById('stage'); if (!st) return;
-    st.addEventListener('pointerdown', e => field.touch(e, true));
+    st.addEventListener('pointerdown', e => { field.touch(e, true); greet.tap(e); });
+    /* On home, a tap on the date or the words sends a ring too. */
+    document.querySelectorAll('.v-home .dateline,.v-home .q,.v-home .sub').forEach(el => el.addEventListener('pointerdown', e => { greet.tap(e); field.kick = Math.max(field.kick, .5); }));
     st.addEventListener('pointermove', e => field.touch(e));
     st.addEventListener('pointerleave', () => field.ptr = null);
     st.addEventListener('pointerup', () => setTimeout(() => field.ptr = null, 400));
@@ -162,6 +164,101 @@
     return ['Sleep well.', 'If a dream wakes you, tell it here.'];
   }
   const letters = s => [...s].map((c, i) => c === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(c)}</span>`).join('');
+
+  /* The greeting is a window onto the light: each letter is drawn in ink on a small canvas,
+     and the field's glows show through the letter shapes only. A tap on the light or the words
+     sends a ring out from your finger; each letter hops as the ring passes. The letters stay in
+     the page (transparent) for reading and layout; colours come from the field, nothing else. */
+  const greet = {
+    q: null, L: [], rings: [],
+    mount() {
+      this.rings.forEach(r => r.el.remove()); this.rings = [];
+      this.q = document.querySelector('.v-home .q'); if (!this.q) return;
+      const c = document.createElement('canvas'); c.className = 'qwin'; c.setAttribute('aria-hidden', 'true');
+      this.q.append(c); this.cv = c; this.ctx = c.getContext('2d'); this.q.classList.add('win');
+      this.L = [...this.q.querySelectorAll('.l')].map((el, i) => ({ el, ch: el.textContent, i: Number(el.style.getPropertyValue('--i')) || i, oy: 0, vy: 0, rot: 0, vr: 0, hit: new Set() }));
+      this.t0 = performance.now(); this.measure();
+      document.fonts?.ready.then(() => this.measure());
+    },
+    measure() {
+      const q = this.q; if (!q?.isConnected) return;
+      const cs = getComputedStyle(q), PX = 14, PY = 24, dpr = devicePixelRatio || 1;
+      const w = q.clientWidth + PX * 2, h = q.clientHeight + PY * 2;
+      Object.assign(this.cv.style, { left: -PX + 'px', top: -PY + 'px', width: w + 'px', height: h + 'px' });
+      this.cv.width = w * dpr; this.cv.height = h * dpr;
+      this.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const ctx = this.ctx; ctx.font = this.font;
+      const mt = ctx.measureText('Hg'), size = parseFloat(cs.fontSize);
+      const asc = mt.fontBoundingBoxAscent || size * .8, desc = mt.fontBoundingBoxDescent || size * .2;
+      for (const l of this.L) {
+        const lw = l.el.offsetWidth;
+        l.x = l.el.offsetLeft + PX; l.w = lw; l.cy = l.el.offsetTop + PY + l.el.offsetHeight / 2;
+        l.base = l.el.offsetTop + PY + (l.el.offsetHeight - asc - desc) / 2 + asc;
+      }
+      Object.assign(this, { w, h, dpr });
+      if (D.reduced) this.frame(performance.now());
+    },
+    /* The colour of the strongest glow at a point on screen. */
+    colourAt(x, y) {
+      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5; let best = 0, c = '#8f6cf0';
+      for (const b of field.blobs) {
+        const r = (b.rr || b.r) * m, d = Math.hypot(x - fr.left - b.x * fr.width, y - fr.top - b.y * fr.height), w = 1 - d / r;
+        if (w > best) { best = w; c = b.c; }
+      }
+      return c;
+    },
+    tap(e) {
+      if (D.reduced || !this.q?.isConnected || e.target.closest('button,a')) return;
+      if (this.rings.length >= 3) this.rings.shift().el.remove();
+      const el = document.createElement('span'); el.className = 'tapring';
+      el.style.setProperty('--rc', this.colourAt(e.clientX, e.clientY)); el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px';
+      document.body.append(el); this.rings.push({ el, x: e.clientX, y: e.clientY, t: performance.now() });
+    },
+    frame(t) {
+      const q = this.q; if (!q?.isConnected || !this.w) return;
+      const dt = this.last ? Math.min(64, t - this.last) : 16, k = dt / 16; this.last = t;
+      const { ctx, w, h, dpr } = this, qr = this.cv.getBoundingClientRect();
+      /* Rings: grow fast, then ease out; a letter hops once when the ring's edge crosses it. */
+      this.rings = this.rings.filter(r => {
+        const p = (t - r.t) / 1900; if (p >= 1) { r.el.remove(); return false; }
+        const R = 340 * (.03 + .97 * (1 - Math.pow(1 - p, 2.2)));
+        Object.assign(r.el.style, { width: R * 2 + 'px', height: R * 2 + 'px', marginLeft: -R + 'px', marginTop: -R + 'px', opacity: (.95 * (1 - p)).toFixed(3) });
+        for (const l of this.L) {
+          if (l.hit.has(r)) continue;
+          const d = Math.hypot(qr.left + l.x + l.w / 2 - r.x, qr.top + l.cy - r.y);
+          if (Math.abs(d - R) < 18) { l.hit.add(r); l.vy -= 6; l.vr += l.i % 2 ? 7 : -7; }
+        }
+        return true;
+      });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.font = this.font; ctx.fillStyle = getComputedStyle(q).getPropertyValue('--ink').trim() || '#2b1838';
+      for (const l of this.L) {
+        l.vy = (l.vy - l.oy * .06 * k) * .86; l.oy = Math.max(-16, Math.min(16, l.oy + l.vy * k));
+        l.vr = (l.vr - l.rot * .08 * k) * .86; l.rot = Math.max(-14, Math.min(14, l.rot + l.vr * k * .5));
+        /* Same wake-from-a-blur as before, now drawn here. */
+        const p0 = D.reduced ? 1 : Math.max(0, Math.min(1, (t - this.t0 - 150 - l.i * 55) / 1200)), p = 1 - Math.pow(1 - p0, 3);
+        if (p <= 0) continue;
+        ctx.save(); ctx.globalAlpha = p; if (p < 1) ctx.filter = `blur(${(10 * (1 - p)).toFixed(1)}px)`;
+        ctx.translate(l.x + l.w / 2, l.base + 8 * (1 - p) + l.oy); ctx.rotate(l.rot * Math.PI / 180);
+        ctx.fillText(l.ch, -l.w / 2, 0); ctx.restore();
+      }
+      /* The light shows through the letters only, and only where the field itself is. */
+      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5;
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+      ctx.beginPath(); ctx.rect(fr.left - qr.left, fr.top - qr.top, fr.width, fr.height); ctx.clip();
+      for (const b of field.blobs) {
+        const r = (b.rr || b.r) * m * 1.1; if (r < 2) continue;
+        const x = fr.left + b.x * fr.width - qr.left, y = fr.top + b.y * fr.height - qr.top;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, b.c + 'ff'); g.addColorStop(.5, b.c + 'aa'); g.addColorStop(1, b.c + '00');
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+  };
+  field.after = t => greet.frame(t);
+  addEventListener('resize', () => greet.measure());
 
   /* ---------- Views ---------- */
   function topBar() {
@@ -372,7 +469,7 @@
     app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail })[view]();
     swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
-    bindStage();
+    bindStage(); greet.mount();
     if (view === 'record') { growPetals(S.draft.text, true); requestAnimationFrame(centreOnStage); }
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
@@ -674,7 +771,7 @@
       case 'soon': toast('Same as the current app'); break;
       case 'close': closeSheet(); break;
       case 'theme': {
-        night = !night; applyTheme();
+        night = !night; applyTheme(); if (D.reduced) greet.frame(performance.now());
         b.innerHTML = night ? ICON.sun : ICON.moon; b.setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
         break;
       }
