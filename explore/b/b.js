@@ -172,6 +172,15 @@
      finger, and each letter hops as the ring passes. Letters are drawn on a small canvas so they
      can move freely, in ink where there is no light and in the field's colours where a glow is
      behind them; the page letters stay (transparent) for reading and layout. */
+  /* A glow's colour mixed half-way to day ink (#2b1838): still its hue, dark enough to read on ivory. */
+  const deepened = new Map();
+  const deepen = hex => {
+    if (!deepened.has(hex)) {
+      const n = parseInt(hex.slice(1, 7), 16), ink = [0x2b, 0x18, 0x38];
+      deepened.set(hex, '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v, i) => Math.round(v * .5 + ink[i] * .5).toString(16).padStart(2, '0')).join(''));
+    }
+    return deepened.get(hex);
+  };
   const greet = {
     q: null, L: [], rings: [], ptr: null,
     mount() {
@@ -256,14 +265,16 @@
       }
       /* C · the words are a window: wherever a glow of the field drifts behind them, the letters take
          its colour; where there is no light they stay ink. Only the letter shapes are painted. */
-      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5;
+      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5, day = !night;
       ctx.save(); ctx.globalCompositeOperation = 'source-atop';
       ctx.beginPath(); ctx.rect(fr.left - qr.left, fr.top - qr.top, fr.width, fr.height); ctx.clip();
       for (const b of field.blobs) {
         const r = (b.rr || b.r) * m * 1.1; if (r < 2) continue;
         const x = fr.left + b.x * fr.width - qr.left, y = fr.top + b.y * fr.height - qr.top;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, b.c + 'ff'); g.addColorStop(.5, b.c + 'aa'); g.addColorStop(1, b.c + '00');
+        /* By day the glows are pale on a pale page, so the letters take a deeper shade of them
+           (half ink) to stay readable; at night they take the glow as it is. */
+        const c = day ? deepen(b.c) : b.c, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, c + 'ff'); g.addColorStop(.5, c + 'aa'); g.addColorStop(1, c + '00');
         ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
       ctx.restore();
