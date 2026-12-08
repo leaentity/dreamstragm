@@ -316,7 +316,7 @@ del{color:var(--coral);text-decoration-thickness:1px}
 .zoom .zx{font-size:13px;color:var(--faint);min-height:44px;transition:opacity .2s;animation:arrive .5s .35s ease both}
 .sheet .art{display:grid;place-items:center;margin-top:8px}
 .sheet .art svg{width:220px;height:220px}
-.sheet .lbl{display:block;font-size:13px;color:var(--soft);margin-top:16px}
+.sheet .lbl,.paper .lbl{display:block;font-size:13px;color:var(--soft);margin-top:16px}
 .sheet .scene{width:100%;min-height:96px;max-height:none;margin-top:6px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);font-size:15px;line-height:1.45}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .opts button,.seg button{min-height:48px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
@@ -335,7 +335,7 @@ del{color:var(--coral);text-decoration-thickness:1px}
 textarea.reading.edit{display:block;width:100%;min-height:150px;max-height:none;margin-top:12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--paper) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line);font-size:18px;line-height:1.65}
 textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--violet)}
 .extra{margin-top:16px}
-.extra .lbl{display:block;font-size:13px;color:var(--soft)}
+.extra .lbl{display:block;font-size:13px;color:var(--soft);margin-top:0}
 .chip.x{padding:0 12px}
 .chip.x small{color:var(--soft);font-size:12px}
 .chip.x span{font-size:16px;color:var(--soft);margin-left:2px}
@@ -435,3 +435,27 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .pmini small{font-size:12px;line-height:1.3;color:var(--soft);text-align:center}
 .sheet .art img.big{width:220px;height:220px;display:block}
 .pscene{font-size:15px;line-height:1.5;color:var(--soft);margin-top:4px}
+
+/* ---------- Circle: choose → preview → share; your posts above the fictional ones ---------- */
+.srcstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:4px -2px 0;scroll-snap-type:x proximity}
+.srcstrip button{flex:none;width:76px;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:16px;scroll-snap-align:start;box-shadow:inset 0 0 0 1px var(--line)}
+.srcstrip button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.srcstrip svg{width:48px;height:48px}
+.srcstrip .free{width:48px;height:48px;display:grid;place-items:center;font-size:22px;color:var(--soft)}
+.srcstrip small{font-size:11px;line-height:1.2;color:var(--soft);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pickrow button{width:76px;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.pickrow button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.pickrow img{width:52px;height:52px}
+.pickrow small{font-size:11px;color:var(--soft)}
+.pickrow .none{width:52px;height:52px;display:grid;place-items:center;font-size:13px;color:var(--soft)}
+.pickcard[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.post .dim{color:var(--soft);font-style:italic;font-size:15px}
+.post .ppic{width:100%;max-width:200px;aspect-ratio:1;display:block;margin-top:10px}
+.post .pcard{margin-top:10px}
+.post .pcard .rcard{margin-top:0;box-shadow:inset 0 0 0 1px var(--line)}
+.post .pcard .rcard h3{font-size:20px}
+.post.own{box-shadow:inset 0 0 0 1.5px rgba(143,108,240,.45),0 14px 30px -24px rgba(43,24,56,.4)}
+.post.fresh{animation:msgIn .6s cubic-bezier(.2,.8,.2,1) both}
+.post .pdel{margin-top:6px;padding:0;color:#c4533f;font-size:14px}
+@media (prefers-reduced-motion:reduce){.post.fresh{animation:none}}

@@ -168,6 +168,23 @@
       refresh(); return D.byId(id);
     },
 
+    /* Circle posts are separate public snapshots (11.14 addPost): changing or deleting the dream later
+       does not change them. People and places are never added as threads here; the page decides. */
+    posts() {
+      return store.posts().map(p => ({
+        id: p.id, name: p.name, text: p.text, tags: p.tags, at: p.createdAt, isDemo: p.isDemo,
+        imageId: p.assetIds?.[0] || '', card: p.card?.fields ? { guide: p.card.god, date: p.card.date, fields: p.card.fields } : null
+      }));
+    },
+    async addPost({ text, tags, pictureId, card }) {
+      const imageBlob = pictureId ? store.blob(pictureId) : null;
+      if (pictureId && !imageBlob) throw new Error('That picture could not be found. Nothing was posted.');
+      const id = await store.addPost({ text, tags, imageBlob, imageIsDemo: true,
+        card: card ? { text: card.fields.reading, god: card.guide, date: card.date, fields: card.fields } : null });
+      return id;
+    },
+    async deletePost(id) { await store.deletePost(id); urls.forEach((u, k) => { if (!store.blob(k)) { URL.revokeObjectURL(u); urls.delete(k); } }); },
+
     /* The kept file itself, for showing it as it was saved. */
     pictureUrl(assetId) {
       if (!urls.has(assetId)) { const b = store.blob(assetId); if (!b) return ''; urls.set(assetId, URL.createObjectURL(b)); }

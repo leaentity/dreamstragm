@@ -367,14 +367,104 @@
       ${unused.length ? `<p class="note">Not seen yet: ${unused.join(', ')}.</p>` : ''}`;
   }
 
+  /* ---------- Circle ----------
+     A post is a separate public copy (11.14 addPost). It holds only what you saw in the preview;
+     editing or deleting the dream later does not change it, and it never carries people or places as threads. */
+  const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : D.fmt(iso.slice(0, 10), { day: 'numeric', month: 'short' }); };
+  /* The post's imprint is drawn from what is public (its words or threads), not from the private dream. */
+  const postSeed = p => ({ original: p.text || p.tags.join(' ') || 'dream', tags: p.tags });
+  function postCard(p, { own = false, preview = false, fresh = false } = {}) {
+    const src = postSeed(p), img = p.imageId ? BStore.pictureUrl(p.imageId) : p.imgUrl || '';
+    return `<article class="post${own ? ' own' : ''}${fresh ? ' fresh' : ''}">${I.petals(src)}<div>
+      <p class="who"><b>${own ? 'You' : esc(p.name)}</b> · ${preview ? 'now' : own ? ago(p.at) : esc(p.when)}</p>
+      ${p.text ? `<p>${esc(p.text)}</p>` : '<p class="dim">Shared threads only.</p>'}
+      ${threadChips(p.tags)}
+      ${img ? `<img class="ppic" src="${img}" alt="Picture shared with this post">` : ''}
+      ${p.card ? `<div class="pcard">${cardFace(p.card, src)}</div>` : ''}
+      ${own && !preview ? `<button class="tlink pdel" data-a="delPost:${p.id}">Delete post</button>` : ''}</div></article>`;
+  }
   function circle() {
+    const mine = BStore.posts().filter(p => p.name === 'You');
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>Dream circle</span></header>
       <p class="c-intro">A little of last night, shared today.</p>
-      <div class="posts">${POSTS.map(p => `
-        <article class="post">${I.petals(p)}<div><p class="who"><b>${esc(p.name)}</b> · ${esc(p.when)}</p><p>${esc(p.original)}</p>${threadChips(p.tags)}</div></article>`).join('')}</div>
+      <div class="posts">${mine.map(p => postCard(p, { own: true, fresh: p.id === freshPost })).join('')}${POSTS.map(p => postCard({ ...p, text: p.original })).join('')}</div>
       <div class="row"><button class="pill big" data-a="shareFromCircle">Share one of yours</button></div>
-      <p class="note">Fictional posts for the demo. In the app, Circle posts stay on this device, and you choose what goes in: the words, the threads or the picture.</p>`;
+      <p class="note">${mine.length ? 'Your posts are kept in this browser only — nobody else sees them in this demo. ' : ''}Hazel, Floyd and Diana are fictional posts for the demo.</p>`;
+  }
+
+  /* Sharing: choose what goes in → see exactly what others will see → share. Nothing is posted before that. */
+  let pub = null, pubFrom = '', freshPost = '';
+  const pubSnap = p => JSON.stringify([p.from, p.mode, p.text.trim(), [...p.tags].sort(), p.picId, p.cardId]);
+  function startPublish(dreamId, back) {
+    pub = { back, from: '', mode: 'words', text: '', tags: [], picId: '', cardId: '' };
+    setPubSource(dreamId || ''); pubFrom = pubSnap(pub); go('publish');
+  }
+  function setPubSource(id) {
+    const d = id && D.byId(id);
+    Object.assign(pub, { from: d ? id : '', text: d ? d.body : '', tags: d ? d.tags.filter(t => D.THEMES[t]) : [], picId: '', cardId: '', mode: d ? pub.mode : 'words' });
+  }
+  const pubChanged = () => pub && pubSnap(pub) !== pubFrom;
+  /* Themes you can show: the dream's own, or for free writing, those matched by rule in your words. */
+  const pubThemes = () => { const d = (pub.from ? D.byId(pub.from) : null); return [...new Set([...(d ? d.tags.filter(t => D.THEMES[t]) : Object.keys(D.themeHits(pub.text))), ...pub.tags])]; };
+  /* Names you added to this dream that also appear in the public words — worth a second look. */
+  const pubNames = () => { const d = (pub.from ? D.byId(pub.from) : null); if (!d || pub.mode !== 'words') return []; const t = pub.text.toLowerCase(); return d.tags.filter(x => !D.THEMES[x] && t.includes(x.toLowerCase())); };
+  const pubPost = () => {
+    const d = (pub.from ? D.byId(pub.from) : null), pic = d?.pictures.find(p => p.id === pub.picId), card = d?.cards.find(c => c.id === pub.cardId);
+    return { text: pub.mode === 'words' ? pub.text.trim() : '', tags: pub.tags.filter(t => D.THEMES[t]), imgUrl: pic ? BStore.pictureUrl(pic.id) : '', pictureId: pic?.id || '', card: card ? { guide: card.guide, date: card.date, fields: card.fields } : null };
+  };
+  const pubReady = () => { const p = pubPost(); return !!(p.text || (pub.mode === 'threads' && p.tags.length) || p.imgUrl || p.card); };
+  function publishV() {
+    const d = (pub.from ? D.byId(pub.from) : null), names = pubNames(), themes = pubThemes();
+    return `
+      <header class="top"><button data-a="pubBack">‹ ${pub.back === 'circle' ? 'Circle' : 'Dream'}</button><span>Share to Circle</span></header>
+      <section class="paper">
+        <p class="note" style="margin-top:0">Sharing makes a separate public copy. Your journal stays exactly as it is.</p>
+        <span class="lbl">From</span>
+        <div class="srcstrip" role="group" aria-label="Choose a dream or free writing">
+          <button aria-pressed="${!pub.from}" data-a="pubSrc:"><span class="free" aria-hidden="true">✎</span><small>Free writing</small></button>
+          ${D.dreams.filter(x => !x.unfinished).map(x => `<button aria-pressed="${pub.from === x.id}" data-a="pubSrc:${x.id}" aria-label="${esc(x.title || 'Untitled')}, ${long(x.date)}">${I.art(x)}<small>${esc(x.title || 'Untitled')}</small></button>`).join('')}
+        </div>
+        ${d ? `<span class="lbl">What to share</span><div class="seg"><button aria-pressed="${pub.mode === 'words'}" data-a="pubMode:words">Words</button><button aria-pressed="${pub.mode === 'threads'}" data-a="pubMode:threads">Threads only</button></div>` : ''}
+        ${pub.mode === 'words' ? `<span class="lbl">Public words · check for names and private details</span>
+          <textarea class="reading edit" data-p="text" maxlength="2000" aria-label="Public words" placeholder="${d ? '' : 'Write what you would like to share.'}">${esc(pub.text)}</textarea>
+          <p class="note" id="pubNames">${names.length ? `Mentions ${names.map(esc).join(', ')} — you added ${names.length === 1 ? 'this name' : 'these names'} to the dream. Remove ${names.length === 1 ? 'it' : 'them'} here if you’d rather not share.` : d ? 'Changing these words here does not change your dream.' : ''}</p>`
+        : '<p class="note">Only the threads below are shared — none of your words.</p>'}
+        <span class="lbl">Threads to show</span>
+        <div class="chips" id="pubThreads">${themes.length ? themes.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'}</div>
+        ${d && d.tags.some(t => !D.THEMES[t]) ? '<p class="note">People and places you added are never shared as threads.</p>' : ''}
+        ${d && d.pictures.length ? `<span class="lbl">Add a picture</span><div class="pickrow">${[{ id: '' }, ...d.pictures.slice().reverse()].map(p => p.id ? `<button aria-pressed="${pub.picId === p.id}" data-a="pubPic:${p.id}" aria-label="${p.style} picture"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}</small></button>` : `<button aria-pressed="${!pub.picId}" data-a="pubPic:"><span class="none">None</span></button>`).join('')}</div>` : ''}
+        ${d && d.cards.length ? `<span class="lbl">Add a reflection card</span><div class="list">${[{ id: '' }, ...d.cards].map(c => c.id ? `<button class="pill light pickcard" aria-pressed="${pub.cardId === c.id}" data-a="pubCard:${c.id}">${c.guide} · ${esc(c.fields.title || 'Reflection')}</button>` : `<button class="pill light pickcard" aria-pressed="${!pub.cardId}" data-a="pubCard:">No card</button>`).join('')}</div>
+          ${pub.cardId ? '<p class="note">The card goes as it is, including the dream detail and your associations. Check it in the preview.</p>' : ''}` : ''}
+        <div class="row"><button class="pill big" data-a="pubPreview" id="pubGo" ${pubReady() ? '' : 'disabled'}>Preview what others see</button></div>
+        <p class="note" id="pubMsg">${pubReady() ? '' : pub.mode === 'words' ? 'Write a few words, or add a picture or card.' : 'Choose at least one thread, or add a picture or card.'}</p>
+      </section>`;
+  }
+  function pubPreviewV() {
+    const p = pubPost();
+    return `
+      <header class="top"><button data-a="back:publish">‹ Edit</button><span>What others will see</span></header>
+      <p class="c-intro" style="font-size:20px">Shown in Circle as:</p>
+      <div class="posts">${postCard(p, { own: true, preview: true })}</div>
+      <p class="note">Only what is shown above is shared — not your first words, earlier versions, people and places you added, or any conversation.</p>
+      <div class="row"><button class="pill big" data-a="pubShare">Share · demo</button><button class="tlink" data-a="back:publish">Back to edit</button></div>
+      <p class="note">Demo: the post is kept in this browser’s Circle only. Nobody else receives it.</p>`;
+  }
+  async function sharePost() {
+    if (!pub || !pubReady()) return;
+    const b = document.querySelector('[data-a="pubShare"]'); if (b) { b.disabled = true; b.textContent = 'Sharing…'; }
+    try {
+      const p = pubPost();
+      freshPost = await BStore.addPost({ text: p.text, tags: p.tags, pictureId: p.pictureId, card: p.card });
+      pub = null; go('circle'); toast('Shared to this browser’s Circle');
+    } catch (e) {
+      if (b) { b.disabled = false; b.textContent = 'Share · demo'; }
+      toast((e.message || 'Could not share.') + ' Nothing was posted.');
+    }
+  }
+  function redrawPub(focus) {
+    const ta = document.querySelector('[data-p="text"]'), at = ta ? [ta.selectionStart, ta.selectionEnd] : null;
+    render(); if (focus && at) { const t = document.querySelector('[data-p="text"]'); t?.focus({ preventScroll: true }); t?.setSelectionRange(...at); }
   }
 
   function record() {
@@ -760,7 +850,7 @@
   function render() {
     clearInterval(liveTimer);
     document.body.className = 'v-' + view + (field.mode === 'grey' ? ' grey' : '');
-    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail, edit: editV, guides, room, card: cardV })[view]();
+    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail, edit: editV, publish: publishV, pubPreview: pubPreviewV, guides, room, card: cardV })[view]();
     swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
     bindStage(); greet.mount();
@@ -775,7 +865,7 @@
     const r = s.getBoundingClientRect();
     field.center = { x: .5, y: (r.top + r.height * .5 - c.top) / c.height }; if (D.reduced) field.still();
   }
-  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2, edit: 3, guides: 3, room: 4, card: 5 };
+  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2, edit: 3, publish: 3, pubPreview: 4, guides: 3, room: 4, card: 5 };
   const go = v => {
     const from = view; view = v; placeField(); render(); window.scrollTo(0, 0);
     if (D.reduced || from === v) return;
@@ -788,7 +878,7 @@
   function placeField() {
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
     if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .24 }, .2);
-    if (['detail', 'edit', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
+    if (['detail', 'edit', 'archive', 'patterns', 'circle', 'publish', 'pubPreview'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
     if (['guides', 'room', 'card'].includes(view)) field.set('idle', { x: .5, y: .3 }, .2);
   }
 
@@ -985,7 +1075,7 @@
     autoCues = 0; rec = 'stopped'; cue = ''; go('record');
   }
   /* Leaving the page with words that were never written down: let the browser ask first. */
-  addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged() || picDrafts.size) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged() || picDrafts.size || pubChanged()) { e.preventDefault(); e.returnValue = ''; } });
 
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
@@ -1020,7 +1110,7 @@
       <p class="note">Demo picture — the same sample scene for every dream, styled by rule. Shown as it was kept.</p>
       <div class="list"><button class="pill light" data-a="shared">Save to photos</button></div>`; }
     if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
-    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle · threads only</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
+    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle</button></div><p>Your dreams stay private unless you choose one of these. Posting to Circle shows you a preview first.</p>`;
     if (kind === 'date' && S.draft) {
       const dd = S.draft.date, nb = nightBefore(), other = dd !== D.today && dd !== nb;
       body = `<h3>Which night?</h3><div class="list">
@@ -1056,6 +1146,10 @@
     if (kind === 'delete' && d) body = `<h3>Delete this dream?</h3>
       <p>“${esc(d.title || 'Untitled')}”, with its ${deleteSummary(d)}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.</p>
       <div class="list"><button class="pill danger" data-a="deleteYes">Delete</button><button class="pill light" data-a="close">Keep it</button></div>`;
+    if (kind === 'leavePub') body = `<h3>Leave without sharing?</h3><p>Nothing has been posted. What you chose here will be lost; your dream is not touched.</p>
+      <div class="list"><button class="pill" data-a="leavePub">Leave</button><button class="pill light" data-a="close">Keep editing</button></div>`;
+    if (kind === 'delPost') body = `<h3>Delete this post?</h3><p>It is removed from Circle in this browser. Your dream and its pictures and cards stay as they are.</p>
+      <div class="list"><button class="pill danger" data-a="delPostYes:${extra}">Delete post</button><button class="pill light" data-a="close">Keep it</button></div>`;
     if (kind === 'leaveEdit') body = `<h3>Leave without saving?</h3><p>Your changes on this page will be lost. The kept dream is not touched.</p>
       <div class="list"><button class="pill" data-a="leaveEdit">Leave</button><button class="pill light" data-a="close">Keep editing</button></div>`;
     if (kind === 'restart') body = `<h3>Start again?</h3><p>This conversation will be cleared. Nothing from it has been kept.</p>
@@ -1125,8 +1219,24 @@
       case 'patterns': go('patterns'); break;
       case 'pthread': pthread = pthread === v ? '' : v; render(); break;
       case 'circle': go('circle'); break;
-      case 'shareFromCircle': go('archive'); toast('Pick a dream, then Share → Circle'); break;
-      case 'toCircle': closeSheet(); toast('Demo — nothing was posted'); break;
+      case 'shareFromCircle': startPublish('', 'circle'); break;
+      case 'toCircle': closeSheet(); startPublish(curId, 'detail'); break;
+      case 'pubSrc': setPubSource(v); redrawPub(); break;
+      case 'pubMode': pub.mode = v; redrawPub(); break;
+      case 'pubTag': { const k = pub.tags.indexOf(v); k < 0 ? pub.tags.push(v) : pub.tags.splice(k, 1); redrawPub(); break; }
+      case 'pubPic': pub.picId = v; redrawPub(); break;
+      case 'pubCard': pub.cardId = v; redrawPub(); break;
+      case 'pubPreview': if (pubReady()) go('pubPreview'); break;
+      case 'pubShare': sharePost(); break;
+      case 'pubBack': if (pubChanged()) openSheet('leavePub'); else { const to = pub.back; pub = null; go(to); } break;
+      case 'leavePub': { closeSheet(); const to = pub?.back || 'circle'; pub = null; go(to === 'detail' && !D.byId(curId) ? 'archive' : to); break; }
+      case 'delPost': openSheet('delPost', v); break;
+      case 'delPostYes': {
+        const btn = sheetEl.querySelector('[data-a^="delPostYes"]'); if (btn) btn.disabled = true;
+        BStore.deletePost(v).then(() => { closeSheet(); render(); toast('Post deleted. Your journal is unchanged.'); },
+          e => { if (btn) btn.disabled = false; toast((e.message || 'Could not delete.') + ' The post is still there.'); });
+        break;
+      }
       case 'speak': if (!S.draft) { D.newDraft('voice'); autoCues = 0; } S.draft.mode = 'voice'; startRec(); break;
       case 'write': if (!S.draft) { D.newDraft('text'); autoCues = 0; } S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); app.querySelector('textarea')?.focus(); break;
       case 'resume': rec = 'stopped'; cue = ''; go('record'); break;
@@ -1215,6 +1325,18 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'say' && chat) { chat.typing = e.target.value; return; }
     if (e.target.dataset.c && cardDraft) { updateCard(e.target.dataset.c, e.target.value); return; }
+    if (e.target.dataset.p && pub) {
+      pub.text = e.target.value;
+      const go_ = document.getElementById('pubGo'); if (go_) go_.disabled = !pubReady();
+      const m = document.getElementById('pubMsg'); if (m) m.textContent = pubReady() ? '' : 'Write a few words, or add a picture or card.';
+      clearTimeout(typeTimer); typeTimer = setTimeout(() => {
+        if (view !== 'publish' || !pub) return;
+        const n = document.getElementById('pubNames'), names = pubNames(), d = (pub.from ? D.byId(pub.from) : null);
+        if (n) n.textContent = names.length ? `Mentions ${names.join(', ')} — you added ${names.length === 1 ? 'this name' : 'these names'} to the dream. Remove ${names.length === 1 ? 'it' : 'them'} here if you’d rather not share.` : d ? 'Changing these words here does not change your dream.' : '';
+        if (!pub.from) { const c = document.getElementById('pubThreads'), th = pubThemes(); if (c) c.innerHTML = th.length ? th.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'; }
+      }, 350);
+      return;
+    }
     if (e.target.dataset.e && ed) {
       const k = e.target.dataset.e; ed[k] = e.target.value; edDirty();
       if (k === 'text') { clearTimeout(typeTimer); typeTimer = setTimeout(() => { const c = document.getElementById('edchips'); if (view === 'edit' && ed && c) c.innerHTML = edThreads(); }, 350); }
