@@ -917,24 +917,39 @@
       ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>for fun · demo line</small></h4><p translate="no">${esc(f.fortune)}</p></section>` : ''}
     </article>`;
   }
+  /* What a card needs before it can be kept; the reading is optional. */
+  const CARD_NEEDS = { detail: 'dream detail', question: 'a question', fortune: 'a fortune' };
+  const cardMissing = f => Object.keys(CARD_NEEDS).filter(k => !(f[k] || '').trim());
+  const missingText = m => m.length ? I18n.t('To keep it, fill in: {list}.', { list: m.map(k => I18n.t(CARD_NEEDS[k])).join(I18n.t(', ')) }) : '';
+  /* Sentence starters for the reading: an opening only, never a meaning. */
+  const READ_STARTERS = ['Maybe it’s about…', 'It could stand for…', 'It reminds me of…', 'Part of me might be…'];
+  function addStarter(i) {
+    const ta = document.querySelector('[data-c="reading"]'), s = READ_STARTERS[Number(i)]; if (!ta || !s || !cardDraft) return;
+    const zh = I18n.locale() === 'zh-CN', line = I18n.t(s).replace(/…+$/, zh ? '' : ' '), cur = ta.value.replace(/\s+$/, '');
+    const sep = /[.!?。！？]$/.test(cur) ? (zh ? '' : ' ') : (zh ? '。' : '. ');
+    ta.value = (cur ? cur + sep : '') + line;
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    updateCard('reading', ta.value);
+  }
   function cardV() {
-    const c = cardDraft, d = D.byId(c.dreamId), f = c.fields, missing = ['detail', 'reading', 'question', 'fortune'].filter(k => !(f[k] || '').trim());
-    const field = (k, label, ph, hint) => `<label class="cf"><span>${label}${hint ? ` <small>${hint}</small>` : ''}</span><textarea data-c="${k}" rows="${k === 'title' ? 1 : 3}" maxlength="${k === 'title' ? 80 : 400}" placeholder="${ph}">${esc(f[k] || '')}</textarea></label>`;
+    const c = cardDraft, d = D.byId(c.dreamId), f = c.fields, missing = cardMissing(f);
+    const field = (k, label, ph, hint, after = '') => `<label class="cf"><span>${label}${hint ? ` <small>${hint}</small>` : ''}</span><textarea data-c="${k}" rows="${k === 'title' ? 1 : 3}" maxlength="${k === 'title' ? 80 : 400}" placeholder="${ph}">${esc(f[k] || '')}</textarea></label>${after}`;
+    const starters = `<div class="chips starters" role="group" aria-label="${I18n.t('Start the reading with')}">${READ_STARTERS.map((s, i) => `<button class="chip x" data-a="starter:${i}">${s}</button>`).join('')}</div>`;
     return `
       <header class="top"><button data-a="back:room">‹ Conversation</button><span>Reflection card</span></header>
       <div class="stage short" id="stage"></div>
       <div id="cardface">${cardFace(c, d)}</div>
       <section class="paper cedit">
-        <p class="note">Everything here is yours to change. Filled in from the dream and your answers; the reading is left for you.</p>
+        <p class="note">This is the card above. Change anything here and it updates there. Filled in from the dream and your answers; the reading is optional.</p>
         ${field('title', 'Card title', 'A name for this card')}
         ${field('detail', 'Dream detail', 'A moment or image from the dream', 'quoted from the dream')}
         ${field('association', 'Your associations', 'What it brings to mind', 'your answers')}
-        ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'yours to write')}
+        ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'optional · yours to write', starters)}
         ${field('basis', 'What supports it', 'What in the dream or your answers points there', 'optional')}
         ${field('question', 'A question to keep', 'Something to carry into today', 'the guide’s last question')}
         ${field('fortune', 'Today’s fortune', 'A line for fun', 'demo line, for fun')}
         <div class="row"><button class="pill big" data-a="keepCard" id="keepCard" ${missing.length ? 'disabled' : ''}>Keep with this dream</button><button class="tlink" data-a="toCircle">Share to Circle</button></div>
-        <p class="note" id="cardMissing">${missing.length ? I18n.t('To keep it, fill in: {list}.', { list: missing.map(k => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[k]).map(x => I18n.t(x)).join(I18n.t(', ')) }) : ''}</p>
+        <p class="note" id="cardMissing">${missingText(missing)}</p>
       </section>`;
   }
   function startCard() {
@@ -1197,9 +1212,9 @@
   function updateCard(k, v) {
     cardDraft.fields[k] = v;
     const face = document.getElementById('cardface'); if (face) face.innerHTML = cardFace(cardDraft, D.byId(cardDraft.dreamId));
-    const missing = ['detail', 'reading', 'question', 'fortune'].filter(x => !(cardDraft.fields[x] || '').trim());
+    const missing = cardMissing(cardDraft.fields);
     const b = document.getElementById('keepCard'); if (b) b.disabled = !!missing.length;
-    const m = document.getElementById('cardMissing'); if (m) m.textContent = missing.length ? I18n.t('To keep it, fill in: {list}.', { list: missing.map(x => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[x]).map(x => I18n.t(x)).join(I18n.t(', ')) }) : '';
+    const m = document.getElementById('cardMissing'); if (m) m.textContent = missingText(missing);
   }
   function letGo() { S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); }
   /* Pick up a dream whose words were saved before gathering (e.g. after a refresh). */
@@ -1480,6 +1495,7 @@
       case 'restartYes': closeSheet(); chat = { dreamId: chat.dreamId, guide: chat.guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[chat.guide].opener) }], typing: '' }; renderRoom(); break;
       case 'makeCard': startCard(); break;
       case 'keepCard': keepCard(); break;
+      case 'starter': addStarter(v); break;
       case 'viewCard': openSheet('card', v); break;
       case 'back': if (v === 'detail') { chat = null; cardDraft = null; field.clearThreads(); } go(v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;

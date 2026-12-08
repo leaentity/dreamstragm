@@ -168,7 +168,13 @@
 3. **Make a reflection card**：沿用 11.14 的 7 个栏目，每栏可编辑。卡片视觉可以用这个梦的花瓣作为印章，三个视角各配一种卡片底色。
 4. **保存**：卡片存到这个梦里，详情页出现 "Reflections" 一节；可以分享到梦圈（目前还是演示）。
 
-> **进度**：上面四步已在分支 `explore/b-1114-data` 上实现。视角的回复是**按规则从用户自己的话里拼出的问题**，每条标注 "demo reply"，不调用任何 AI。卡片里的 "One possible reading" 留空，由用户自己写，写好前不能保存。"Today's fortune" 是固定的演示句，标注 "for fun · demo line"。卡片按 11.14 的卡片格式（`god`、`fields`、`isDemo`）存进这个梦，刷新后还在。对话只留在当前页面，离开这个梦就清空，和 11.14 一样不保存聊天。
+> **进度**：上面四步已在分支 `explore/b-1114-data` 上实现。视角的回复是**按规则从用户自己的话里拼出的问题**，每条标注 "demo reply"，不调用任何 AI。卡片里的 "One possible reading" 留空，由用户自己写。"Today's fortune" 是固定的演示句，标注 "for fun · demo line"。卡片按 11.14 的卡片格式（`god`、`fields`、`isDemo`）存进这个梦，刷新后还在。对话只留在当前页面，离开这个梦就清空，和 11.14 一样不保存聊天。
+>
+> **读法改为选填**（用户试用后觉得必填的空栏让人卡住，也不清楚卡片和下面输入框的关系）：
+> - 读法不写也能保存，卡片上就不显示这一栏。
+> - 输入框下面有四个起句提示（"Maybe it's about…" "It could stand for…" "It reminds me of…" "Part of me might be…"），点一下把开头填进去，只给句式，不给含义。
+> - 编辑区顶部说明："This is the card above. Change anything here and it updates there."
+> - **和 11.14 的差别**：11.14 的 `storage.js` 要求卡片必须有 `reading`。B 的副本 `explore/shared/1114/storage.js` 把它从必填栏移到了选填栏，卡片的 `text` 在没有读法时存为空字符串。B 的预览库不受影响；但 B 导出的备份如果含有没写读法的卡片，11.14 现有版本恢复时会拒收。如果正式版采用这个设计，11.14 的 `storage.js` 也要做同样的一行修改。
 
 ---
 

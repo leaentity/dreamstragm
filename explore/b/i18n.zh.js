@@ -125,6 +125,9 @@ window.B_ZH = {
   'optional': '选填', 'quoted from the dream': '引自梦', 'your answers': '你的回答', 'yours to write': '由你来写', 'the guide’s last question': '向导的最后一个问题', 'demo line, for fun': '演示句，图个乐', 'for fun · demo line': '图个乐 · 演示句',
   'Keep with this dream': '和这个梦一起保留', 'Kept with this dream': '已和这个梦一起保留', 'Share to Circle': '分享到梦圈', 'The card could not be kept.': '卡片没能保留。',
   'dream detail': '梦境细节', 'a reading': '一种读法', 'a question': '一个问题', 'a fortune': '一句运势',
+  'This is the card above. Change anything here and it updates there. Filled in from the dream and your answers; the reading is optional.': '这里编辑的就是上面那张卡，改动会立刻显示在卡上。内容来自梦和你的回答；读法可以不写。',
+  'optional · yours to write': '选填 · 由你来写', 'Start the reading with': '用一句话开头',
+  'Maybe it’s about…': '也许它是关于……', 'It could stand for…': '它可能代表……', 'It reminds me of…': '这让我想到……', 'Part of me might be…': '也许我心里……',
   'Kept with this dream. The fortune is a demo line, for fun.': '已和这个梦一起保留。运势是演示句，图个乐。',
 
   /* ---- Circle ---- */

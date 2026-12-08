@@ -166,7 +166,7 @@
 
     /* A reflection card, kept under the dream (the 11.14 card shape: guide, date and fields). */
     async addCard(id, guide, fields, date) {
-      await store.addCard(id, { god: guide, text: fields.reading, fields, date, isDemo: true });
+      await store.addCard(id, { god: guide, text: fields.reading || '', fields, date, isDemo: true });
       refresh(); return D.byId(id);
     },
 
@@ -197,7 +197,7 @@
       const imageBlob = pictureId ? store.blob(pictureId) : null;
       if (pictureId && !imageBlob) throw new Error('That picture could not be found. Nothing was posted.');
       const id = await store.addPost({ text, tags, imageBlob, imageIsDemo: true,
-        card: card ? { text: card.fields.reading, god: card.guide, date: card.date, fields: card.fields } : null });
+        card: card ? { text: card.fields.reading || '', god: card.guide, date: card.date, fields: card.fields } : null });
       return id;
     },
     /* Replies use 11.14's comment / deleteComment; only your own replies can be deleted. */

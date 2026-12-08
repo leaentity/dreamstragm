@@ -9,8 +9,9 @@
   const fail = message => { throw new Error(message); };
   const check = (condition, message = 'Saved data is invalid. It has not been replaced.') => { if (!condition) fail(message); };
   const kinds = { Lin:'person', Grandma:'person', Forest:'place', Flying:'theme', Travel:'event', Reading:'event', Searching:'event' };
-  const cardFields = ['detail','reading','question','fortune'];
-  const extraCardFields = ['title','association','basis'];
+  /* B change: 'reading' is optional here (11.14 requires it), so a card can be kept without an interpretation. */
+  const cardFields = ['detail','question','fortune'];
+  const extraCardFields = ['title','association','reading','basis'];
   const cardTextValid = value => typeof value === 'string' && value.trim() && value.length <= 400;
   function checkCardFields(card) {
     if (card.fields === undefined) return;
