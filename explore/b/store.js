@@ -66,17 +66,31 @@
   const temporary = P.get('empty') === '1';
   let driver = temporary ? memoryDriver() : previewDriver(), store = DreamStore.create({ driver });
 
-  /* Seeds: the same fictional dreams as before, written once into an empty preview database. */
-  const seed = () => temporary ? [] : D.dreams.map(d => ({ id: d.id, title: d.title, date: d.date, raw: d.original, body: null, tags: d.tags }));
+  /* Seeds: the same fictional dreams as before, written once into an empty preview database,
+     each with its rule-based gathered text as the confirmed version. */
+  const seed = () => temporary ? [] : D.dreams.map(d => ({ id: d.id, title: d.title, date: d.date, raw: d.original, body: D.tidy(d.original).text, tags: d.tags }));
 
-  /* The store's record, in the shape B's pages already use. Themes are read by name. */
-  const toB = x => ({
+  /* The store's record, in the shape B's pages already use. Themes are read by name;
+     people and places carry their kind. "gathered" is the kept text when it differs from the words. */
+  const toB = (x, kinds) => ({
     id: x.id, date: x.date, title: x.title === UNTITLED ? '' : x.title,
-    original: x.raw, confirmed: x.confirmedText, transcript: x.transcriptText,
-    tags: x.tags, picture: x.image, versions: x.contentVersion, pendingDraft: x.pendingDraft || null,
+    original: x.raw, body: x.body, gathered: x.confirmedText && x.confirmedText !== x.raw ? x.confirmedText : '',
+    transcript: x.transcriptText || '', tags: x.tags, kinds: Object.fromEntries(x.tags.map(t => [t, kinds[t] || 'unknown'])),
+    picture: x.image, versions: x.contentVersion, pendingDraft: x.pendingDraft || null,
+    unfinished: !!x.pendingDraft && x.confirmedText === null && x.contentVersion === 1,
     isDemo: x.isDemo, savedAt: Date.parse(x.createdAt) || 0
   });
-  function refresh() { D.dreams.splice(0, D.dreams.length, ...store.list().map(toB)); D.sortDreams(); }
+  function refresh() {
+    const kinds = Object.fromEntries(store.snapshot().tags.map(t => [t.name, t.type]));
+    D.dreams.splice(0, D.dreams.length, ...store.list().map(x => toB(x, kinds))); D.sortDreams();
+  }
+  /* What a draft sends to the store: chosen themes plus any people and places you added. */
+  const fields = draft => ({
+    raw: draft.text.trim(), title: draft.title || '', date: draft.date,
+    tags: [...draft.chosen, ...(draft.extra || []).map(e => e.name)],
+    tagTypes: Object.fromEntries((draft.extra || []).map(e => [e.name, e.type])),
+    transcriptText: draft.transcript || ''
+  });
 
   const api = {
     persistent: !temporary, problem: '',
@@ -91,10 +105,26 @@
       refresh();
     })(),
 
-    /* Keep a new dream from a draft. Resolves with the new dream; rejects with a readable message. */
-    async save(draft) {
-      const id = await store.saveDream({ raw: draft.text.trim(), title: draft.title || '', date: draft.date, tags: draft.chosen.slice(), transcriptText: '', source: 'manual' });
+    /* Before gathering, the words are written down as this dream's unfinished input, so a failed
+       or interrupted tidy-up loses nothing. The first time, this also creates the dream. */
+    async hold(draft) {
+      const r = await store.saveForTidy({ id: draft.dreamId, ...fields(draft) });
+      refresh(); return r.id;
+    },
+
+    /* Keep the dream. gathered: the confirmed text, or null to keep your words as written.
+       Resolves with the kept dream; rejects with a readable message and changes nothing. */
+    async keep(draft, gathered) {
+      const f = fields(draft);
+      const input = draft.dreamId ? { id: draft.dreamId, ...f, confirmedText: gathered ?? undefined } : { ...f, confirmedText: gathered ?? null };
+      const id = await store.saveDream({ ...input, source: 'manual' });
       refresh(); return D.byId(id);
+    },
+
+    /* Only for a dream that was never finished (its words were held before gathering). */
+    async removeUnfinished(id) {
+      if (!D.byId(id)?.unfinished) throw new Error('Only an unfinished dream can be let go here.');
+      await store.deleteDream(id); refresh();
     },
 
     /* Renaming writes the dream again with everything else as it was (the store adds a version). */

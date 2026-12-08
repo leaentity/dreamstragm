@@ -149,7 +149,7 @@
 
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
   const long = d => D.fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
-  const threadChips = tags => tags.length ? `<div class="chips">${tags.map(x => `<span class="chip">${I.swatch(x)}${x}</span>`).join('')}</div>` : '';
+  const threadChips = (tags, kinds = {}) => tags.length ? `<div class="chips">${tags.map(x => D.THEMES[x] ? `<span class="chip">${I.swatch(x)}${esc(x)}</span>` : `<span class="chip x">${esc(x)}<small>${esc(kinds[x] === 'place' ? 'place' : kinds[x] === 'person' ? 'person' : '')}</small></span>`).join('')}</div>` : '';
   function threadCounts() {
     const c = {}; D.dreams.forEach(x => x.tags.forEach(t => c[t] = (c[t] || 0) + 1));
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
@@ -271,7 +271,7 @@
   }
 
   function home() {
-    const dft = S.draft, [big, sub] = greeting(), n = D.dreams.length, top = threadCounts()[0];
+    const dft = S.draft, [big, sub] = greeting(), n = D.dreams.length, top = threadCounts()[0], held = D.dreams.find(d => d.unfinished);
     return `
       ${topBar()}
       <div class="stage" id="stage">${showHint() ? '<p class="hint">touch the light — it moves with you</p>' : ''}</div>
@@ -279,7 +279,8 @@
       <h1 class="q" aria-label="${esc(big)}"><span aria-hidden="true">${letters(big)}</span></h1>
       <p class="sub">${esc(sub)}</p>
       <div class="cta"><button class="speak" data-a="speak"><span class="ring"></span>Speak</button><button class="write" data-a="write">Write</button></div>
-      ${dft && dft.text ? `<button class="resume" data-a="resume"><b>Continue</b> · “${esc(dft.text.slice(0, 42))}…”</button>` : ''}
+      ${dft && dft.text ? `<button class="resume" data-a="resume"><b>Continue</b> · “${esc(dft.text.slice(0, 42))}…”</button>`
+        : held ? `<button class="resume" data-a="resumeHeld:${held.id}"><b>Continue</b> · “${esc(held.pendingDraft.text.slice(0, 42))}…”</button>` : ''}
       <section class="recent">
         <div class="rh"><h2>Recent imprints</h2></div>
         ${n ? `<div class="strip">${D.dreams.slice(0, 5).map((d, k) => `<button class="imp-btn" style="--o:${k}" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d, firstHome ? 'imprint grow' : 'imprint')}<span>${short(d.date)}</span></button>`).join('')}</div>`
@@ -388,8 +389,9 @@
       controls = `<button class="pill" data-a="more">Speak again</button><button class="pill light" data-a="mode:text">Write instead</button>`;
     } else {
       body = `<textarea data-f="text" aria-label="Dream text" placeholder="Anything — a place, a face, a feeling you had there.">${esc(d.text)}</textarea>`;
-      controls = `<button class="pill big" id="tidyBtn" data-a="tidy" ${D.words(d.text) ? '' : 'disabled'}>Gather it</button>
-        ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="discard">Discard</button>`;
+      const none = D.words(d.text) ? '' : 'disabled';
+      controls = `<button class="pill big" id="tidyBtn" data-a="tidy" ${none}>Gather it</button><button class="tlink" id="rawBtn" data-a="keepRaw" ${none}>Keep as written</button></div>
+        <div class="row more">${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="discard">Discard</button>`;
     }
     return `
       <header class="top rec-top"><button data-a="home">‹ Back</button>${whenBtn(d.date)}<span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
@@ -417,19 +419,41 @@
     const w = document.getElementById('when'); if (w) w.outerHTML = whenBtn(date);
   }
 
-  /* Seeded by the words, like every kept dream, so this is the flower you will keep. */
-  const preview = d => I.petals({ original: d.text.trim(), tags: d.chosen }, 'pv grow');
+  /* Seeded by the dream's first words, like every kept dream, so this is the flower you will keep. */
+  const preview = d => I.petals({ original: d.heldOriginal || d.text.trim(), tags: d.chosen }, 'pv grow');
+  /* People and places you add yourself; kept as tags with their kind. */
+  const KINDS = ['person', 'place'];
+  function extraBlock(d) {
+    const list = d.extra || [], k = d.xtype || 'person';
+    return `<span class="lbl">People and places</span>
+      ${list.length ? `<div class="chips">${list.map((e, i) => `<button class="chip x" data-a="unextra:${i}" aria-label="Remove ${esc(e.name)}">${esc(e.name)}<small>${e.type}</small><span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
+      <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person or place" aria-label="Name of a person or place" autocomplete="off">
+        <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${x === 'person' ? 'Person' : 'Place'}</button>`).join('')}</div>
+        <button class="tlink" data-a="addextra">Add</button></div>`;
+  }
+  function addExtra() {
+    const inp = document.getElementById('xname'), name = (inp?.value || '').replace(/\s+/g, ' ').trim(); if (!name || !S.draft) return;
+    const list = S.draft.extra = S.draft.extra || [];
+    if (!list.some(e => e.name.toLowerCase() === name.toLowerCase()) && !S.draft.chosen.includes(name)) list.push({ name, type: S.draft.xtype || 'person' });
+    redrawExtra(); document.getElementById('xname')?.focus();
+  }
+  function redrawExtra() { const el = document.getElementById('extra'); if (el) el.innerHTML = extraBlock(S.draft); }
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
       <header class="top"><span>Gathering</span><button data-a="edit">Cancel</button></header>
       <div class="stage" style="height:40vh"><div class="gather" role="status"><b>Gathering your words…</b><span>Simulated tidy-up · no AI</span></div></div>
       <section class="paper"><p class="threads"><span style="font-size:13px;color:var(--soft)">Your words, kept as they are</span></p><div class="reading dim">${esc(d.text)}</div></section>`;
+    if (review.state === 'failed' && review.why) return `
+      <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
+      <div class="stage" style="height:22vh"></div>
+      <section class="paper"><p class="notice"><b>Your words couldn’t be saved first.</b>${esc(review.why)} Nothing was sent, and your words are still here.</p><div class="reading dim">${esc(d.text)}</div>
+        <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="edit">Back to writing</button></div></section>`;
     if (review.state === 'failed') return `
       <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
       <div class="stage" style="height:22vh"></div>
-      <section class="paper"><p class="notice"><b>The tidy-up didn’t come back.</b>Your words are safe here.</p><div class="reading dim">${esc(d.text)}</div>
-        <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="save">Keep as written</button></div></section>`;
+      <section class="paper"><p class="notice"><b>The tidy-up didn’t come back.</b>${BStore.persistent ? 'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.' : 'Your words are safe here.'}</p><div class="reading dim">${esc(d.text)}</div>
+        <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="keepRaw">Keep as written</button></div></section>`;
     if (review.state === 'empty') return `
       <header class="top"><span>Almost</span><button data-a="edit">Back</button></header>
       <div class="stage" style="height:30vh"></div>
@@ -440,20 +464,26 @@
       <div class="stage" style="height:14vh"></div>
       <section class="paper">
         <div class="tabs"><button aria-pressed="${rtab === 'gathered'}" data-a="rtab:gathered">Gathered</button><button aria-pressed="${rtab === 'original'}" data-a="rtab:original">Your words</button></div>
-        <div class="reading">${rtab === 'gathered' ? esc(r.text) : D.markFillers(d.text)}</div>
-        ${rtab === 'original' && r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}
+        ${rtab === 'gathered' ? `<textarea class="reading edit" data-f="gathered" aria-label="Gathered text — you can edit it">${esc(d.gathered ?? r.text)}</textarea>
+        <p class="note">Change anything here. Your words stay as they are.</p>`
+        : `<div class="reading">${D.markFillers(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
         <div class="threads">
           <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
           <div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div>
         </div>
-        <div class="row"><button class="pill big" data-a="save">Keep this dream</button></div>
+        <div class="extra" id="extra">${extraBlock(d)}</div>
+        <div class="row"><button class="pill big" data-a="save">Keep this dream</button><button class="tlink" data-a="keepRaw">Keep my words only</button></div>
         <p class="note">Rule-based demo — filler words removed, capitals fixed. Your words are always kept.</p>
       </section>`;
   }
 
   function detail() {
-    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, t = D.tidy(d.original), busy = painting.has(d.id);
+    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id);
+    /* Tabs only for what this dream has: the gathered text you confirmed, your first words, the transcript. */
+    const tabs = [d.gathered && ['gathered', 'Gathered'], ['original', 'Your words'], d.transcript && ['transcript', 'Transcript']].filter(Boolean);
+    const cur = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
+    const reading = cur === 'gathered' ? esc(d.gathered) : cur === 'transcript' ? esc(d.transcript) : D.markFillers(d.original);
     return `
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
@@ -461,10 +491,12 @@
         <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="Untitled">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
+      ${d.unfinished ? `<p class="unfin">Not finished — your words were saved before gathering. <button data-a="resumeHeld:${d.id}">Continue</button></p>` : ''}
       <section class="paper">
-        <div class="tabs"><button aria-pressed="${tab === 'gathered'}" data-a="tab:gathered">Gathered</button><button aria-pressed="${tab === 'original'}" data-a="tab:original">Your words</button></div>
-        <div class="reading">${tab === 'gathered' ? esc(t.text) : D.markFillers(d.original)}</div>
-        ${threadChips(d.tags)}
+        ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button aria-pressed="${cur === k}" data-a="tab:${k}">${l}</button>`).join('')}</div>` : ''}
+        <div class="reading">${reading}</div>
+        ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
+        ${threadChips(d.tags, d.kinds)}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="sheet:interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
@@ -573,16 +605,30 @@
     D.beginRec(S.draft); rec = 'recording'; view = 'record'; cue = '';
     await sig.start(D.useMic); placeField(); render();
   }
-  function stopRec() { if (sig.on) D.endRec(S.draft, sig); rec = 'stopped'; if (view === 'record') field.set('idle'); }
+  function stopRec() {
+    if (sig.on) { D.endRec(S.draft, sig); S.draft.transcript = D.sampleWords.slice(0, S.draft.wordIdx).join(' '); }
+    rec = 'stopped'; if (view === 'record') field.set('idle');
+  }
 
-  function startTidy() {
+  async function startTidy() {
     const my = ++token; review = { state: 'processing' }; rtab = 'gathered'; view = 'review';
     field.set('gather', { x: .5, y: .45 }); render(); window.scrollTo(0, 0);
+    if (D.words(S.draft.text) < 4) { review = { state: 'empty' }; field.set('idle'); render(); return; }
+    /* Write the words down first, as this dream's unfinished input, then gather. */
+    try {
+      S.draft.dreamId = await BStore.hold(S.draft);
+      S.draft.held = S.draft.text.trim(); S.draft.heldOriginal = S.draft.heldOriginal || D.byId(S.draft.dreamId)?.original || S.draft.held;
+    } catch (e) {
+      if (my !== token || view !== 'review') return;
+      review = { state: 'failed', why: e.message || 'Local storage refused the save.' }; field.set('grey'); render(); return;
+    }
+    if (my !== token || view !== 'review') return;
     D.runTidy(S.draft.text).then(r => {
       if (my !== token || view !== 'review') return;
       /* Every matched thread starts kept; tap one to let it go. */
       S.draft.chosen = S.draft.chosen.filter(k => r.hits[k]);
       if (!S.draft.chosen.length) S.draft.chosen = Object.keys(r.hits);
+      S.draft.gathered = r.text; S.draft.reviewed = true;
       review = { state: 'result', result: r };
       field.set('idle', { x: .5, y: .35 }, .2); render();
     }, e => {
@@ -594,15 +640,20 @@
   /* Keeping a dream: the light condenses, the imprint blooms out of it, then settles
      into its place on the dream's page. No overlay — one continuous movement. */
   let saving = false;
-  async function doSave() {
+  async function doSave(asWritten) {
     if (saving || !S.draft) return;
     saving = true; token++;
+    /* Kept without reaching the confirm page (from writing, or after a failed tidy-up):
+       the matched themes come along, as they would have started there. */
+    if (!S.draft.reviewed) S.draft.chosen = D.themes(S.draft.text);
+    const gathered = !asWritten && view === 'review' && review.state === 'result' ? (S.draft.gathered || '').trim() || null : null;
     let dream;
     /* Nothing blooms until the store has written the dream; on failure the draft stays as it was. */
-    try { dream = await BStore.save(S.draft); S.draft = null; }
+    try { stopRec(); dream = await BStore.keep(S.draft, gathered); S.draft = null; }
     catch (e) { toast(e.message || 'Could not keep this dream. Your words are still here.'); return; }
     finally { saving = false; }
-    if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept'); return; }
+    const where = BStore.persistent ? 'Saved on this browser' : 'Not kept after a refresh';
+    if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept · ' + where); return; }
     field.set('condense', { x: .5, y: .45 });
     window.scrollTo(0, 0);
     app.classList.add('leaving');
@@ -616,7 +667,7 @@
     if (!cols.length) cols.push(I.NONE.c);
     const rings = [0, 1].map(i => `<i class="burst" style="--bc:${cols[i % cols.length]};--bd:${.75 + i * .28}s"></i>`).join('');
     const sparks = Array.from({ length: 12 }, (_, i) => `<i class="spark" style="--a:${i * 30 + (i % 2) * 11}deg;--r:${84 + (i % 3) * 18}px;--bc:${cols[i % cols.length]};--sd:${.72 + (i % 4) * .04}s"></i>`).join('');
-    fly.innerHTML = `${rings}${sparks}<div class="spin">${I.petals(dream, 'imprint grow')}</div><b>Kept.</b>`;
+    fly.innerHTML = `${rings}${sparks}<div class="spin">${I.petals(dream, 'imprint grow')}</div><b>Kept.<small>${where}</small></b>`;
     setTimeout(() => { document.body.append(fly); field.kick = 1.6; }, 500);
     setTimeout(() => { field.kick = 1.2; }, 1250);
     setTimeout(() => {
@@ -644,6 +695,20 @@
       }
     });
   }
+
+  function letGo() { S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); }
+  /* Pick up a dream whose words were saved before gathering (e.g. after a refresh). */
+  function resumeHeld(id) {
+    const x = D.byId(id), p = x?.pendingDraft; if (!p) return;
+    S.draft = {
+      id: 'n' + Date.now(), dreamId: id, date: p.date, title: p.title, text: p.text, mode: 'text', secs: 0, wordIdx: 0,
+      chosen: p.tags.filter(t => D.THEMES[t]), extra: p.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: x.kinds[name] === 'place' ? 'place' : 'person' })),
+      transcript: p.transcriptText, held: p.text.trim(), heldOriginal: x.original
+    };
+    autoCues = 0; rec = 'stopped'; cue = ''; go('record');
+  }
+  /* Leaving the page with words that were never written down: let the browser ask first. */
+  addEventListener('beforeunload', e => { const d = S.draft; if (d && d.text.trim() && d.text.trim() !== d.held) { e.preventDefault(); e.returnValue = ''; } });
 
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
@@ -688,6 +753,9 @@
         <button class="pill light" data-a="soon">Privacy</button>
         <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
       <p>Kept from the current app; not redesigned in this round.</p>`;
+    if (kind === 'discard') body = `<h3>Let go of this dream?</h3>
+      <p>${S.draft?.dreamId ? 'Your words, and the copy saved before gathering, will be deleted from this browser.' : 'Your words won’t be kept.'}</p>
+      <div class="list"><button class="pill" data-a="letgo">Let it go</button><button class="pill light" data-a="close">Keep writing</button></div>`;
     if (kind === 'reset') body = `<h3>Start the preview over?</h3>
       <p>This deletes the dreams kept in this preview, on this browser only, and brings back the sample dreams. The app’s own dreams are stored separately and are not touched.</p>
       <div class="list"><button class="pill" data-a="resetPreview">Delete and start over</button><button class="pill light" data-a="sheet:settings">Cancel</button></div>`;
@@ -770,7 +838,18 @@
         }
         cueHold = performance.now() + 6000; setCue(v); break;
       }
-      case 'discard': stopRec(); S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); break;
+      case 'discard': stopRec(); if (S.draft && (S.draft.text.trim() || S.draft.dreamId)) openSheet('discard'); else letGo(); break;
+      case 'letgo': {
+        closeSheet();
+        const id = S.draft?.dreamId;
+        (id && D.byId(id)?.unfinished ? BStore.removeUnfinished(id) : Promise.resolve()).then(letGo, e => toast(e.message || 'Could not let it go.'));
+        break;
+      }
+      case 'keepRaw': doSave(true); break;
+      case 'resumeHeld': resumeHeld(v); break;
+      case 'xtype': if (S.draft) { S.draft.xtype = v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } break;
+      case 'addextra': addExtra(); break;
+      case 'unextra': if (S.draft?.extra) { S.draft.extra.splice(Number(v), 1); redrawExtra(); } break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
       case 'retry': startTidy(); break;
       case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
@@ -780,7 +859,7 @@
         const pv = document.getElementById('pv'); if (pv) pv.innerHTML = preview(S.draft);
         break;
       }
-      case 'save': doSave(); break;
+      case 'save': doSave(false); break;
       case 'open': curId = v; tab = 'gathered'; swapIn = !D.reduced; go('detail'); break;
       case 'tab': tab = v; render(); break;
       case 'nav': if (v) nav(v); break;
@@ -809,14 +888,15 @@
     if (f === 'when') { setWhen(e.target.value); return; }
     S.draft[f] = e.target.value;
     if (f === 'text') {
-      const t = document.getElementById('tidyBtn'); if (t) t.disabled = !D.words(S.draft.text);
-      clearTimeout(typeTimer); typeTimer = setTimeout(() => { if (view === 'record') growPetals(S.draft.text); }, 350);
+      const none = !D.words(S.draft.text); ['tidyBtn', 'rawBtn'].forEach(x => { const t = document.getElementById(x); if (t) t.disabled = none; });
+      clearTimeout(typeTimer); typeTimer = setTimeout(() => { if (view === 'record' && S.draft) growPetals(S.draft.text); }, 350);
     }
   });
   let typeTimer;
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSheet();
     if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    if (e.target.id === 'xname' && e.key === 'Enter') { e.preventDefault(); addExtra(); }
     if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
   });
   /* Renaming a dream in place: Enter or tapping away saves it (once, not per keystroke). */
