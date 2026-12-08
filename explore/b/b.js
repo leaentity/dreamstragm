@@ -1146,7 +1146,10 @@
       <p><b>${p.style}</b> · ${I18n.t(p.from < d.versions.length ? 'made from version {n} (the text has changed since)' : 'made from version {n}', { n: p.from })} · ${I18n.t('kept {when}', { when: stamp(p.at) })}</p>
       ${p.scene ? `<span class="lbl">Scene</span><p class="pscene" translate="no">${esc(p.scene)}</p>` : ''}
       <p class="note">Demo picture — the same sample scene for every dream, styled by rule. Shown as it was kept.</p>
-      <div class="list"><button class="pill light" data-a="shared">Save to photos</button></div>`; }
+      <div class="list"><button class="pill light" data-a="shared">Save to photos</button><button class="tlink" data-a="delPic:${p.id}">Remove this picture</button></div>`; }
+    if (kind === 'delPic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Remove this picture?</h3>
+      <p>${sentences(I18n.t('The {style} picture is removed from this dream in this browser. It cannot be undone.', { style: I18n.t(p.style) }), I18n.t('Your dream, its versions and cards stay as they are; a copy you posted to Circle stays in Circle.'))}</p>
+      <div class="list"><button class="pill danger" data-a="delPicYes:${p.id}">Remove</button><button class="pill light" data-a="viewPic:${p.id}">Keep it</button></div>`; }
     if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
     if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle</button></div><p>Your dreams stay private unless you choose one of these. Posting to Circle shows you a preview first.</p>`;
     if (kind === 'date' && S.draft) {
@@ -1284,6 +1287,13 @@
       case 'pubShare': sharePost(); break;
       case 'pubBack': if (pubChanged()) openSheet('leavePub'); else { const to = pub.back; pub = null; go(to); } break;
       case 'leavePub': { closeSheet(); const to = pub?.back || 'circle'; pub = null; go(to === 'detail' && !D.byId(curId) ? 'archive' : to); break; }
+      case 'delPic': openSheet('delPic', v); break;
+      case 'delPicYes': {
+        const btn = sheetEl.querySelector('[data-a^="delPicYes"]'); if (btn) btn.disabled = true;
+        BStore.removePicture(v).then(() => { closeSheet(); render(); toast('Picture removed. The dream is unchanged.'); },
+          e => { if (btn) btn.disabled = false; toast([e.message || 'Could not remove.', 'The picture is still there.']); });
+        break;
+      }
       case 'delPost': openSheet('delPost', v); break;
       case 'delPostYes': {
         const btn = sheetEl.querySelector('[data-a^="delPostYes"]'); if (btn) btn.disabled = true;

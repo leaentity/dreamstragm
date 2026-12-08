@@ -167,6 +167,12 @@
       await store.addImage(id, { blob: new Blob([markup], { type: 'image/svg+xml' }), style, description: (scene || '').slice(0, 400), isDemo: true });
       refresh(); return D.byId(id);
     },
+    /* Removes one kept picture of a dream. A copy posted to Circle is its own file and stays. */
+    async removePicture(assetId) {
+      await store.deleteImage(assetId);
+      const u = urls.get(assetId); if (u) { URL.revokeObjectURL(u); urls.delete(assetId); }
+      refresh();
+    },
 
     /* Circle posts are separate public snapshots (11.14 addPost): changing or deleting the dream later
        does not change them. People and places are never added as threads here; the page decides. */
