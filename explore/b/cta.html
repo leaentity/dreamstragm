@@ -26,7 +26,7 @@
 <body>
 <header>
   <h1>Speak / Write · 三个方案</h1>
-  <p class="lead">每一格都是真实的 B 首页（手机尺寸），只换了这两个按钮，可以直接点。第一格是现在的样子。</p>
+  <p class="lead">每一格都是真实的 B 首页（手机尺寸），只换了这两个按钮，可以直接点。已采用方案 1 · 光团，第一格是之前的样子。</p>
   <div class="bar" role="group" aria-label="显示">
     <button data-theme="day" aria-pressed="true">白天</button><button data-theme="night" aria-pressed="false">夜间</button>
     <button data-lang="en" aria-pressed="true">English</button><button data-lang="zh-CN" aria-pressed="false">简体中文</button>
@@ -34,8 +34,8 @@
   </div>
 </header>
 <div class="grid">
-  <div class="col"><h2>现在 · 墨色胶囊</h2><p>Speak 是深色胶囊加珊瑚色圆点，Write 是带下划线的文字。</p><iframe data-cta="" title="现在的版本"></iframe></div>
-  <div class="col"><h2>方案 1 · 光团</h2><p>Speak 是从首页光场里取出的一小团光，会缓慢呼吸，按下时胀大；Write 是一枚安静的纸色圆片。两者大小不同，说出来是主要入口。</p><iframe data-cta="orb" title="方案 1 光团"></iframe></div>
+  <div class="col"><h2>之前 · 墨色胶囊</h2><p>Speak 是深色胶囊加珊瑚色圆点，Write 是带下划线的文字。</p><iframe data-cta="pill" title="之前的版本"></iframe></div>
+  <div class="col"><h2>方案 1 · 光团（已采用）</h2><p>Speak 是从首页光场里取出的一小团光，会缓慢呼吸，按下时胀大；Write 是一枚安静的纸色圆片。两者大小不同，说出来是主要入口。</p><iframe data-cta="" title="方案 1 光团，已采用"></iframe></div>
   <div class="col"><h2>方案 2 · 毛玻璃胶囊</h2><p>两个入口合成一个控件，材质和底部导航一致。Speak 那一半是墨色，带一组轻轻起伏的声波；Write 用铅笔图标。</p><iframe data-cta="glass" title="方案 2 毛玻璃胶囊"></iframe></div>
   <div class="col"><h2>方案 3 · 一行字</h2><p>Speak 保留墨色胶囊，圆点换成声波；Write 直接画成它要打开的那一行：一条横线、一个闪烁的光标和“or write it down”。</p><iframe data-cta="line" title="方案 3 一行字"></iframe></div>
 </div>
@@ -45,7 +45,7 @@
   function load() {
     document.body.classList.toggle('night', state.theme === 'night');
     document.querySelectorAll('iframe').forEach(f => {
-      const q = new URLSearchParams({ r: '49', theme: state.theme, lang: state.lang });
+      const q = new URLSearchParams({ r: '51', theme: state.theme, lang: state.lang });
       if (f.dataset.cta) q.set('cta', f.dataset.cta);
       f.src = './?' + q;
     });

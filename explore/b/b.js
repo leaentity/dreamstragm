@@ -292,15 +292,15 @@
       <p class="demo">${storeNote()}</p>`;
   }
 
-  /* Speak / Write. The ink pill is the current design; ?cta=orb | glass | line shows the three candidates
-     (compare them side by side on cta.html). All of them keep both words visible and the same two actions. */
-  const CTA = ['orb', 'glass', 'line'].includes(P.get('cta')) ? P.get('cta') : 'pill';
+  /* Speak / Write. The glow orb is the chosen design; ?cta=pill | glass | line keeps the earlier ink pill and the
+     other candidates to compare (side by side on cta.html). All of them keep both words visible and the same two actions. */
+  const CTA = ['pill', 'glass', 'line'].includes(P.get('cta')) ? P.get('cta') : 'orb';
   const bars = n => `<span class="wave" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
   function cta() {
     /* 1 · Glow orb: Speak is a small piece of the light field you can press; Write is a quiet paper disc. */
     if (CTA === 'orb') return `<div class="cta-orb">
-        <button class="orbbtn" data-a="speak"><span class="glow" aria-hidden="true"><i></i><i></i><i></i><span class="core">${ICON.mic}</span></span><b>Speak</b></button>
-        <button class="penbtn" data-a="write"><span class="disc" aria-hidden="true">${ICON.pencil}</span><b>Write</b></button></div>`;
+        <button class="orbbtn" data-a="speak" aria-label="Speak"><span class="glow" aria-hidden="true"><i></i><i></i><i></i><span class="core">${ICON.mic}</span></span><b>Speak</b></button>
+        <button class="penbtn" data-a="write" aria-label="Write"><span class="disc" aria-hidden="true">${ICON.pencil}</span><b>Write</b></button></div>`;
     /* 2 · Glass capsule: one frosted control in the same material as the dock — "how will you tell it?" */
     if (CTA === 'glass') return `<div class="cta-glass">
         <button class="g-speak" data-a="speak">${bars(5)}Speak</button>
