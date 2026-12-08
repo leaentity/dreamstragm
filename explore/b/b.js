@@ -286,7 +286,15 @@
           : `<p class="empty">No imprints yet. The first dream you keep will leave one here.</p>`}
       </section>
       ${doors(n, top)}
-      <p class="demo">Demo — voice, tidy-up, pictures and saving are simulated. Resets on refresh.</p>`;
+      <p class="demo">${storeNote()}</p>`;
+  }
+
+  /* Where kept dreams live, said plainly. */
+  function storeNote() {
+    const base = 'Demo — voice, tidy-up and pictures are simulated.';
+    if (P.get('empty') === '1') return `${base} Empty-archive demo: nothing is kept.`;
+    if (!BStore.persistent) return `${base} This browser blocked local storage, so dreams reset on refresh.`;
+    return `${base} Dreams you keep stay in this browser’s preview storage, apart from the app’s own.`;
   }
 
   /* Home doors: the floating dock is the chosen design; ?doors=orbs | keepsakes | text keeps the other candidates to compare.
@@ -409,7 +417,8 @@
     const w = document.getElementById('when'); if (w) w.outerHTML = whenBtn(date);
   }
 
-  const preview = d => I.petals({ original: d.text, tags: d.chosen, seed: d.id }, 'pv grow');
+  /* Seeded by the words, like every kept dream, so this is the flower you will keep. */
+  const preview = d => I.petals({ original: d.text.trim(), tags: d.chosen }, 'pv grow');
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
@@ -584,10 +593,15 @@
 
   /* Keeping a dream: the light condenses, the imprint blooms out of it, then settles
      into its place on the dream's page. No overlay — one continuous movement. */
-  function doSave() {
-    token++;
-    const dream = D.save();
-    dream.seed = dream.id; /* same petals as the ones that grew while you spoke */
+  let saving = false;
+  async function doSave() {
+    if (saving || !S.draft) return;
+    saving = true; token++;
+    let dream;
+    /* Nothing blooms until the store has written the dream; on failure the draft stays as it was. */
+    try { dream = await BStore.save(S.draft); S.draft = null; }
+    catch (e) { toast(e.message || 'Could not keep this dream. Your words are still here.'); return; }
+    finally { saving = false; }
     if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept'); return; }
     field.set('condense', { x: .5, y: .45 });
     window.scrollTo(0, 0);
@@ -623,7 +637,11 @@
     const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = t; };
     I.develop(document.getElementById('dimp'), d, {
       phase: p => say(p === 'dev' ? 'Developing…' : 'Painting your dream…'),
-      done: () => { d.picture = true; painting.delete(id); if (view === 'detail' && curId === id) render(); }
+      done: () => {
+        BStore.addPicture(id, I.picture(d, 'big'), pstyle)
+          .catch(e => toast(e.message || 'The picture could not be kept.'))
+          .finally(() => { painting.delete(id); if (view === 'detail' && curId === id) render(); });
+      }
     });
   }
 
@@ -667,8 +685,12 @@
         <button class="pill light" data-a="sheet:sound">Sleep sounds</button>
         <button class="pill light" data-a="soon">Language · English</button>
         <button class="pill light" data-a="soon">Backup &amp; restore</button>
-        <button class="pill light" data-a="soon">Privacy</button></div>
+        <button class="pill light" data-a="soon">Privacy</button>
+        <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
       <p>Kept from the current app; not redesigned in this round.</p>`;
+    if (kind === 'reset') body = `<h3>Start the preview over?</h3>
+      <p>This deletes the dreams kept in this preview, on this browser only, and brings back the sample dreams. The app’s own dreams are stored separately and are not touched.</p>
+      <div class="list"><button class="pill" data-a="resetPreview">Delete and start over</button><button class="pill light" data-a="sheet:settings">Cancel</button></div>`;
     if (kind === 'sound') {
       const s = Sound.state();
       body = `<h3>Sleep sounds</h3><p>Made live in your browser — no recordings, nothing downloaded.</p>
@@ -770,6 +792,7 @@
       case 'lens': openSheet('interpret', v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
       case 'soon': toast('Same as the current app'); break;
+      case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
       case 'close': closeSheet(); break;
       case 'theme': {
         night = !night; applyTheme(); if (D.reduced) greet.frame(performance.now());
@@ -796,7 +819,7 @@
     if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
   });
-  /* Renaming a dream in place: saved as you type, Enter or tapping away finishes. */
+  /* Renaming a dream in place: Enter or tapping away saves it (once, not per keystroke). */
   document.addEventListener('input', e => {
     if (e.target.id !== 'dtitle') return;
     const d = D.byId(curId); if (d) d.title = e.target.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -804,10 +827,15 @@
   document.addEventListener('focusout', e => {
     if (e.target.id !== 'dtitle') return;
     const d = D.byId(curId); if (!d) return;
-    e.target.textContent = d.title; window.getSelection()?.removeAllRanges();
-    if (d.title !== e.target.dataset.was) toast(d.title ? 'Renamed' : 'Title cleared');
+    const was = e.target.dataset.was || '', title = d.title, el = e.target;
+    el.textContent = title; window.getSelection()?.removeAllRanges();
+    if (title === was) return;
+    BStore.rename(d.id, title).then(() => toast(title ? 'Renamed' : 'Title cleared'))
+      .catch(err => { d.title = was; if (el.isConnected) el.textContent = was; toast(err.message || 'Could not rename.'); });
   });
   document.addEventListener('focusin', e => { if (e.target.id === 'dtitle') e.target.dataset.was = D.byId(curId)?.title || ''; });
 
-  placeField(); render();
+  /* Open the store first, so the first screen already shows the kept dreams. */
+  placeField();
+  BStore.ready.then(() => { render(); if (BStore.problem) toast('Local storage unavailable — dreams reset on refresh'); });
 })();

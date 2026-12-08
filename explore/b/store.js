@@ -1,0 +1,123 @@
+/* B on the 11.14 data layer.
+   Dreams are read and written through DreamStore (shared/1114/storage.js, copied unchanged),
+   in B's own preview database. The app's database (dreamstragm-local) is never opened.
+   A save only counts once the store has written it; on failure the caller keeps the draft.
+   ?empty=1 uses a temporary in-memory store with no dreams (nothing is kept). */
+(function () {
+  'use strict';
+  const D = window.DS, P = new URLSearchParams(location.search);
+  const DB = 'dreamstragm-b-preview', VERSION = 1, UNTITLED = 'Untitled dream';
+
+  /* The same contract as the app's own IndexedDB driver (open, read, write with a revision check),
+     pointed at a different database. */
+  function previewDriver() {
+    let db;
+    return {
+      async open() {
+        if (!globalThis.indexedDB) throw new Error('This browser has no local storage here.');
+        db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB, VERSION);
+          req.onupgradeneeded = () => { for (const name of ['meta', 'blobs']) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name); };
+          req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); };
+          req.onerror = () => reject(req.error); req.onblocked = () => reject(new Error('Close other B tabs, then try again.'));
+        });
+      },
+      read() {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['meta', 'blobs'], 'readonly'), meta = tx.objectStore('meta'), blobs = tx.objectStore('blobs');
+          const state = meta.get('state'), keys = blobs.getAllKeys(), values = blobs.getAll();
+          tx.oncomplete = () => resolve({ state: state.result, blobs: new Map(keys.result.map((k, i) => [k, values.result[i]])) });
+          tx.onabort = tx.onerror = () => reject(tx.error || new Error('Could not read saved dreams.'));
+        });
+      },
+      write(state, puts, removes, expected) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['meta', 'blobs'], 'readwrite'), meta = tx.objectStore('meta'), blobs = tx.objectStore('blobs');
+          let conflict = false, writeError;
+          const req = meta.get('state');
+          req.onsuccess = () => {
+            try {
+              /* Another tab saved since this page loaded: refuse rather than overwrite it. */
+              if ((req.result?.revision ?? null) !== expected) { conflict = true; tx.abort(); return; }
+              meta.put(state, 'state'); for (const [id, blob] of puts) blobs.put(blob, id); for (const id of removes) blobs.delete(id);
+            } catch (e) { writeError = e; tx.abort(); }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onabort = tx.onerror = () => reject(conflict ? new Error('Dreams changed in another tab. Reload this page to see them.') : writeError || tx.error || new Error('Could not save.'));
+        });
+      },
+      close() { db?.close(); db = null; }
+    };
+  }
+
+  function memoryDriver() {
+    let saved, files = new Map();
+    return {
+      async open() {},
+      async read() { return { state: saved && structuredClone(saved), blobs: new Map(files) }; },
+      async write(state, puts, removes, expected) {
+        if ((saved?.revision ?? null) !== expected) throw new Error('Could not save.');
+        saved = structuredClone(state); for (const [id, b] of puts) files.set(id, b); for (const id of removes) files.delete(id);
+      },
+      close() {}
+    };
+  }
+
+  const temporary = P.get('empty') === '1';
+  let driver = temporary ? memoryDriver() : previewDriver(), store = DreamStore.create({ driver });
+
+  /* Seeds: the same fictional dreams as before, written once into an empty preview database. */
+  const seed = () => temporary ? [] : D.dreams.map(d => ({ id: d.id, title: d.title, date: d.date, raw: d.original, body: null, tags: d.tags }));
+
+  /* The store's record, in the shape B's pages already use. Themes are read by name. */
+  const toB = x => ({
+    id: x.id, date: x.date, title: x.title === UNTITLED ? '' : x.title,
+    original: x.raw, confirmed: x.confirmedText, transcript: x.transcriptText,
+    tags: x.tags, picture: x.image, versions: x.contentVersion, pendingDraft: x.pendingDraft || null,
+    isDemo: x.isDemo, savedAt: Date.parse(x.createdAt) || 0
+  });
+  function refresh() { D.dreams.splice(0, D.dreams.length, ...store.list().map(toB)); D.sortDreams(); }
+
+  const api = {
+    persistent: !temporary, problem: '',
+    ready: (async () => {
+      const first = seed();
+      try { await store.open({ dreams: first }); }
+      catch (e) {
+        /* Storage blocked or unreadable: keep going in memory, and say so. Nothing is replaced. */
+        api.persistent = false; api.problem = e.message || 'Local storage is unavailable.';
+        driver = memoryDriver(); store = DreamStore.create({ driver }); await store.open({ dreams: first });
+      }
+      refresh();
+    })(),
+
+    /* Keep a new dream from a draft. Resolves with the new dream; rejects with a readable message. */
+    async save(draft) {
+      const id = await store.saveDream({ raw: draft.text.trim(), title: draft.title || '', date: draft.date, tags: draft.chosen.slice(), transcriptText: '', source: 'manual' });
+      refresh(); return D.byId(id);
+    },
+
+    /* Renaming writes the dream again with everything else as it was (the store adds a version). */
+    async rename(id, title) {
+      const x = store.get(id); if (!x) throw new Error('This dream no longer exists.');
+      await store.saveDream({ id, raw: x.raw, confirmedText: x.body, title, date: x.date, tags: x.tags, transcriptText: x.transcriptText, source: 'manual' });
+      refresh(); return D.byId(id);
+    },
+
+    /* The demo picture is kept as an attachment of the dream, marked as a demo. */
+    async addPicture(id, svg, style) {
+      const markup = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      await store.addImage(id, { blob: new Blob([markup], { type: 'image/svg+xml' }), style, isDemo: true });
+      refresh(); return D.byId(id);
+    },
+
+    /* Start the preview over: delete only B's preview database, then reload. */
+    async reset() {
+      if (temporary || !api.persistent) { location.reload(); return; }
+      driver.close?.();
+      await new Promise((resolve, reject) => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = resolve; r.onerror = () => reject(r.error); r.onblocked = () => reject(new Error('Close other B tabs, then try again.')); });
+      location.reload();
+    }
+  };
+  window.BStore = api;
+})();
