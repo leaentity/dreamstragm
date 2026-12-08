@@ -79,7 +79,7 @@
     picture: x.image, pendingDraft: x.pendingDraft || null,
     /* Every kept text, oldest first. Your first words (original) are kept apart and never change. */
     versions: x.versions.map(v => ({ n: v.number, text: v.text, at: v.createdAt })),
-    pictures: x.images.map(a => ({ style: a.style, from: a.sourceVersion, isDemo: a.isDemo, at: a.createdAt })),
+    pictures: x.images.map(a => ({ id: a.id, style: a.style, scene: a.description || '', from: a.sourceVersion, isDemo: a.isDemo, at: a.createdAt })),
     cards: (x.interpretations || []).filter(c => c.fields).map(c => ({ id: c.id, guide: c.god, date: c.date, fields: c.fields, from: c.sourceVersion, isDemo: c.isDemo })).reverse(),
     unfinished: !!x.pendingDraft && x.confirmedText === null && x.contentVersion === 1,
     isDemo: x.isDemo, savedAt: Date.parse(x.createdAt) || 0
@@ -96,6 +96,7 @@
     transcriptText: draft.transcript || ''
   });
 
+  const urls = new Map();
   const api = {
     persistent: !temporary, problem: '',
     ready: (async () => {
@@ -158,11 +159,19 @@
       refresh(); return D.byId(id);
     },
 
-    /* The demo picture is kept as an attachment of the dream, marked as a demo. */
-    async addPicture(id, svg, style) {
-      const markup = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-      await store.addImage(id, { blob: new Blob([markup], { type: 'image/svg+xml' }), style, isDemo: true });
+    /* A picture you chose to keep: stored as an attachment of the dream, marked as a demo, with the
+       style, the scene text and the version it was made from. The file stands alone (no page colours). */
+    async addPicture(id, svg, style, scene) {
+      let markup = svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      markup = markup.replace(/var\(--paper\)/g, '#fffaf3');
+      await store.addImage(id, { blob: new Blob([markup], { type: 'image/svg+xml' }), style, description: (scene || '').slice(0, 400), isDemo: true });
       refresh(); return D.byId(id);
+    },
+
+    /* The kept file itself, for showing it as it was saved. */
+    pictureUrl(assetId) {
+      if (!urls.has(assetId)) { const b = store.blob(assetId); if (!b) return ''; urls.set(assetId, URL.createObjectURL(b)); }
+      return urls.get(assetId);
     },
 
     /* Start the preview over: delete only B's preview database, then reload. */

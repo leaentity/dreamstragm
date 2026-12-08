@@ -7,6 +7,8 @@
   let view = 'home', curId = null, tab = 'gathered', rtab = 'gathered', rec = 'stopped', review = { state: 'processing' }, cue = '', token = 0, liveTimer = null;
   let cueHold = 0, sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0, autoCues = 0;
   const painting = new Set();
+  /* Pictures that have developed but are not kept yet, by dream: { style, scene }. Nothing is saved until Keep. */
+  const picDrafts = new Map();
   const CUES = ['Where were you?', 'Who was there?', 'What colour was it?', 'What could you hear?', 'How did it end?'];
   const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'What colour was it?': 'The colour was ', 'What could you hear?': 'I could hear ', 'How did it end?': 'It ended when ' };
   const STYLES = ['Watercolour', 'Ink', 'Collage'];
@@ -480,8 +482,10 @@
       </section>`;
   }
 
+  /* What the imprint shows: a picture you are deciding on, else the latest kept picture, else petals. */
+  const artOf = d => ({ ...d, picStyle: picDrafts.get(d.id)?.style || '' });
   function detail() {
-    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id);
+    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id), draft = !busy && picDrafts.get(d.id);
     /* Tabs only for what this dream has: the gathered text you confirmed, your first words, the transcript. */
     /* "Gathered" while the kept text is still the one you confirmed after gathering; "Edited" once you changed it later. */
     const firstKept = d.versions.find(v => v.text !== d.original)?.text;
@@ -491,23 +495,27 @@
     return `
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
-        <div class="d-imp" id="dimp" role="button" tabindex="0" aria-label="Enlarge the ${d.picture ? 'picture' : 'imprint'}">${I.art(d, swapIn ? 'imprint grow' : 'imprint')}</div>
+        <div class="d-imp" id="dimp" role="button" tabindex="0" aria-label="Enlarge the ${draft || d.picture ? 'picture' : 'imprint'}">${I.art(artOf(d), swapIn ? 'imprint grow' : 'imprint')}</div>
         <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="Untitled">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
+      ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>Not kept yet. Demo — the same sample scene, styled by rule.</p>
+        <div class="row"><button class="pill" data-a="keepPic">Keep this picture</button><button class="tlink" data-a="picture">Try another</button><button class="tlink" data-a="dropPic">Let it go</button></div></div>` : ''}
       ${d.unfinished ? `<p class="unfin">Not finished — your words were saved before gathering. <button data-a="resumeHeld:${d.id}">Continue</button></p>` : ''}
       <section class="paper">
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button aria-pressed="${cur === k}" data-a="tab:${k}">${l}</button>`).join('')}</div>` : ''}
         <div class="reading">${reading}</div>
         ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
         ${threadChips(d.tags, d.kinds)}
-        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
+        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.pictures.length ? 'New picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
       ${d.unfinished ? '' : `<nav class="dtools" aria-label="This dream"><button data-a="editDream">Edit</button><button data-a="sheet:history">History · ${d.versions.length} ${d.versions.length === 1 ? 'version' : 'versions'}</button><button data-a="sheet:export">Export</button><button data-a="sheet:delete" class="danger">Delete</button></nav>`}
+      ${d.pictures.length ? `<section class="reflections" id="pictures"><h2>Pictures · ${d.pictures.length}</h2><div class="pgrid">${d.pictures.slice().reverse().map(p => `
+        <button class="pmini" data-a="viewPic:${p.id}" aria-label="${p.style} picture, made from version ${p.from}"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}<br>v${p.from} · ${short(p.at.slice(0, 10))}</small></button>`).join('')}</div></section>` : ''}
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b>${esc(c.fields.title || 'Reflection')}</b><span>${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">${d.picture ? 'Demo picture — the same sample scene for every dream. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
+      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
   }
 
 
@@ -581,7 +589,7 @@
     const btn = sheetEl.querySelector('[data-a="deleteYes"]'); if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
     try {
       await BStore.remove(id);
-      closeSheet(); chat = null; cardDraft = null; curId = null; go('archive'); toast('Deleted from this browser');
+      closeSheet(); chat = null; cardDraft = null; picDrafts.delete(id); curId = null; go('archive'); toast('Deleted from this browser');
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
       toast((e.message || 'Could not delete.') + ' Nothing was removed.');
@@ -828,8 +836,8 @@
     if (!d || painting.has(d.id) || document.querySelector('.zoom')) return;
     const from = document.getElementById('dimp').getBoundingClientRect();
     const z = document.createElement('div');
-    z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture ? 'Picture' : 'Imprint');
-    z.innerHTML = `<figure>${I.art(d, 'zbig')}<figcaption><b>${esc(d.title || 'Untitled')}</b><span>${d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture || picDrafts.has(d.id) ? 'Picture' : 'Imprint');
+    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
     document.body.append(z);
     const art = z.querySelector('svg'), to = art.getBoundingClientRect();
     const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
@@ -928,18 +936,33 @@
   }
 
   /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
+  /* When it has developed, you decide: keep it, try another, or let it go. Only Keep writes anything. */
   function paint(id) {
     const d = D.byId(id); if (!d || painting.has(id)) return;
-    painting.add(id); closeSheet(); render();
+    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim();
+    picDrafts.delete(id); painting.add(id); closeSheet(); render();
     const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = t; };
     I.develop(document.getElementById('dimp'), d, {
+      style,
       phase: p => say(p === 'dev' ? 'Developing…' : 'Painting your dream…'),
       done: () => {
-        BStore.addPicture(id, I.picture(d, 'big'), pstyle)
-          .catch(e => toast(e.message || 'The picture could not be kept.'))
-          .finally(() => { painting.delete(id); if (view === 'detail' && curId === id) render(); });
+        painting.delete(id); picDrafts.set(id, { style, scene });
+        if (view === 'detail' && curId === id) { render(); document.querySelector('[data-a="keepPic"]')?.focus({ preventScroll: true }); }
+        else toast('Your picture is ready — open the dream to keep it');
       }
     });
+  }
+  async function keepPic() {
+    const id = curId, d = D.byId(id), p = picDrafts.get(id); if (!d || !p) return;
+    const b = document.querySelector('[data-a="keepPic"]'); if (b) { b.disabled = true; b.textContent = 'Keeping…'; }
+    try {
+      await BStore.addPicture(id, I.picture(d, 'big', p.style), p.style, p.scene);
+      picDrafts.delete(id); if (view === 'detail' && curId === id) render(); toast('Picture kept with this dream');
+    } catch (e) {
+      /* Not written: the picture stays on offer. */
+      if (b) { b.disabled = false; b.textContent = 'Keep this picture'; }
+      toast((e.message || 'The picture could not be kept.') + ' It is still here.');
+    }
   }
 
   /* Editing the card updates its face and whether it can be kept, without re-rendering the fields. */
@@ -962,7 +985,7 @@
     autoCues = 0; rec = 'stopped'; cue = ''; go('record');
   }
   /* Leaving the page with words that were never written down: let the browser ask first. */
-  addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged()) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged() || picDrafts.size) { e.preventDefault(); e.returnValue = ''; } });
 
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
@@ -985,12 +1008,17 @@
   function closeSheet() { sheetEl.hidden = true; sheetKind = ''; }
   function openSheet(kind, extra) {
     const d = curId && D.byId(curId); let body = '';
-    if (kind === 'paint') body = `<h3>Make a picture</h3>
-      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc(D.tidy(d.original).text.slice(0, 240))}</textarea>
+    if (kind === 'paint') body = `<h3>${picDrafts.has(d.id) ? 'Try another picture' : 'Make a picture'}</h3>
+      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 240))}</textarea>
       <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
-      <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream.</p>`;
-    if (kind === 'image') body = `<h3>Picture</h3><div class="art">${I.picture(d, 'big')}</div><p>Demo picture — the same sample scene for every dream. The petal badge keeps it tied to this one.</p><div class="list"><button class="pill light" data-a="repaint">Paint another</button><button class="pill light" data-a="shared">Save to photos</button></div>`;
+      ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet. Kept pictures stay.</p>' : ''}
+      <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream, with the style applied by rule. You choose whether to keep it.</p>`;
+    if (kind === 'pic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Picture</h3><div class="art"><img class="big" src="${BStore.pictureUrl(p.id)}" alt="${p.style} picture of this dream"></div>
+      <p><b>${p.style}</b> · made from version ${p.from}${p.from < d.versions.length ? ' (the text has changed since)' : ''} · kept ${stamp(p.at)}</p>
+      ${p.scene ? `<span class="lbl">Scene</span><p class="pscene">${esc(p.scene)}</p>` : ''}
+      <p class="note">Demo picture — the same sample scene for every dream, styled by rule. Shown as it was kept.</p>
+      <div class="list"><button class="pill light" data-a="shared">Save to photos</button></div>`; }
     if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
     if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle · threads only</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
     if (kind === 'date' && S.draft) {
@@ -1008,7 +1036,7 @@
         <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
       <p>Kept from the current app; not redesigned in this round.</p>`;
     if (kind === 'history' && d) {
-      const mark = n => [...d.pictures.filter(p => p.from === n).map(() => 'picture'), ...d.cards.filter(c => c.from === n).map(c => c.guide + ' card')];
+      const mark = n => [...d.pictures.filter(p => p.from === n).map(p => p.style + ' picture'), ...d.cards.filter(c => c.from === n).map(c => c.guide + ' card')];
       body = `<h3>History</h3><p>Every saved text of this dream, newest first. Your first words are kept apart and never change.</p>
         <div class="hist">${d.versions.slice().reverse().map((v, i, all) => {
           const prev = all[i + 1], same = prev && prev.text === v.text, made = mark(v.n);
@@ -1142,9 +1170,12 @@
       case 'open': curId = v; tab = 'gathered'; swapIn = !D.reduced; go('detail'); break;
       case 'tab': tab = v; render(); break;
       case 'nav': if (v) nav(v); break;
-      case 'picture': openSheet(D.byId(curId).picture ? 'image' : 'paint'); break;
+      case 'picture': openSheet('paint'); break;
+      case 'keepPic': keepPic(); break;
+      case 'dropPic': picDrafts.delete(curId); render(); toast('Let go — nothing was kept'); break;
+      case 'viewPic': openSheet('pic', v); break;
       case 'pstyle': pstyle = v; sheetEl.querySelectorAll('[data-a^="pstyle:"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
-      case 'paint': case 'repaint': paint(curId); break;
+      case 'paint': paint(curId); break;
       case 'sheet': openSheet(v); break;
       case 'when': setWhen(v); break;
       case 'interpret': chat = null; cardDraft = null; go('guides'); break;

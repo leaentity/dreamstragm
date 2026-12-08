@@ -95,27 +95,40 @@
     <g transform="translate(58 62)"><path d="M0 6 H20 L16.5 10 H3.5Z" fill="#2b1838"/><path d="M10 6 V-6" stroke="#2b1838" stroke-width=".8"/><path d="M10.6 -5 L18 4.5 H10.6Z" fill="#fff0dc"/><path d="M9.4 -3 L4 4.5 H9.4Z" fill="#ffcf9a"/></g>`;
   }
 
-  function picture(d, cls = 'imprint') {
+  /* The style you choose is applied by rule to the same sample scene: a filter, not a new painting. */
+  const STYLE_FX = {
+    Watercolour: '<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/><feGaussianBlur stdDeviation=".45"/><feColorMatrix type="saturate" values=".8"/>',
+    Ink: '<feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="discrete" tableValues=".17 .17 .62 1"/><feFuncG type="discrete" tableValues=".09 .09 .52 .98"/><feFuncB type="discrete" tableValues=".22 .22 .68 .95"/></feComponentTransfer>',
+    Collage: '<feTurbulence type="turbulence" baseFrequency=".06" numOctaves="1" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/><feComponentTransfer><feFuncR type="discrete" tableValues=".17 .49 .99 1"/><feFuncG type="discrete" tableValues=".09 .37 .69 .95"/><feFuncB type="discrete" tableValues=".22 .54 .85"/></feComponentTransfer>'
+  };
+  const fx = (id, style) => STYLE_FX[style] ? `<filter id="${id}fx" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">${STYLE_FX[style]}</filter>` : '';
+  const styled = (id, style) => STYLE_FX[style] ? `<g filter="url(#${id}fx)">${scene(id)}</g>` : scene(id);
+  function picture(d, cls = 'imprint', style = '') {
     const id = 'p' + (++uid);
-    return `<svg class="${cls} pic" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="46"/></clipPath></defs><g clip-path="url(#${id}c)">${scene(id)}</g>${badge(spec(d))}</svg>`;
+    return `<svg class="${cls} pic" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="46"/></clipPath>${fx(id, style)}</defs><g clip-path="url(#${id}c)">${styled(id, style)}</g>${badge(spec(d))}</svg>`;
   }
-  const art = (d, cls) => d.picture ? picture(d, cls) : petals(d, cls);
+  /* A picture you are looking at but have not kept (picStyle) shows first; then the latest kept one; else petals. */
+  const art = (d, cls) => {
+    const style = d.picStyle || (d.picture ? (d.pictures?.at(-1)?.style || 'Watercolour') : '');
+    return style ? picture(d, cls, style) : petals(d, cls);
+  };
 
   /* Petals turn one step while the picture is painted, then open and the picture develops:
      blurred, grey and grainy → sharp and in colour, inside a circle, petals kept as a badge. */
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const c01 = t => Math.max(0, Math.min(1, t));
   function develop(el, d, on = {}) {
-    const sp = spec(d), id = 'dv' + (++uid), GEN = 2400, DEV = 2600;
+    const sp = spec(d), id = 'dv' + (++uid), GEN = 2400, DEV = 2600, style = on.style || '';
     el.innerHTML = `<svg class="imprint" viewBox="0 0 100 100" role="img" aria-label="Picture developing">
       <defs>
         <clipPath id="${id}cp">${sp.petals.map((p, i) => `<path class="cp" data-i="${i}" d="${p.d}"/>`).join('')}<circle cx="50" cy="50" r="12"/><circle class="cpc" cx="50" cy="50" r="0"/></clipPath>
         <filter id="${id}dev" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur class="blur" stdDeviation="7"/><feColorMatrix class="sat" type="saturate" values="0"/></filter>
         <filter id="${id}gr"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/></filter>
+        ${fx(id, style)}
         <radialGradient id="${id}h"><stop offset="0" stop-color="#b996ff" stop-opacity=".55"/><stop offset="1" stop-color="#b996ff" stop-opacity="0"/></radialGradient>
       </defs>
       <circle class="halo" cx="50" cy="50" r="48" fill="url(#${id}h)" opacity="0"/>
-      <g clip-path="url(#${id}cp)"><g class="picg" filter="url(#${id}dev)" opacity="0">${scene(id)}</g><rect class="grain" width="100" height="100" filter="url(#${id}gr)" opacity="0"/></g>
+      <g clip-path="url(#${id}cp)"><g class="picg" filter="url(#${id}dev)" opacity="0">${styled(id, style)}</g><rect class="grain" width="100" height="100" filter="url(#${id}gr)" opacity="0"/></g>
       <g class="tint">${sp.petals.map((p, i) => `<path class="tp" data-i="${i}" d="${p.d}" fill="${p.fill}" opacity="${p.ring ? .92 : .72}"/>`).join('')}</g>
       <circle class="core" cx="50" cy="50" r="3.4" fill="${INK}"/>
       ${badge(sp).replace('class="badge"', 'class="badge" opacity="0"')}

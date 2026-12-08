@@ -422,3 +422,16 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .hist .htext{white-space:pre-wrap;font-size:16px;line-height:1.6;padding:2px 0 12px}
 .hist .note{margin:0 0 12px}
 .v-edit .datepick{margin-bottom:4px}
+
+/* ---------- Pictures: decide after it develops; kept ones listed on the dream page ---------- */
+.pdraft{margin-top:10px;padding:14px 16px 6px;border-radius:18px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.pdraft p{margin:0;font-size:14px;line-height:1.45;color:var(--soft)}
+.pdraft p b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
+.pdraft .row{flex-wrap:wrap;gap:2px 6px;margin-top:10px;align-items:center}
+.pdraft .pill{min-height:48px;font-size:16px;flex:1 1 100%;justify-content:center}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.pmini{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:16px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.pmini img{width:100%;max-width:88px;aspect-ratio:1;display:block}
+.pmini small{font-size:12px;line-height:1.3;color:var(--soft);text-align:center}
+.sheet .art img.big{width:220px;height:220px;display:block}
+.pscene{font-size:15px;line-height:1.5;color:var(--soft);margin-top:4px}
