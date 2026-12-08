@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · 解梦视角头像 方案对比</title>
+<style>
+  body{margin:0;padding:24px 28px 40px;background:#f6efe4;color:#2b1838;font-family:"Seravek","Gill Sans","Trebuchet MS",system-ui,sans-serif}
+  body.night{background:#15101d;color:#f2ebf7}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;margin-bottom:18px}
+  h1{font-weight:300;font-size:30px;margin:0}
+  p.lead{margin:0;color:#6e5a7e;font-size:15px;max-width:60ch}
+  body.night p.lead,body.night .col p{color:#b3a4c4}
+  .bar{display:flex;gap:8px;margin-left:auto}
+  .bar button{font:inherit;font-size:14px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(43,24,56,.15);background:transparent;color:inherit;cursor:pointer}
+  body.night .bar button{border-color:rgba(255,255,255,.15)}
+  .bar button[aria-pressed="true"]{background:#2b1838;color:#fffaf3}
+  body.night .bar button[aria-pressed="true"]{background:#f2ebf7;color:#15101d}
+  .grid{display:flex;flex-wrap:wrap;gap:28px;transform-origin:0 0}
+  .col{width:390px}
+  .col h2{font-size:17px;font-weight:600;margin:0 0 4px}
+  .col p{margin:0 0 10px;font-size:14px;line-height:1.4;color:#6e5a7e;min-height:3.9em}
+  iframe{width:390px;height:844px;border:0;border-radius:28px;box-shadow:0 20px 50px -30px rgba(43,24,56,.6);background:#f6efe4}
+</style>
+</head>
+<body>
+<header>
+  <h1>解梦视角头像 · 三个方案</h1>
+  <p class="lead">每一格都是真实的 B “Choose a guide” 页（手机尺寸），只换了左边的入口标识，可以直接点进去聊。头像都是手画的 SVG 插画，不是照片，也不是生成的图片；页面底部仍写着这些视角只是受这些传统启发，不代表本人。</p>
+  <div class="bar" role="group" aria-label="显示">
+    <button data-theme="day" aria-pressed="true">白天</button><button data-theme="night" aria-pressed="false">夜间</button>
+    <button data-lang="en" aria-pressed="true">English</button><button data-lang="zh-CN" aria-pressed="false">简体中文</button>
+    <button data-fit="1" aria-pressed="true">缩小到一排</button>
+  </div>
+</header>
+<div class="grid">
+  <div class="col"><h2>现在 · 光点</h2><p>每个视角是一颗它自己颜色的小光点，只靠颜色和名字区分。</p><iframe data-av="" title="现在的光点"></iframe></div>
+  <div class="col"><h2>方案 1 · 剪纸色块</h2><p>平涂、硬边，后面叠一层深一点的同色，像两层纸。Freud 是灰发、修短的胡子和小圆眼镜，Jung 是秃顶、两侧白发和浓密的八字胡，民俗是黑白阴阳。小尺寸下最容易认。</p><iframe data-av="cut" title="方案 1 剪纸色块"></iframe></div>
+  <div class="col"><h2>方案 2 · 光晕</h2><p>同样的人像，边缘柔化，放进一小片和首页一样的光场里，阴阳也是柔光。和 B 的整体气质最一致，但人像最不清楚。</p><iframe data-av="glow" title="方案 2 光晕"></iframe></div>
+  <div class="col"><h2>方案 3 · 线描 + 色块</h2><p>人像用一笔墨线画，视角的颜色错开一点垫在下面（头后的圆和外套），像孔版印刷。插画感最强；夜间版里纸色圆片最跳。</p><iframe data-av="line" title="方案 3 线描加色块"></iframe></div>
+</div>
+<script>
+  /* Display choices only; each frame is the real B guide page (?at=guides) with ?av=. Nothing here is saved. */
+  const state = { theme: 'day', lang: 'en' };
+  function load() {
+    document.body.classList.toggle('night', state.theme === 'night');
+    document.querySelectorAll('iframe').forEach(f => {
+      const q = new URLSearchParams({ r: '56', at: 'guides', theme: state.theme, lang: state.lang });
+      if (f.dataset.av) q.set('av', f.dataset.av);
+      f.src = './?' + q;
+    });
+    document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === state.theme));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
+  }
+  document.querySelector('.bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fit) { fit = !fit; b.setAttribute('aria-pressed', fit); size(); return; }
+    if (b.dataset.theme) state.theme = b.dataset.theme; else state.lang = b.dataset.lang;
+    load();
+  });
+  /* Fit all four phones on one row by scaling the grid (the pages inside keep their real phone size). */
+  let fit = true;
+  function size() {
+    const g = document.querySelector('.grid'), full = 4 * 390 + 3 * 28, k = fit ? Math.min(1, (innerWidth - 56) / full) : 1;
+    g.style.width = fit ? full + 'px' : ''; g.style.transform = k < 1 ? `scale(${k})` : '';
+    g.style.marginBottom = k < 1 ? `${-(1 - k) * g.scrollHeight}px` : '';
+  }
+  addEventListener('resize', size);
+  load(); size();
+</script>
+</body>
+</html>

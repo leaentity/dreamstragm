@@ -515,3 +515,9 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .filepick:focus-within{outline:2px solid var(--violet);outline-offset:2px}
 .sheet p+p{margin-top:10px}
+/* Guide avatars (avatars.js, ?av=): a 52px circle in place of the light dot. */
+.gcard .av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:block}
+.gcard .av svg{display:block}
+.gcard .av-cut{box-shadow:0 1px 0 rgba(43,24,56,.08)}
+.gcard .av-glow{box-shadow:0 0 22px -6px var(--gc)}
+.gcard .av-line{box-shadow:inset 0 0 0 1px var(--line)}

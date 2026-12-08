@@ -320,6 +320,8 @@
   /* Speak / Write. The glow orb is the chosen design; ?cta=pill | glass | line keeps the earlier ink pill and the
      other candidates to compare (side by side on cta.html). All of them keep both words visible and the same two actions. */
   const CTA = ['pill', 'glass', 'line'].includes(P.get('cta')) ? P.get('cta') : 'orb';
+  /* Guide avatars on "Choose a guide": the light dot by default, or one of the avatars.js sets (?av=cut|glow|line). */
+  const AV = (window.GuideArt?.sets || []).includes(P.get('av')) ? P.get('av') : 'orb';
   const bars = n => `<span class="wave" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
   function cta() {
     /* 1 · Glow orb: Speak is a small piece of the light field you can press; Write is a quiet paper disc. */
@@ -888,7 +890,7 @@
       <h1 class="g-h">Choose a guide</h1>
       <p class="g-sub">Pick a way to talk this dream through. You answer; the guide asks.</p>
       <div class="guides">${Object.entries(GUIDES).map(([k, g]) => `
-        <button class="gcard" data-a="guide:${k}" style="--gc:${g.c}"><span class="orb" aria-hidden="true"></span><span><b>${k}</b><span>${g.line}</span></span></button>`).join('')}</div>
+        <button class="gcard" data-a="guide:${k}" style="--gc:${g.c}">${AV === 'orb' ? '<span class="orb" aria-hidden="true"></span>' : `<span class="av av-${AV}">${GuideArt.draw(AV, k, g.c)}</span>`}<span><b>${k}</b><span>${g.line}</span></span></button>`).join('')}</div>
       <p class="note">Perspectives inspired by these traditions, not the people themselves. Demo: the guide’s replies are questions built from your own words; nothing is sent anywhere. In the app this is an AI conversation.</p>`;
   }
 
@@ -1577,5 +1579,8 @@
 
   /* Open the store first, so the first screen already shows the kept dreams. */
   placeField();
-  BStore.ready.then(() => { render(); if (BStore.problem) toast('Local storage unavailable — dreams reset on refresh'); });
+  BStore.ready.then(() => {
+    /* Preview only (?at=guides): open "Choose a guide" for the latest dream, for the avatar comparison page. */
+    if (P.get('at') === 'guides' && D.dreams[0]) { curId = D.dreams[0].id; view = 'guides'; placeField(); }
+    render(); if (BStore.problem) toast('Local storage unavailable — dreams reset on refresh'); });
 })();
