@@ -187,9 +187,9 @@
       <p class="demo">Demo — voice, tidy-up, pictures and saving are simulated. Resets on refresh.</p>`;
   }
 
-  /* Home doors, three candidate designs (?doors=orbs | keepsakes | dock); the plain text row stays the default.
+  /* Home doors: the floating dock is the chosen design; ?doors=orbs | keepsakes | text keeps the other candidates to compare.
      Every colour and count is worked out from the dreams by rule; Circle petals come from the fictional posts. */
-  const DOORS = ['orbs', 'keepsakes', 'dock'].includes(P.get('doors')) ? P.get('doors') : 'text';
+  const DOORS = ['orbs', 'keepsakes', 'text'].includes(P.get('doors')) ? P.get('doors') : 'dock';
   function doors(n, top) {
     const counts = threadCounts(), total = counts.reduce((s, [, c]) => s + c, 0) || 1;
     const col = k => (I.THREAD[k] || I.NONE).c;

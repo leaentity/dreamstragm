@@ -101,6 +101,7 @@ html.night .doors-orbs .orb i{mix-blend-mode:screen}
 .doors-dock .new{position:relative;display:flex}
 .doors-dock .new::after{content:"";position:absolute;top:-1px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--coral);border:1.5px solid var(--paper)}
 .doors-dock~.demo{margin-top:18px;padding-bottom:78px}
+body.v-home:has(.doors-dock) .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .demo{font-size:11px;color:var(--faint);margin-top:2px}
 
 /* Paper — the stable reading/writing surface */
