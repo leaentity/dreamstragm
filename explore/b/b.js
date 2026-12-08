@@ -431,13 +431,15 @@
         <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${x === 'person' ? 'Person' : 'Place'}</button>`).join('')}</div>
         <button class="tlink" data-a="addextra">Add</button></div>`;
   }
+  /* The threads controls serve both the new dream and a kept dream being edited. */
+  const tgt = () => view === 'edit' ? ed : S.draft;
   function addExtra() {
-    const inp = document.getElementById('xname'), name = (inp?.value || '').replace(/\s+/g, ' ').trim(); if (!name || !S.draft) return;
-    const list = S.draft.extra = S.draft.extra || [];
-    if (!list.some(e => e.name.toLowerCase() === name.toLowerCase()) && !S.draft.chosen.includes(name)) list.push({ name, type: S.draft.xtype || 'person' });
+    const t = tgt(), inp = document.getElementById('xname'), name = (inp?.value || '').replace(/\s+/g, ' ').trim(); if (!name || !t) return;
+    const list = t.extra = t.extra || [];
+    if (!list.some(e => e.name.toLowerCase() === name.toLowerCase()) && !t.chosen.includes(name)) list.push({ name, type: t.xtype || 'person' });
     redrawExtra(); document.getElementById('xname')?.focus();
   }
-  function redrawExtra() { const el = document.getElementById('extra'); if (el) el.innerHTML = extraBlock(S.draft); }
+  function redrawExtra() { const el = document.getElementById('extra'); if (el) el.innerHTML = extraBlock(tgt()); edDirty(); }
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
@@ -481,7 +483,9 @@
   function detail() {
     const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id);
     /* Tabs only for what this dream has: the gathered text you confirmed, your first words, the transcript. */
-    const tabs = [d.gathered && ['gathered', 'Gathered'], ['original', 'Your words'], d.transcript && ['transcript', 'Transcript']].filter(Boolean);
+    /* "Gathered" while the kept text is still the one you confirmed after gathering; "Edited" once you changed it later. */
+    const firstKept = d.versions.find(v => v.text !== d.original)?.text;
+    const tabs = [d.gathered && ['gathered', firstKept && d.gathered !== firstKept ? 'Edited' : 'Gathered'], ['original', 'Your words'], d.transcript && ['transcript', 'Transcript']].filter(Boolean);
     const cur = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     const reading = cur === 'gathered' ? esc(d.gathered) : cur === 'transcript' ? esc(d.transcript) : D.markFillers(d.original);
     return `
@@ -499,12 +503,123 @@
         ${threadChips(d.tags, d.kinds)}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
+      ${d.unfinished ? '' : `<nav class="dtools" aria-label="This dream"><button data-a="editDream">Edit</button><button data-a="sheet:history">History · ${d.versions.length} ${d.versions.length === 1 ? 'version' : 'versions'}</button><button data-a="sheet:export">Export</button><button data-a="sheet:delete" class="danger">Delete</button></nav>`}
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b>${esc(c.fields.title || 'Reflection')}</b><span>${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
       <p class="caption">${d.picture ? 'Demo picture — the same sample scene for every dream. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
   }
 
+
+  /* ---------- Edit a kept dream ----------
+     Through the 11.14 store: your first words never change; the text you save becomes a new version,
+     and earlier versions stay in History. Nothing is written until you tap Save. */
+  let ed = null, edFrom = '';
+  const edSnap = e => JSON.stringify([e.text.trim(), e.title.trim(), e.date, [...e.chosen].sort(), e.extra.map(x => x.name + ':' + x.type).sort()]);
+  function startEdit() {
+    const d = D.byId(curId); if (!d) return;
+    ed = { id: d.id, text: d.body, title: d.title, date: d.date, heldOriginal: d.original,
+      chosen: d.tags.filter(t => D.THEMES[t]), extra: d.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: d.kinds[name] === 'place' ? 'place' : 'person' })), xtype: 'person', saving: false };
+    edFrom = edSnap(ed); go('edit'); document.querySelector('[data-e="text"]')?.focus({ preventScroll: true });
+  }
+  const edChanged = () => ed && edSnap(ed) !== edFrom;
+  function edDirty() {
+    if (view !== 'edit' || !ed) return;
+    const b = document.getElementById('edSave'), ok = D.words(ed.text) > 0 && ed.date && edChanged();
+    if (b) b.disabled = !ok || ed.saving;
+    const m = document.getElementById('edMsg'); if (m) m.textContent = !D.words(ed.text) ? 'Write at least a few words to save.' : !ed.date ? 'Choose the night of the dream.' : '';
+  }
+  function edThreads() {
+    const hits = D.themeHits(ed.text), keys = [...new Set([...Object.keys(hits), ...ed.chosen])].filter(k => D.THEMES[k]);
+    return keys.map(k => `<button class="chip" aria-pressed="${ed.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc((hits[k] || []).join(', ') || 'kept before')}</small></button>`).join('') || '<span class="note">None matched</span>';
+  }
+  function editV() {
+    const d = D.byId(ed.id), next = d ? d.versions.length + 1 : 1;
+    return `
+      <header class="top"><button data-a="editCancel">Cancel</button><span>Edit dream</span></header>
+      <div class="stage" style="height:10vh"></div>
+      <section class="paper">
+        <div class="pmeta"><input data-e="title" value="${esc(ed.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off" maxlength="80"></div>
+        <span class="lbl">Night of the dream</span><input type="date" class="datepick on" data-e="date" value="${ed.date}" max="${D.today}" aria-label="Night of the dream">
+        <span class="lbl">The dream</span>
+        <textarea class="reading edit" data-e="text" aria-label="Dream text">${esc(ed.text)}</textarea>
+        <p class="note">Saving keeps this as version ${next}. Your first words stay as you wrote them, and earlier versions stay in History.</p>
+        <div class="threads">
+          <div class="th-head"><span id="pv">${preview(ed)}</span><p>Threads · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="chips" id="edchips">${edThreads()}</div>
+        </div>
+        <div class="extra" id="extra">${extraBlock(ed)}</div>
+        <div class="row"><button class="pill big" id="edSave" data-a="editSave" disabled>Save changes</button><button class="tlink" data-a="editCancel">Cancel</button></div>
+        <p class="note" id="edMsg" role="status"></p>
+      </section>`;
+  }
+  async function saveEdit() {
+    if (!ed || ed.saving || !edChanged() || !D.words(ed.text)) return;
+    ed.saving = true; edDirty();
+    try {
+      const d = await BStore.edit(ed.id, ed);
+      ed = null; tab = 'gathered'; go('detail'); toast(`Saved as version ${d.versions.length}`);
+    } catch (e) {
+      /* Nothing changed in the store; your edits stay on the page. */
+      if (ed) { ed.saving = false; edDirty(); }
+      const m = document.getElementById('edMsg'), why = e.message || 'Could not save.';
+      if (m) m.textContent = why + (/not been saved/.test(why) ? ' They are still on this page.' : ' Nothing was saved; your changes are still on this page.');
+    }
+  }
+  function leaveEdit() { ed = null; closeSheet(); go(D.byId(curId) ? 'detail' : 'archive'); }
+
+  /* What leaves with a deletion, counted from what is actually kept. */
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function deleteSummary(d) {
+    const parts = [plural(d.versions.length, 'version', 'versions')];
+    if (d.pictures.length) parts.push(plural(d.pictures.length, 'picture', 'pictures'));
+    if (d.cards.length) parts.push(plural(d.cards.length, 'reflection card', 'reflection cards'));
+    return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
+  }
+  async function deleteDream() {
+    const id = curId, d = D.byId(id); if (!d) return;
+    const btn = sheetEl.querySelector('[data-a="deleteYes"]'); if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+    try {
+      await BStore.remove(id);
+      closeSheet(); chat = null; cardDraft = null; curId = null; go('archive'); toast('Deleted from this browser');
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
+      toast((e.message || 'Could not delete.') + ' Nothing was removed.');
+    }
+  }
+
+  /* Export as Markdown: built here from what is kept, downloaded by your browser. Nothing is uploaded. */
+  const xopt = { original: true, versions: false, cards: true };
+  /* Earlier texts worth exporting: skip a version whose text the next one kept unchanged (a rename, say). */
+  const earlier = d => d.versions.slice(0, -1).filter((v, i) => v.text !== d.versions[i + 1].text);
+  const stamp = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  function markdown(d) {
+    const L = [`# ${d.title || 'Untitled dream'}`, '', `Night of ${D.fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`];
+    if (d.tags.length) L.push(`Threads: ${d.tags.map(t => d.kinds[t] === 'person' || d.kinds[t] === 'place' ? `${t} (${d.kinds[t]})` : t).join(', ')}`);
+    L.push('', `## The dream · version ${d.versions.length}`, '', d.body);
+    if (xopt.original && d.original !== d.body) L.push('', '## Your first words', '', d.original);
+    if (xopt.versions && earlier(d).length) {
+      L.push('', '## Earlier texts');
+      earlier(d).reverse().forEach(v => L.push('', `### Version ${v.n} · ${stamp(v.at)}`, '', v.text));
+    }
+    if (xopt.cards && d.cards.length) {
+      L.push('', '## Reflections');
+      d.cards.forEach(c => {
+        L.push('', `### ${c.guide} · ${D.fmt(c.date, { day: 'numeric', month: 'short', year: 'numeric' })}${c.fields.title ? ' · ' + c.fields.title : ''}`);
+        [...CARD_PARTS, ['fortune', 'Today’s fortune (demo line)']].filter(([k]) => c.fields[k]).forEach(([k, l]) => L.push('', `**${l}**`, '', c.fields[k]));
+      });
+      L.push('', '_The guide replies were demo questions and the fortune is a demo line, for fun._');
+    }
+    L.push('', '---', '_Exported from the Dreamstragm B preview._', '');
+    return L.join('\n');
+  }
+  function exportMd() {
+    const d = D.byId(curId); if (!d) return;
+    const url = URL.createObjectURL(new Blob([markdown(d)], { type: 'text/markdown' }));
+    const a = document.createElement('a'); a.href = url; a.download = `${d.date}-${(d.title || 'dream').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dream'}.md`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    closeSheet(); toast('Markdown file ready in your downloads');
+  }
 
   /* ---------- Interpret: choose a guide → talk it through → keep a reflection card ----------
      The steps follow the 11.14 app. Here the guide does not call any AI: its replies are fixed
@@ -637,13 +752,14 @@
   function render() {
     clearInterval(liveTimer);
     document.body.className = 'v-' + view + (field.mode === 'grey' ? ' grey' : '');
-    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail, guides, room, card: cardV })[view]();
+    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail, edit: editV, guides, room, card: cardV })[view]();
     swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
     bindStage(); greet.mount();
     if (view === 'record') { growPetals(S.draft.text, true); requestAnimationFrame(centreOnStage); }
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
+    if (view === 'edit') edDirty();
   }
   /* On the record page the light fills the screen; keep its heart on the petals. */
   function centreOnStage() {
@@ -651,7 +767,7 @@
     const r = s.getBoundingClientRect();
     field.center = { x: .5, y: (r.top + r.height * .5 - c.top) / c.height }; if (D.reduced) field.still();
   }
-  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2, guides: 3, room: 4, card: 5 };
+  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2, edit: 3, guides: 3, room: 4, card: 5 };
   const go = v => {
     const from = view; view = v; placeField(); render(); window.scrollTo(0, 0);
     if (D.reduced || from === v) return;
@@ -664,7 +780,7 @@
   function placeField() {
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
     if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .24 }, .2);
-    if (['detail', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
+    if (['detail', 'edit', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
     if (['guides', 'room', 'card'].includes(view)) field.set('idle', { x: .5, y: .3 }, .2);
   }
 
@@ -846,7 +962,7 @@
     autoCues = 0; rec = 'stopped'; cue = ''; go('record');
   }
   /* Leaving the page with words that were never written down: let the browser ask first. */
-  addEventListener('beforeunload', e => { const d = S.draft; if (d && d.text.trim() && d.text.trim() !== d.held) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { const d = S.draft; if ((d && d.text.trim() && d.text.trim() !== d.held) || edChanged()) { e.preventDefault(); e.returnValue = ''; } });
 
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
@@ -891,6 +1007,29 @@
         <button class="pill light" data-a="soon">Privacy</button>
         <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
       <p>Kept from the current app; not redesigned in this round.</p>`;
+    if (kind === 'history' && d) {
+      const mark = n => [...d.pictures.filter(p => p.from === n).map(() => 'picture'), ...d.cards.filter(c => c.from === n).map(c => c.guide + ' card')];
+      body = `<h3>History</h3><p>Every saved text of this dream, newest first. Your first words are kept apart and never change.</p>
+        <div class="hist">${d.versions.slice().reverse().map((v, i, all) => {
+          const prev = all[i + 1], same = prev && prev.text === v.text, made = mark(v.n);
+          return `<details${i === 0 ? ' open' : ''}><summary><b>Version ${v.n}</b>${i === 0 ? '<em>current</em>' : ''}<small>${stamp(v.at)}</small></summary>
+            ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or threads changed.</p>` : `<div class="htext">${esc(v.text)}</div>`}
+            ${made.length ? `<p class="note">Made from this version: ${made.join(', ')}.</p>` : ''}</details>`; }).join('')}
+          <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : 'as you wrote them'}</small></summary><div class="htext">${esc(d.original)}</div></details></div>
+        ${d.isDemo ? '<p class="note">Sample dream: version 1 is its rule-based gathered text.</p>' : ''}`;
+    }
+    if (kind === 'export' && d) body = `<h3>Export</h3><p>A Markdown file of this dream, made in your browser. Nothing is uploaded.</p>
+      <span class="lbl">Include</span><div class="opts">
+        <button aria-pressed="${xopt.original}" data-a="xopt:original">Your first words</button>
+        <button aria-pressed="${xopt.versions}" data-a="xopt:versions" ${earlier(d).length ? '' : 'disabled'}>Earlier texts${earlier(d).length ? ' · ' + earlier(d).length : ''}</button>
+        <button aria-pressed="${xopt.cards}" data-a="xopt:cards" ${d.cards.length ? '' : 'disabled'}>Reflection cards${d.cards.length ? ' · ' + d.cards.length : ''}</button></div>
+      <div class="row"><button class="pill big" data-a="exportMd">Download .md</button></div>
+      <p class="note">The current text is always included. Pictures are not part of the file.</p>`;
+    if (kind === 'delete' && d) body = `<h3>Delete this dream?</h3>
+      <p>“${esc(d.title || 'Untitled')}”, with its ${deleteSummary(d)}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.</p>
+      <div class="list"><button class="pill danger" data-a="deleteYes">Delete</button><button class="pill light" data-a="close">Keep it</button></div>`;
+    if (kind === 'leaveEdit') body = `<h3>Leave without saving?</h3><p>Your changes on this page will be lost. The kept dream is not touched.</p>
+      <div class="list"><button class="pill" data-a="leaveEdit">Leave</button><button class="pill light" data-a="close">Keep editing</button></div>`;
     if (kind === 'restart') body = `<h3>Start again?</h3><p>This conversation will be cleared. Nothing from it has been kept.</p>
       <div class="list"><button class="pill" data-a="restartYes">Start again</button><button class="pill light" data-a="close">Keep talking</button></div>`;
     if (kind === 'discard') body = `<h3>Let go of this dream?</h3>
@@ -987,16 +1126,16 @@
       }
       case 'keepRaw': doSave(true); break;
       case 'resumeHeld': resumeHeld(v); break;
-      case 'xtype': if (S.draft) { S.draft.xtype = v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } break;
+      case 'xtype': if (tgt()) { tgt().xtype = v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } break;
       case 'addextra': addExtra(); break;
-      case 'unextra': if (S.draft?.extra) { S.draft.extra.splice(Number(v), 1); redrawExtra(); } break;
+      case 'unextra': if (tgt()?.extra) { tgt().extra.splice(Number(v), 1); redrawExtra(); } break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
       case 'retry': startTidy(); break;
       case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
       case 'rtab': rtab = v; render(); break;
       case 'tag': {
-        const c = S.draft.chosen, k = c.indexOf(v); k < 0 ? c.push(v) : c.splice(k, 1); b.setAttribute('aria-pressed', k < 0);
-        const pv = document.getElementById('pv'); if (pv) pv.innerHTML = preview(S.draft);
+        const c = tgt().chosen, k = c.indexOf(v); k < 0 ? c.push(v) : c.splice(k, 1); b.setAttribute('aria-pressed', k < 0);
+        const pv = document.getElementById('pv'); if (pv) pv.innerHTML = preview(tgt()); edDirty();
         break;
       }
       case 'save': doSave(false); break;
@@ -1025,6 +1164,13 @@
       case 'soon': toast('Same as the current app'); break;
       case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
       case 'close': closeSheet(); break;
+      case 'editDream': startEdit(); break;
+      case 'editSave': saveEdit(); break;
+      case 'editCancel': if (edChanged()) openSheet('leaveEdit'); else leaveEdit(); break;
+      case 'leaveEdit': leaveEdit(); break;
+      case 'deleteYes': deleteDream(); break;
+      case 'xopt': xopt[v] = !xopt[v]; b.setAttribute('aria-pressed', xopt[v]); break;
+      case 'exportMd': exportMd(); break;
       case 'theme': {
         night = !night; applyTheme(); if (D.reduced) greet.frame(performance.now());
         b.innerHTML = night ? ICON.sun : ICON.moon; b.setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
@@ -1038,6 +1184,11 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'say' && chat) { chat.typing = e.target.value; return; }
     if (e.target.dataset.c && cardDraft) { updateCard(e.target.dataset.c, e.target.value); return; }
+    if (e.target.dataset.e && ed) {
+      const k = e.target.dataset.e; ed[k] = e.target.value; edDirty();
+      if (k === 'text') { clearTimeout(typeTimer); typeTimer = setTimeout(() => { const c = document.getElementById('edchips'); if (view === 'edit' && ed && c) c.innerHTML = edThreads(); }, 350); }
+      return;
+    }
     const f = e.target.dataset.f; if (!f || !S.draft) return;
     if (f === 'when') { setWhen(e.target.value); return; }
     S.draft[f] = e.target.value;

@@ -76,8 +76,11 @@
     id: x.id, date: x.date, title: x.title === UNTITLED ? '' : x.title,
     original: x.raw, body: x.body, gathered: x.confirmedText && x.confirmedText !== x.raw ? x.confirmedText : '',
     transcript: x.transcriptText || '', tags: x.tags, kinds: Object.fromEntries(x.tags.map(t => [t, kinds[t] || 'unknown'])),
-    picture: x.image, versions: x.contentVersion, pendingDraft: x.pendingDraft || null,
-    cards: (x.interpretations || []).filter(c => c.fields).map(c => ({ id: c.id, guide: c.god, date: c.date, fields: c.fields, isDemo: c.isDemo })).reverse(),
+    picture: x.image, pendingDraft: x.pendingDraft || null,
+    /* Every kept text, oldest first. Your first words (original) are kept apart and never change. */
+    versions: x.versions.map(v => ({ n: v.number, text: v.text, at: v.createdAt })),
+    pictures: x.images.map(a => ({ style: a.style, from: a.sourceVersion, isDemo: a.isDemo, at: a.createdAt })),
+    cards: (x.interpretations || []).filter(c => c.fields).map(c => ({ id: c.id, guide: c.god, date: c.date, fields: c.fields, from: c.sourceVersion, isDemo: c.isDemo })).reverse(),
     unfinished: !!x.pendingDraft && x.confirmedText === null && x.contentVersion === 1,
     isDemo: x.isDemo, savedAt: Date.parse(x.createdAt) || 0
   });
@@ -134,6 +137,20 @@
       await store.saveDream({ id, raw: x.raw, confirmedText: x.body, title, date: x.date, tags: x.tags, transcriptText: x.transcriptText, source: 'manual' });
       refresh(); return D.byId(id);
     },
+
+    /* Edit a kept dream: the text you change becomes a new version; your first words stay as they were. */
+    async edit(id, e) {
+      const x = store.get(id); if (!x) throw new Error('This dream no longer exists. Your changes have not been saved.');
+      await store.saveDream({
+        id, raw: x.raw, confirmedText: e.text.trim(), title: e.title, date: e.date,
+        tags: [...e.chosen, ...e.extra.map(t => t.name)], tagTypes: Object.fromEntries(e.extra.map(t => [t.name, t.type])),
+        transcriptText: x.transcriptText, source: 'manual'
+      });
+      refresh(); return D.byId(id);
+    },
+
+    /* Delete a dream with everything kept under it: versions, pictures and reflection cards. */
+    async remove(id) { await store.deleteDream(id); refresh(); },
 
     /* A reflection card, kept under the dream (the 11.14 card shape: guide, date and fields). */
     async addCard(id, guide, fields, date) {

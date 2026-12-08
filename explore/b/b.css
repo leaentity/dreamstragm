@@ -403,3 +403,22 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .rmini span{display:block;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cardsheet{clear:both;padding-top:10px}
 .cardsheet .rcard{margin-top:0;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ---------- Dream page as a full record: Edit · History · Export · Delete ---------- */
+.dtools{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;margin-top:10px}
+.dtools button{min-height:44px;padding:0 10px;font-size:14px;color:var(--soft)}
+.dtools button:hover{color:var(--ink)}
+.dtools .danger{color:#c4533f}
+.pill.danger{background:#c4533f;color:#fff}
+.pill:disabled{opacity:.45;cursor:default}
+.opts button:disabled{opacity:.4;cursor:default}
+.hist{margin-top:14px;display:grid;gap:8px}
+.hist details{border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:0 14px}
+.hist summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.hist summary::-webkit-details-marker{display:none}
+.hist summary b{font-weight:600;font-size:15px}
+.hist summary em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--soft)}
+.hist summary small{margin-left:auto;font-size:13px;color:var(--soft)}
+.hist .htext{white-space:pre-wrap;font-size:16px;line-height:1.6;padding:2px 0 12px}
+.hist .note{margin:0 0 12px}
+.v-edit .datepick{margin-bottom:4px}
