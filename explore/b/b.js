@@ -5,7 +5,7 @@
   const D = DS, esc = D.esc, S = D.session, sig = new D.Signal(), I = Imprint, P = new URLSearchParams(location.search);
   const app = document.getElementById('app'), sheetEl = document.getElementById('sheet'), cv = document.getElementById('field');
   let view = 'home', curId = null, tab = 'gathered', rtab = 'gathered', rec = 'stopped', review = { state: 'processing' }, cue = '', token = 0, liveTimer = null;
-  let sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0;
+  let cueHold = 0, sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0;
   const painting = new Set();
   const CUES = ['Where were you?', 'Who was there?', 'What colour was it?', 'What could you hear?', 'How did it end?'];
   const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'What colour was it?': 'The colour was ', 'What could you hear?': 'I could hear ', 'How did it end?': 'It ended when ' };
@@ -228,7 +228,7 @@
       body = `<p class="transcript" id="live" aria-live="polite"></p>`;
       controls = `<button class="pill big" data-a="stop">I’m done</button>`;
     } else if (voice && empty && !d.secs) {
-      body = `<p class="transcript"><span class="wait">Speak in any order. If you pause, a question will float up to help.</span></p>`;
+      body = `<p class="transcript"><span class="wait">Speak in any order. Stuck? Tap a question above.</span></p>`;
       controls = `<button class="pill big" data-a="more"><span class="ring" style="width:14px;height:14px;border-radius:50%;background:var(--coral)"></span>Start speaking</button>`;
     } else if (voice && empty) {
       body = `<p class="notice"><b>Nothing came through.</b>Try once more, or write a few words.</p>`;
@@ -236,11 +236,15 @@
     } else {
       body = `<textarea data-f="text" aria-label="Dream text" placeholder="Anything — a place, a face, a feeling you had there.">${esc(d.text)}</textarea>`;
       controls = `<button class="pill big" id="tidyBtn" data-a="tidy" ${D.words(d.text) ? '' : 'disabled'}>Gather it</button>
-        ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="stuck">Stuck?</button><button class="tlink" data-a="discard">Discard</button>`;
+        ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="discard">Discard</button>`;
     }
     return `
       <header class="top"><button data-a="home">‹ Back</button><span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
       <div class="stage short" id="stage"><div class="tlabels" id="tlabels" aria-hidden="true"></div><div class="livepetals" id="livep" aria-hidden="true"></div>${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
+      <div class="cuebar">
+        <p class="cue-lbl" id="cueLbl">Stuck? ${voice ? 'Tap a question and answer it out loud.' : 'Tap a question to start a line.'}</p>
+        <div class="cues" role="group" aria-labelledby="cueLbl">${CUES.map(c => `<button class="cue" data-a="cue:${c}" aria-pressed="${cue === c}">${c}</button>`).join('')}</div>
+      </div>
       <section class="paper">
         <div class="pmeta"><input type="date" data-f="date" value="${d.date}" max="${D.today}" aria-label="Date"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
         ${body}
@@ -330,7 +334,7 @@
     const tick = () => {
       const r = D.liveText(S.draft, sig);
       timer.textContent = 'Listening · ' + D.mmss(r.secs);
-      if (r.added.length > shown) { lastNew = performance.now(); if (cue) setCue(''); growPetals(r.text); }
+      if (r.added.length > shown) { lastNew = performance.now(); if (cue && performance.now() > cueHold) setCue(''); growPetals(r.text); }
       else if (!cue && performance.now() - lastNew > 4000) setCue(CUES[cueIdx++ % CUES.length]);
       if (!r.added.length && !S.draft.textBase) { el.innerHTML = '<span class="wait">Listening… start anywhere.</span>'; return; }
       if (shown === 0 && !S.draft.textBase) el.innerHTML = '';
@@ -341,6 +345,7 @@
   }
   function setCue(text) {
     cue = text;
+    app.querySelectorAll('.cue').forEach(c => c.setAttribute('aria-pressed', c.dataset.a === 'cue:' + text));
     const st = document.getElementById('stage'); if (!st) return;
     const old = st.querySelector('.cue-show');
     if (old) { old.classList.add('out'); setTimeout(() => old.remove(), D.reduced ? 0 : 400); }
@@ -486,12 +491,16 @@
       case 'stop': stopRec(); cue = ''; render(); break;
       case 'more': startRec(); break;
       case 'mic': D.useMic = !D.useMic; if (sig.on) { stopRec(); startRec(); } else render(); break;
-      case 'stuck': {
-        const q = CUES[cueIdx++ % CUES.length], ta = app.querySelector('textarea');
-        S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[q];
-        if (ta) { ta.value = S.draft.text; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); document.getElementById('tidyBtn').disabled = false; }
-        growPetals(S.draft.text);
-        setCue(q); break;
+      case 'cue': {
+        /* Writing: the question starts a new line for you. Speaking: it shows large in the light. */
+        const ta = app.querySelector('textarea');
+        if (ta && S.draft.mode === 'text') {
+          S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[v];
+          ta.value = S.draft.text; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+          const t = document.getElementById('tidyBtn'); if (t) t.disabled = false;
+          growPetals(S.draft.text);
+        }
+        cueHold = performance.now() + 6000; setCue(v); break;
       }
       case 'discard': stopRec(); S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
