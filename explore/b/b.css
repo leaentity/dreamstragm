@@ -458,6 +458,15 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .post.own{box-shadow:inset 0 0 0 1.5px rgba(143,108,240,.45),0 14px 30px -24px rgba(43,24,56,.4)}
 .post.fresh{animation:msgIn .6s cubic-bezier(.2,.8,.2,1) both}
 .post .pdel{margin-top:6px;padding:0;color:#c4533f;font-size:14px}
+.post .at{font-weight:600;color:var(--ink)}
+.post .rtoggle{padding:0;font-size:14px;display:block}
+.replies{margin-top:4px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:8px}
+.reply b{font-size:13px;color:var(--soft);font-weight:600}
+.reply p{font-size:15px!important}
+.reply .tlink{min-height:32px;padding:0;font-size:13px;color:#c4533f}
+.composer textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);resize:vertical;min-height:64px}
+.composer .row{justify-content:space-between;margin-top:6px}
+.composer .tlink{padding:0}
 @media (prefers-reduced-motion:reduce){.post.fresh{animation:none}}
 
 /* ---------- Settings: language, backup & restore ---------- */

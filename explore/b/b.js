@@ -13,12 +13,11 @@
   const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'What colour was it?': 'The colour was ', 'What could you hear?': 'I could hear ', 'How did it end?': 'It ended when ' };
   const STYLES = ['Watercolour', 'Ink', 'Collage'];
 
-  /* Fictional Circle posts — names match the current app's sample neighbours. */
-  const POSTS = [
-    { name: 'Hazel', when: '2 h ago', original: 'A staircase that went down into a warm sea. Nobody in the house was surprised.', tags: ['Water', 'Rooms'] },
-    { name: 'Floyd', when: '5 h ago', original: 'My old school, but every classroom was a train carriage going somewhere else.', tags: ['School', 'Travel'] },
-    { name: 'Diana', when: 'This morning', original: 'Flying low over fields while my dog ran underneath, keeping up the whole way.', tags: ['Flight', 'Animals'] }
-  ];
+  /* Fictional Circle posts (kept in the preview store, see store.js) — names match the current app's sample neighbours. */
+  const POSTS = BStore.neighbours.map(p => ({ ...p, original: p.text }));
+  const NEIGHBOUR_NAMES = ['Floyd', 'Diana', 'Hazel', 'Andy'];
+  /* Mentions of the sample neighbours are shown in bold. Text is escaped first. */
+  const atify = html => html.replace(/@(Floyd|Diana|Hazel|Andy)\b/g, '<b class="at">@$1</b>');
 
   /* ---------- Day / night ---------- */
   const themeMeta = document.querySelector('meta[name=theme-color]');
@@ -377,20 +376,54 @@
     const src = postSeed(p), img = p.imageId ? BStore.pictureUrl(p.imageId) : p.imgUrl || '';
     return `<article class="post${own ? ' own' : ''}${fresh ? ' fresh' : ''}">${I.petals(src)}<div>
       <p class="who"><b>${own ? 'You' : esc(p.name)}</b> · ${preview ? 'now' : own ? ago(p.at) : esc(p.when)}</p>
-      ${p.text ? `<p translate="no">${esc(p.text)}</p>` : '<p class="dim">Shared threads only.</p>'}
+      ${p.text ? `<p translate="no">${atify(esc(p.text))}</p>` : '<p class="dim">Shared threads only.</p>'}
       ${threadChips(p.tags)}
       ${img ? `<img class="ppic" src="${img}" alt="Picture shared with this post">` : ''}
       ${p.card ? `<div class="pcard">${cardFace(p.card, src)}</div>` : ''}
-      ${own && !preview ? `<button class="tlink pdel" data-a="delPost:${p.id}">Delete post</button>` : ''}</div></article>`;
+      ${own && !preview ? `<button class="tlink pdel" data-a="delPost:${p.id}">Delete post</button>` : ''}
+      ${preview ? '' : replies(p)}</div></article>`;
+  }
+  /* Replies (11.14 comments) open under the post. Only posts kept in the store can take replies. */
+  let openPost = '';
+  const replyDraft = {};
+  function replies(p) {
+    if (!Array.isArray(p.comments)) return '';
+    const n = p.comments.length, open = openPost === p.id;
+    const toggle = `<button class="tlink rtoggle" data-a="replies:${p.id}" aria-expanded="${open}">${open ? 'Hide replies' : n ? plural(n, 'reply', 'replies') : 'Reply'}</button>`;
+    if (!open) return toggle;
+    return `${toggle}<div class="replies">
+      ${p.comments.map((c, i) => `<div class="reply"><b>${c.name === 'You' ? 'You' : esc(c.name)}</b><p translate="no">${atify(esc(c.text))}</p>${c.name === 'You' ? `<button class="tlink" data-a="delReply:${i}:${p.id}">Delete</button>` : ''}</div>`).join('') || '<p class="dim">No replies yet.</p>'}
+      <div class="composer"><textarea data-r="${p.id}" rows="2" maxlength="500" aria-label="Write a reply" placeholder="Write a reply">${esc(replyDraft[p.id] || '')}</textarea>
+        <div class="row"><button class="tlink" data-a="mention:${p.id}">@ Mention</button><button class="pill" data-a="sendReply:${p.id}">Send</button></div></div></div>`;
+  }
+  async function sendPostReply(id) {
+    const text = (replyDraft[id] || '').trim();
+    if (!text) { toast('Write a reply first.'); document.querySelector(`[data-r="${id}"]`)?.focus(); return; }
+    const b = document.querySelector(`[data-a="sendReply:${id}"]`); if (b) b.disabled = true;
+    try { await BStore.comment(id, text); replyDraft[id] = ''; render(); toast('Reply kept in this browser’s Circle'); }
+    catch (e) { if (b) b.disabled = false; toast([e.message || 'Could not send.', 'Your reply is still in the box.']); }
+  }
+  /* @ inserts a sample neighbour's name where you are typing; nobody is notified. */
+  let mentionFor = '';
+  function insertMention(name) {
+    const sel = mentionFor === 'pub' ? '[data-p="text"]' : `[data-r="${mentionFor}"]`, ta = document.querySelector(sel);
+    const cur = mentionFor === 'pub' ? pub.text : (replyDraft[mentionFor] || '');
+    const at = ta && document.activeElement === ta ? ta.selectionStart : (ta?.dataset.caret ? Number(ta.dataset.caret) : cur.length);
+    const before = cur.slice(0, at), after = cur.slice(at), ins = (before && !/\s$/.test(before) ? ' ' : '') + '@' + name + (/^\s/.test(after) ? '' : ' '), next = before + ins + after;
+    if (mentionFor === 'pub') pub.text = next.slice(0, 2000); else replyDraft[mentionFor] = next.slice(0, 500);
+    closeSheet(); mentionFor === 'pub' ? redrawPub(false) : render();
+    const t = document.querySelector(sel); if (t) { t.focus({ preventScroll: true }); const pos = Math.min(t.value.length, (before + ins).length); t.setSelectionRange(pos, pos); }
   }
   function circle() {
-    const mine = BStore.posts().filter(p => p.name === 'You');
+    const all = BStore.posts(), mine = all.filter(p => p.name === 'You'), kept = all.filter(p => p.name !== 'You');
+    /* An older preview without the sample posts in its store shows them read-only. */
+    const others = kept.length ? kept.map(p => ({ ...p, when: POSTS.find(x => x.id === p.id)?.when || ago(p.at) })) : POSTS.map(p => ({ ...p, comments: null }));
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>Dream circle</span></header>
       <p class="c-intro">A little of last night, shared today.</p>
-      <div class="posts">${mine.map(p => postCard(p, { own: true, fresh: p.id === freshPost })).join('')}${POSTS.map(p => postCard({ ...p, text: p.original })).join('')}</div>
+      <div class="posts">${mine.map(p => postCard(p, { own: true, fresh: p.id === freshPost })).join('')}${others.map(p => postCard(p)).join('')}</div>
       <div class="row"><button class="pill big" data-a="shareFromCircle">Share one of yours</button></div>
-      <p class="note">${mine.length ? 'Your posts are kept in this browser only — nobody else sees them in this demo. ' : ''}Hazel, Floyd and Diana are fictional posts for the demo.</p>`;
+      <p class="note">${sentences(mine.length && 'Your posts are kept in this browser only — nobody else sees them in this demo.', 'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.', 'Mentions use sample names; nobody is notified.', !kept.length && 'Start the preview over in Settings to reply to them.')}</p>`;
   }
 
   /* Sharing: choose what goes in → see exactly what others will see → share. Nothing is posted before that. */
@@ -430,6 +463,7 @@
         ${d ? `<span class="lbl">What to share</span><div class="seg"><button aria-pressed="${pub.mode === 'words'}" data-a="pubMode:words">Words</button><button aria-pressed="${pub.mode === 'threads'}" data-a="pubMode:threads">Threads only</button></div>` : ''}
         ${pub.mode === 'words' ? `<span class="lbl">Public words · check for names and private details</span>
           <textarea class="reading edit" data-p="text" maxlength="2000" aria-label="Public words" placeholder="${d ? '' : 'Write what you would like to share.'}">${esc(pub.text)}</textarea>
+          <div class="row" style="margin-top:4px"><button class="tlink" data-a="mention:pub">@ Mention a neighbour</button></div>
           <p class="note" id="pubNames">${namesNote(names.map(esc), d)}</p>`
         : '<p class="note">Only the threads below are shared — none of your words.</p>'}
         <span class="lbl">Threads to show</span>
@@ -1205,6 +1239,8 @@
       <div class="list"><button class="pill danger" data-a="deleteYes">Delete</button><button class="pill light" data-a="close">Keep it</button></div>`;
     if (kind === 'leavePub') body = `<h3>Leave without sharing?</h3><p>Nothing has been posted. What you chose here will be lost; your dream is not touched.</p>
       <div class="list"><button class="pill" data-a="leavePub">Leave</button><button class="pill light" data-a="close">Keep editing</button></div>`;
+    if (kind === 'mention') body = `<h3>Mention a neighbour</h3><p>Sample neighbours only. Nobody is notified.</p>
+      <div class="list">${NEIGHBOUR_NAMES.map(n => `<button class="pill light" data-a="mentionPick:${n}">@${n}</button>`).join('')}</div>`;
     if (kind === 'delPost') body = `<h3>Delete this post?</h3><p>It is removed from Circle in this browser. Your dream and its pictures and cards stay as they are.</p>
       <div class="list"><button class="pill danger" data-a="delPostYes:${extra}">Delete post</button><button class="pill light" data-a="close">Keep it</button></div>`;
     if (kind === 'leaveEdit') body = `<h3>Leave without saving?</h3><p>Your changes on this page will be lost. The kept dream is not touched.</p>
@@ -1292,6 +1328,15 @@
         const btn = sheetEl.querySelector('[data-a^="delPicYes"]'); if (btn) btn.disabled = true;
         BStore.removePicture(v).then(() => { closeSheet(); render(); toast('Picture removed. The dream is unchanged.'); },
           e => { if (btn) btn.disabled = false; toast([e.message || 'Could not remove.', 'The picture is still there.']); });
+        break;
+      }
+      case 'replies': openPost = openPost === v ? '' : v; render(); if (openPost) document.querySelector(`[data-r="${v}"]`)?.closest('.post')?.querySelector('.replies')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break;
+      case 'sendReply': sendPostReply(v); break;
+      case 'mention': { mentionFor = v; const ta = document.querySelector(v === 'pub' ? '[data-p="text"]' : `[data-r="${v}"]`); if (ta) ta.dataset.caret = ta.selectionStart; openSheet('mention'); break; }
+      case 'mentionPick': insertMention(v); break;
+      case 'delReply': {
+        const i = v.indexOf(':'), idx = Number(v.slice(0, i)), id = v.slice(i + 1);
+        BStore.deleteComment(id, idx).then(() => { render(); toast('Reply deleted'); }, e => toast([e.message || 'Could not delete.', 'Nothing was removed.']));
         break;
       }
       case 'delPost': openSheet('delPost', v); break;
@@ -1392,6 +1437,7 @@
   document.addEventListener('input', e => {
     if (e.target.id === 'say' && chat) { chat.typing = e.target.value; return; }
     if (e.target.dataset.c && cardDraft) { updateCard(e.target.dataset.c, e.target.value); return; }
+    if (e.target.dataset.r) { replyDraft[e.target.dataset.r] = e.target.value; return; }
     if (e.target.dataset.p && pub) {
       pub.text = e.target.value;
       const go_ = document.getElementById('pubGo'); if (go_) go_.disabled = !pubReady();

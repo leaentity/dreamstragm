@@ -96,16 +96,27 @@
     transcriptText: draft.transcript || ''
   });
 
+  /* Fictional Circle neighbours — names match the current app's sample users. Like 11.14's sample posts,
+     they are written into the preview store the first time, so you can reply to them. Their replies are fictional too. */
+  const NEIGHBOURS = [
+    { id: 'n-hazel', name: 'Hazel', when: '2 h ago', text: 'A staircase that went down into a warm sea. Nobody in the house was surprised.', tags: ['Water', 'Rooms'],
+      comments: [{ name: 'Andy', text: 'Mine had stairs into water too. It felt like coming home.' }] },
+    { id: 'n-floyd', name: 'Floyd', when: '5 h ago', text: 'My old school, but every classroom was a train carriage going somewhere else.', tags: ['School', 'Travel'], comments: [] },
+    { id: 'n-diana', name: 'Diana', when: 'This morning', text: 'Flying low over fields while my dog ran underneath, keeping up the whole way.', tags: ['Flight', 'Animals'],
+      comments: [{ name: 'Floyd', text: '@Diana the dog keeping up is the best part.' }] }
+  ];
+  const seedPosts = () => NEIGHBOURS.map(({ when, ...p }) => ({ ...p, comments: p.comments.map(c => ({ ...c })) }));
+
   const urls = new Map();
   const api = {
-    persistent: !temporary, problem: '',
+    persistent: !temporary, problem: '', neighbours: NEIGHBOURS,
     ready: (async () => {
       const first = seed();
-      try { await store.open({ dreams: first }); }
+      try { await store.open({ dreams: first, posts: seedPosts() }); }
       catch (e) {
         /* Storage blocked or unreadable: keep going in memory, and say so. Nothing is replaced. */
         api.persistent = false; api.problem = e.message || 'Local storage is unavailable.';
-        driver = memoryDriver(); store = DreamStore.create({ driver }); await store.open({ dreams: first });
+        driver = memoryDriver(); store = DreamStore.create({ driver }); await store.open({ dreams: first, posts: seedPosts() });
       }
       refresh();
     })(),
@@ -178,7 +189,7 @@
        does not change them. People and places are never added as threads here; the page decides. */
     posts() {
       return store.posts().map(p => ({
-        id: p.id, name: p.name, text: p.text, tags: p.tags, at: p.createdAt, isDemo: p.isDemo,
+        id: p.id, name: p.name, text: p.text, tags: p.tags, at: p.createdAt, isDemo: p.isDemo, comments: p.comments,
         imageId: p.assetIds?.[0] || '', card: p.card?.fields ? { guide: p.card.god, date: p.card.date, fields: p.card.fields } : null
       }));
     },
@@ -189,6 +200,9 @@
         card: card ? { text: card.fields.reading, god: card.guide, date: card.date, fields: card.fields } : null });
       return id;
     },
+    /* Replies use 11.14's comment / deleteComment; only your own replies can be deleted. */
+    comment: (postId, text) => store.comment(postId, text),
+    deleteComment: (postId, index) => store.deleteComment(postId, index),
     async deletePost(id) { await store.deletePost(id); urls.forEach((u, k) => { if (!store.blob(k)) { URL.revokeObjectURL(u); urls.delete(k); } }); },
 
     /* The kept file itself, for showing it as it was saved. */
