@@ -1,11 +1,41 @@
-/* B · Afterglow — one living light field that listens, gathers, and condenses into an imprint. */
+/* B · Afterglow — one living light field that listens, gathers, and condenses into an imprint.
+   Demo flags: ?empty=1 ?fail=1 ?rm=1 · ?theme=night|day · ?hour=0-23 (greeting time). */
 (() => {
   'use strict';
-  const D = DS, esc = D.esc, S = D.session, sig = new D.Signal();
+  const D = DS, esc = D.esc, S = D.session, sig = new D.Signal(), I = Imprint, P = new URLSearchParams(location.search);
   const app = document.getElementById('app'), sheetEl = document.getElementById('sheet'), cv = document.getElementById('field');
   let view = 'home', curId = null, tab = 'gathered', rtab = 'gathered', rec = 'stopped', review = { state: 'processing' }, cue = '', token = 0, liveTimer = null;
-  const CUES = ['Where were you?', 'Who was there?', 'A colour', 'A sound', 'How did it end?'];
-  const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'A colour': 'The colour was ', 'A sound': 'I could hear ', 'How did it end?': 'It ended when ' };
+  let sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0;
+  const painting = new Set();
+  const CUES = ['Where were you?', 'Who was there?', 'What colour was it?', 'What could you hear?', 'How did it end?'];
+  const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'What colour was it?': 'The colour was ', 'What could you hear?': 'I could hear ', 'How did it end?': 'It ended when ' };
+  const STYLES = ['Watercolour', 'Ink', 'Collage'];
+
+  /* Fictional Circle posts — names match the current app's sample neighbours. */
+  const POSTS = [
+    { name: 'Hazel', when: '2 h ago', original: 'A staircase that went down into a warm sea. Nobody in the house was surprised.', tags: ['Water', 'Rooms'] },
+    { name: 'Floyd', when: '5 h ago', original: 'My old school, but every classroom was a train carriage going somewhere else.', tags: ['School', 'Travel'] },
+    { name: 'Diana', when: 'This morning', original: 'Flying low over fields while my dog ran underneath, keeping up the whole way.', tags: ['Flight', 'Animals'] }
+  ];
+
+  /* ---------- Day / night ---------- */
+  const themeMeta = document.querySelector('meta[name=theme-color]');
+  let night = P.get('theme') ? P.get('theme') === 'night' : matchMedia('(prefers-color-scheme: dark)').matches;
+  function applyTheme() {
+    document.documentElement.classList.toggle('night', night);
+    if (themeMeta) themeMeta.content = night ? '#15101d' : '#f6efe4';
+  }
+  applyTheme();
+
+  /* ---------- Icons ---------- */
+  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ICON = {
+    settings: svg('<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+    note: svg('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
+    moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+    circle: svg('<circle cx="9" cy="10" r="4.5"/><circle cx="15" cy="10" r="4.5"/><circle cx="12" cy="15" r="4.5"/>')
+  };
 
   /* ---------- The field: the one core dynamic effect ---------- */
   const field = {
@@ -60,44 +90,83 @@
     st.addEventListener('pointerup', () => setTimeout(() => field.ptr = null, 400));
   }
 
-  /* ---------- Imprint: rule-drawn from the text, never an interpretation ---------- */
-  function imprint(d) {
-    const r = D.rng(D.hash(d.original)), n = 5 + D.words(d.original) % 4, rot = r() * 360;
-    const cols = ['#ff7f66', '#8f6cf0', '#ffb08a', '#b996ff', '#ff9ec4'];
-    let s = '';
-    for (let i = 0; i < n; i++) {
-      const a = rot + i * 360 / n + (r() - .5) * 16, rx = 20 + r() * 10, ry = 8 + r() * 7, off = 11 + r() * 8;
-      s += `<ellipse cx="${(50 + off).toFixed(1)}" cy="50" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${cols[(i + ((r() * 5) | 0)) % 5]}" opacity=".6" transform="rotate(${a.toFixed(1)} 50 50)"/>`;
-    }
-    return `<svg class="imprint" viewBox="0 0 100 100" aria-hidden="true">${s}<circle cx="50" cy="50" r="${(2.5 + r() * 2.5).toFixed(1)}" fill="#2b1838"/></svg>`;
-  }
-
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
   const long = d => D.fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
+  const threadChips = tags => tags.length ? `<div class="chips">${tags.map(x => `<span class="chip">${I.swatch(x)}${x}</span>`).join('')}</div>` : '';
+  function threadCounts() {
+    const c = {}; D.dreams.forEach(x => x.tags.forEach(t => c[t] = (c[t] || 0) + 1));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]);
+  }
+
+  /* ---------- Greeting: changes with the time of day; letters wake from a blur ---------- */
+  const hour = P.has('hour') ? Number(P.get('hour')) : new Date().getHours();
+  function greeting() {
+    if (hour >= 4 && hour < 11) return ['Welcome back.', 'Where did you go last night?'];
+    if (hour >= 11 && hour < 18) return ['Hello again.', 'Anything left from last night?'];
+    if (hour >= 18 && hour < 22) return ['Evening.', 'Put on a sound and let the day go.'];
+    return ['Sleep well.', 'If a dream wakes you, tell it here.'];
+  }
+  const letters = s => [...s].map((c, i) => c === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(c)}</span>`).join('');
 
   /* ---------- Views ---------- */
+  function topBar() {
+    const s = Sound.state();
+    return `<header class="top home-top">
+      <div class="tl"><button class="ic" data-a="sheet:settings" aria-label="Settings">${ICON.settings}</button><span class="brand">dreamstragm</span></div>
+      <div class="tr"><button class="ic ${s.on ? 'on' : ''}" id="soundBtn" data-a="sound" aria-pressed="${s.on}" aria-label="Sleep sound">${ICON.note}</button><button class="ic" id="themeBtn" data-a="theme" aria-label="${night ? 'Switch to day' : 'Switch to night'}">${night ? ICON.sun : ICON.moon}</button></div>
+    </header>`;
+  }
+
   function home() {
-    const dft = S.draft;
+    const dft = S.draft, [big, sub] = greeting(), n = D.dreams.length, top = threadCounts()[0];
     return `
-      <header class="top"><span class="brand">dreamstragm</span><span>${D.fmt(D.today, { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>
+      ${topBar()}
       <div class="stage" id="stage"><p class="hint">touch the light — it moves with you</p></div>
-      <h1 class="q">What’s still<br>with you?</h1>
+      <p class="dateline">${long(D.today)}</p>
+      <h1 class="q" aria-label="${esc(big)}"><span aria-hidden="true">${letters(big)}</span></h1>
+      <p class="sub">${esc(sub)}</p>
       <div class="cta"><button class="speak" data-a="speak"><span class="ring"></span>Speak</button><button class="write" data-a="write">Write</button></div>
       ${dft && dft.text ? `<button class="resume" data-a="resume"><b>Continue</b> · “${esc(dft.text.slice(0, 42))}…”</button>` : ''}
       <section class="recent">
-        <div class="rh"><h2>Recent imprints</h2>${D.dreams.length ? `<button data-a="archive">All ${D.dreams.length}</button>` : ''}</div>
-        ${D.dreams.length ? `<div class="strip">${D.dreams.slice(0, 5).map(d => `<button class="imp-btn" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${imprint(d)}<span>${short(d.date)}</span></button>`).join('')}</div>`
+        <div class="rh"><h2>Recent imprints</h2></div>
+        ${n ? `<div class="strip">${D.dreams.slice(0, 5).map(d => `<button class="imp-btn" data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>`
           : `<p class="empty">No imprints yet. The first dream you keep will leave one here.</p>`}
       </section>
-      <nav class="foot"><button data-a="archive">Archive</button><button data-a="sheet:patterns">Patterns</button><button data-a="sheet:settings">Settings</button></nav>
-      <p class="demo">Demo — voice, tidy-up and saving are simulated. Resets on refresh.</p>`;
+      <nav class="doors" aria-label="More">
+        <button data-a="archive"><span class="ico">${n ? I.art(D.dreams[0], 'mini') : I.petals({ original: '' }, 'mini')}</span><b>Archive</b><span>${n} dream${n === 1 ? '' : 's'}</span></button>
+        <button data-a="patterns"><span class="ico">${top ? I.swatch(top[0], 'mini') : I.swatch('', 'mini')}</span><b>Patterns</b><span>${top ? `${top[0]} · ${top[1]}` : 'After a few dreams'}</span></button>
+        <button data-a="circle"><span class="ico">${ICON.circle}</span><b>Circle</b><span>${POSTS.length} new posts</span></button>
+      </nav>
+      <p class="demo">Demo — voice, tidy-up, pictures and saving are simulated. Resets on refresh.</p>`;
   }
 
   function archive() {
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>${D.dreams.length} imprints</span></header>
-      ${D.dreams.length ? `<div class="grid">${D.dreams.map(d => `<button data-a="open:${d.id}">${imprint(d)}<b>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div>` : `<p class="empty">Nothing kept yet.</p>`}
-      <nav class="foot" style="margin-top:auto"><button data-a="sheet:patterns">Patterns</button></nav>`;
+      ${D.dreams.length ? `<div class="grid">${D.dreams.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div>` : `<p class="empty">Nothing kept yet.</p>`}`;
+  }
+
+  function patterns() {
+    const rows = threadCounts(), max = rows[0] ? rows[0][1] : 1, unused = Object.keys(I.THREAD).filter(k => !rows.some(r => r[0] === k));
+    return `
+      <header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header>
+      <h1 class="ptitle">Threads in your dreams</h1>
+      <p class="sub">Each thread has its own petal and colour. Counts come from the dreams you kept.</p>
+      ${rows.length ? `<div class="trows">${rows.map(([k, c]) => `
+        <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
+        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => d.tags.includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || 'Untitled')}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
+        : `<p class="empty">Keep a few dreams and their threads will gather here.</p>`}
+      ${unused.length ? `<p class="note">Not seen yet: ${unused.join(', ')}.</p>` : ''}`;
+  }
+
+  function circle() {
+    return `
+      <header class="top"><button data-a="home">‹ Home</button><span>Dream circle</span></header>
+      <p class="c-intro">A little of last night, shared today.</p>
+      <div class="posts">${POSTS.map(p => `
+        <article class="post">${I.petals(p)}<div><p class="who"><b>${esc(p.name)}</b> · ${esc(p.when)}</p><p>${esc(p.original)}</p>${threadChips(p.tags)}</div></article>`).join('')}</div>
+      <div class="row"><button class="pill big" data-a="shareFromCircle">Share one of yours</button></div>
+      <p class="note">Fictional posts for the demo. In the app, Circle posts stay on this device, and you choose what goes in: the words, the threads or the picture.</p>`;
   }
 
   function record() {
@@ -107,7 +176,7 @@
       body = `<p class="transcript" id="live" aria-live="polite"></p>`;
       controls = `<button class="pill big" data-a="stop">I’m done</button>`;
     } else if (voice && empty && !d.secs) {
-      body = `<p class="transcript"><span class="wait">Speak in any order. Tap a cue above if you get stuck.</span></p>`;
+      body = `<p class="transcript"><span class="wait">Speak in any order. If you pause, a question will float up to help.</span></p>`;
       controls = `<button class="pill big" data-a="more"><span class="ring" style="width:14px;height:14px;border-radius:50%;background:var(--coral)"></span>Start speaking</button>`;
     } else if (voice && empty) {
       body = `<p class="notice"><b>Nothing came through.</b>Try once more, or write a few words.</p>`;
@@ -115,12 +184,11 @@
     } else {
       body = `<textarea data-f="text" aria-label="Dream text" placeholder="Anything — a place, a face, a feeling you had there.">${esc(d.text)}</textarea>`;
       controls = `<button class="pill big" id="tidyBtn" data-a="tidy" ${D.words(d.text) ? '' : 'disabled'}>Gather it</button>
-        ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="discard">Discard</button>`;
+        ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="stuck">Stuck?</button><button class="tlink" data-a="discard">Discard</button>`;
     }
     return `
       <header class="top"><button data-a="home">‹ Back</button><span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
       <div class="stage short" id="stage">${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
-      <div class="cues" aria-label="Recall cues">${CUES.map(c => `<button class="cue" data-a="cue:${c}">${c}</button>`).join('')}</div>
       <section class="paper">
         <div class="pmeta"><input type="date" data-f="date" value="${d.date}" max="${D.today}" aria-label="Date"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
         ${body}
@@ -129,6 +197,7 @@
       </section>`;
   }
 
+  const preview = d => I.petals({ original: d.text, tags: d.chosen }, 'pv');
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
@@ -153,28 +222,32 @@
         <div class="reading">${rtab === 'gathered' ? esc(r.text) : D.markFillers(d.text)}</div>
         ${rtab === 'original' && r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
-        <div class="threads"><p>Threads to keep · words that matched</p><div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div></div>
+        <div class="threads">
+          <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div>
+        </div>
         <div class="row"><button class="pill big" data-a="save">Keep this dream</button></div>
         <p class="note">Rule-based demo — filler words removed, capitals fixed. Your words are always kept.</p>
       </section>`;
   }
 
   function detail() {
-    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, t = D.tidy(d.original);
+    const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, t = D.tidy(d.original), busy = painting.has(d.id);
     return `
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
-        <div class="d-imp ${swapIn ? 'in' : ''}">${imprint(d)}</div>
+        <div class="d-imp ${swapIn ? 'in' : ''}" id="dimp">${I.art(d)}</div>
         <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="${d.title ? '' : 'untitled'}">${esc(d.title || 'Untitled')}</h1><small>${D.words(d.original)} words</small></div>
       </div>
+      <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
       <section class="paper">
         <div class="tabs"><button aria-pressed="${tab === 'gathered'}" data-a="tab:gathered">Gathered</button><button aria-pressed="${tab === 'original'}" data-a="tab:original">Your words</button></div>
         <div class="reading">${tab === 'gathered' ? esc(t.text) : D.markFillers(d.original)}</div>
-        ${d.tags.length ? `<div class="chips">${d.tags.map(x => `<span class="chip">${x}</span>`).join('')}</div>` : ''}
-        <div class="acts"><button data-a="sheet:image">Picture</button><button data-a="sheet:interpret">Interpret</button><button data-a="sheet:share">Share</button></div>
+        ${threadChips(d.tags)}
+        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</button><button data-a="sheet:interpret">Interpret</button><button data-a="sheet:share">Share</button></div>
       </section>
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">Imprint drawn by rule from the text’s letters and length — not an interpretation.</p>`;
+      <p class="caption">${d.picture ? 'Demo picture — the same sample scene for every dream. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
   }
 
   /* ---------- Render ---------- */
@@ -182,7 +255,7 @@
   function render() {
     clearInterval(liveTimer);
     document.body.className = 'v-' + view + (field.mode === 'grey' ? ' grey' : '');
-    app.innerHTML = ({ home, archive, record, review: reviewV, detail })[view]();
+    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail })[view]();
     swapIn = false;
     requestAnimationFrame(() => field.resize());
     bindStage();
@@ -193,22 +266,32 @@
   function placeField() {
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
     if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .42 }, .24);
-    if (view === 'detail' || view === 'archive') field.set('idle', { x: .3, y: .35 }, .18);
+    if (['detail', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
   }
 
+  /* Live transcript. If no new words arrive for 4 s, one recall question floats up in the light. */
   function liveTranscript() {
     const el = document.getElementById('live'), timer = document.getElementById('timer');
-    let shown = 0;
+    let shown = 0, lastNew = performance.now();
     if (S.draft.textBase) el.innerHTML = esc(S.draft.textBase) + ' ';
     const tick = () => {
       const r = D.liveText(S.draft, sig);
       timer.textContent = 'Listening · ' + D.mmss(r.secs);
+      if (r.added.length > shown) { lastNew = performance.now(); if (cue) setCue(''); }
+      else if (!cue && performance.now() - lastNew > 4000) setCue(CUES[cueIdx++ % CUES.length]);
       if (!r.added.length && !S.draft.textBase) { el.innerHTML = '<span class="wait">Listening… start anywhere.</span>'; return; }
       if (shown === 0 && !S.draft.textBase) el.innerHTML = '';
       while (shown < r.added.length) { const s = document.createElement('span'); s.className = 'w'; s.textContent = r.added[shown++] + ' '; el.append(s); }
       el.scrollTop = el.scrollHeight;
     };
     tick(); liveTimer = setInterval(tick, 120);
+  }
+  function setCue(text) {
+    cue = text;
+    const st = document.getElementById('stage'); if (!st) return;
+    const old = st.querySelector('.cue-show');
+    if (old) { old.classList.add('out'); setTimeout(() => old.remove(), D.reduced ? 0 : 400); }
+    if (text) { st.insertAdjacentHTML('beforeend', `<p class="cue-show">${esc(text)}</p>`); field.kick = 1; }
   }
 
   function bindSwipe() {
@@ -223,7 +306,7 @@
   function nav(id) { curId = id; swapIn = !D.reduced; render(); }
 
   async function startRec() {
-    D.beginRec(S.draft); rec = 'recording'; view = 'record';
+    D.beginRec(S.draft); rec = 'recording'; view = 'record'; cue = '';
     await sig.start(D.useMic); placeField(); render();
   }
   function stopRec() { if (sig.on) D.endRec(S.draft, sig); rec = 'stopped'; if (view === 'record') field.set('idle'); }
@@ -233,7 +316,10 @@
     field.set('gather', { x: .5, y: .45 }); render(); window.scrollTo(0, 0);
     D.runTidy(S.draft.text).then(r => {
       if (my !== token || view !== 'review') return;
-      review = { state: 'result', result: r }; S.draft.chosen = S.draft.chosen.filter(k => r.hits[k]);
+      /* Every matched thread starts kept; tap one to let it go. */
+      S.draft.chosen = S.draft.chosen.filter(k => r.hits[k]);
+      if (!S.draft.chosen.length) S.draft.chosen = Object.keys(r.hits);
+      review = { state: 'result', result: r };
       field.set('idle', { x: .5, y: .35 }, .2); render();
     }, e => {
       if (my !== token || view !== 'review') return;
@@ -247,63 +333,126 @@
     field.set('condense', { x: .5, y: .5 });
     const ov = document.createElement('div');
     ov.className = 'born'; ov.setAttribute('role', 'status');
-    ov.innerHTML = `${imprint(dream)}<b>Kept.</b><span>This imprint is drawn by rule from your words — not an interpretation. (Demo, not stored.)</span>`;
+    ov.innerHTML = `${I.petals(dream)}<b>Kept.</b><span>These petals come from your dream’s threads — not an interpretation. (Demo, not stored.)</span>`;
     setTimeout(() => document.body.append(ov), D.reduced ? 0 : 650);
     setTimeout(() => { ov.remove(); curId = dream.id; tab = 'gathered'; go('detail'); }, D.reduced ? 1200 : 2300);
   }
 
+  /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
+  function paint(id) {
+    const d = D.byId(id); if (!d || painting.has(id)) return;
+    painting.add(id); closeSheet(); render();
+    const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = t; };
+    I.develop(document.getElementById('dimp'), d, {
+      phase: p => say(p === 'dev' ? 'Developing…' : 'Painting your dream…'),
+      done: () => { d.picture = true; painting.delete(id); if (view === 'detail' && curId === id) render(); }
+    });
+  }
+
   function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 1800); }
 
+  /* ---------- Sleep sound ---------- */
+  let chipTimer;
+  function soundChip() {
+    document.querySelector('.sndchip')?.remove();
+    const s = Sound.state(); if (!s.on) return;
+    const c = document.createElement('div'); c.className = 'sndchip'; c.setAttribute('role', 'status');
+    c.innerHTML = `<span>${esc(s.label)}${s.minutes ? ` · off in ${s.minutes} min` : ''}</span><button data-a="sheet:sound">Change</button>`;
+    document.body.append(c); clearTimeout(chipTimer); chipTimer = setTimeout(() => c.remove(), 5000);
+  }
+  Sound.onChange(s => {
+    const b = document.getElementById('soundBtn'); if (b) { b.classList.toggle('on', s.on); b.setAttribute('aria-pressed', s.on); }
+    if (!s.on) document.querySelector('.sndchip')?.remove();
+    if (sheetKind === 'sound' && !sheetEl.hidden) openSheet('sound');
+  });
+
+  /* ---------- Sheets ---------- */
+  function closeSheet() { sheetEl.hidden = true; sheetKind = ''; }
   function openSheet(kind, extra) {
     const d = curId && D.byId(curId); let body = '';
-    if (kind === 'image') body = `<h3>Picture</h3><div class="art">${imprint(d)}</div><p>In the app you shape the scene in words, choose a style, and an image model paints one picture — a paid call, not made in this demo. The imprint above is the rule-drawn stand-in.</p>`;
+    if (kind === 'paint') body = `<h3>Make a picture</h3>
+      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc(D.tidy(d.original).text.slice(0, 240))}</textarea>
+      <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
+      <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
+      <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream.</p>`;
+    if (kind === 'image') body = `<h3>Picture</h3><div class="art">${I.picture(d, 'big')}</div><p>Demo picture — the same sample scene for every dream. The petal badge keeps it tied to this one.</p><div class="list"><button class="pill light" data-a="repaint">Paint another</button><button class="pill light" data-a="shared">Save to photos</button></div>`;
     if (kind === 'interpret') body = `<h3>Interpret</h3><p>${extra ? `In the app, the ${esc(extra)} guide would read this dream and talk it through with you. Not called here, so nothing is made up.` : 'Pick a voice to talk it through with.'}</p><div class="list">${['Freud', 'Jung', 'Folklore'].map(l => `<button class="pill ${extra === l ? '' : 'light'}" data-a="lens:${l}">${l}</button>`).join('')}</div>`;
-    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the imprint</button><button class="pill light" data-a="shared">Circle · threads only, on this device</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
-    if (kind === 'patterns') {
-      const c = {}; D.dreams.forEach(x => x.tags.forEach(t => c[t] = (c[t] || 0) + 1));
-      body = `<h3>Patterns</h3><p>Planned: a field made of all your imprints, grouped by shared threads, plus simple counts. Not built in this round. Thread counts from the demo data:</p><div class="chips">${Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k}<small>${v}</small></span>`).join('') || '<span class="note">Nothing yet</span>'}</div>`;
+    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle · threads only</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
+    if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
+        <button class="pill light" data-a="sheet:sound">Sleep sounds</button>
+        <button class="pill light" data-a="soon">Language · English</button>
+        <button class="pill light" data-a="soon">Backup &amp; restore</button>
+        <button class="pill light" data-a="soon">Privacy</button></div>
+      <p>Kept from the current app; not redesigned in this round.</p>`;
+    if (kind === 'sound') {
+      const s = Sound.state();
+      body = `<h3>Sleep sounds</h3><p>Made live in your browser — no recordings, nothing downloaded.</p>
+        <div class="opts">${Object.entries(Sound.KINDS).map(([k, l]) => `<button aria-pressed="${s.kind === k}" data-a="skind:${k}">${l}</button>`).join('')}</div>
+        <span class="lbl">Turn off after</span><div class="seg">${[15, 30, 60, 0].map(m => `<button aria-pressed="${s.minutes === m}" data-a="smin:${m}">${m ? m + ' min' : 'Never'}</button>`).join('')}</div>
+        <div class="row"><button class="pill big" data-a="sound">${s.on ? 'Stop' : 'Play'}</button></div>
+        <p class="note">Fades out gently at the end. Not yet tested with a phone screen locked.</p>`;
     }
-    if (kind === 'settings') body = `<h3>Settings</h3><p>Language, white noise, backup &amp; restore, delete everything, privacy. Kept from the current app; not redesigned here.</p>`;
+    sheetKind = kind;
     sheetEl.innerHTML = `<div class="in" role="dialog" aria-modal="true"><button class="x" data-a="close">Close</button>${body}</div>`;
     sheetEl.hidden = false;
   }
 
   /* ---------- Events ---------- */
   document.addEventListener('click', e => {
-    if (e.target === sheetEl) { sheetEl.hidden = true; return; }
+    if (e.target === sheetEl) { closeSheet(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return;
     const i = b.dataset.a.indexOf(':'), a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
     switch (a) {
       case 'home': stopRec(); cue = ''; go('home'); break;
       case 'archive': go('archive'); break;
+      case 'patterns': go('patterns'); break;
+      case 'pthread': pthread = pthread === v ? '' : v; render(); break;
+      case 'circle': go('circle'); break;
+      case 'shareFromCircle': go('archive'); toast('Pick a dream, then Share → Circle'); break;
+      case 'toCircle': closeSheet(); toast('Demo — nothing was posted'); break;
       case 'speak': if (!S.draft) D.newDraft('voice'); S.draft.mode = 'voice'; startRec(); break;
-      case 'write': if (!S.draft) D.newDraft('text'); S.draft.mode = 'text'; rec = 'stopped'; go('record'); app.querySelector('textarea')?.focus(); break;
-      case 'resume': rec = 'stopped'; go('record'); break;
-      case 'mode': stopRec(); S.draft.mode = v; go('record'); break;
-      case 'stop': stopRec(); render(); break;
+      case 'write': if (!S.draft) D.newDraft('text'); S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); app.querySelector('textarea')?.focus(); break;
+      case 'resume': rec = 'stopped'; cue = ''; go('record'); break;
+      case 'mode': stopRec(); S.draft.mode = v; cue = ''; go('record'); break;
+      case 'stop': stopRec(); cue = ''; render(); break;
       case 'more': startRec(); break;
       case 'mic': D.useMic = !D.useMic; if (sig.on) { stopRec(); startRec(); } else render(); break;
-      case 'cue':
-        if (S.draft.mode === 'voice' && rec !== 'recording') { cue = v; render(); field.kick = 1; }
-        else if (S.draft.mode === 'text') {
-          S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[v]; cue = v; render();
-          const ta = app.querySelector('textarea'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
-        } else { cue = v; const st = document.getElementById('stage'); st.innerHTML = `<p class="cue-show">${esc(v)}</p>`; field.kick = 1; }
-        break;
+      case 'stuck': {
+        const q = CUES[cueIdx++ % CUES.length], ta = app.querySelector('textarea');
+        S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[q];
+        if (ta) { ta.value = S.draft.text; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); document.getElementById('tidyBtn').disabled = false; }
+        setCue(q); break;
+      }
       case 'discard': stopRec(); S.draft = null; cue = ''; go('home'); toast('Let go of that draft'); break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
       case 'retry': startTidy(); break;
-      case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; go('record'); break;
+      case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
       case 'rtab': rtab = v; render(); break;
-      case 'tag': { const c = S.draft.chosen, k = c.indexOf(v); k < 0 ? c.push(v) : c.splice(k, 1); b.setAttribute('aria-pressed', k < 0); break; }
+      case 'tag': {
+        const c = S.draft.chosen, k = c.indexOf(v); k < 0 ? c.push(v) : c.splice(k, 1); b.setAttribute('aria-pressed', k < 0);
+        const pv = document.getElementById('pv'); if (pv) pv.innerHTML = preview(S.draft);
+        break;
+      }
       case 'save': doSave(); break;
       case 'open': curId = v; tab = 'gathered'; go('detail'); break;
       case 'tab': tab = v; render(); break;
       case 'nav': if (v) nav(v); break;
+      case 'picture': openSheet(D.byId(curId).picture ? 'image' : 'paint'); break;
+      case 'pstyle': pstyle = v; sheetEl.querySelectorAll('[data-a^="pstyle:"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
+      case 'paint': case 'repaint': paint(curId); break;
       case 'sheet': openSheet(v); break;
       case 'lens': openSheet('interpret', v); break;
-      case 'shared': sheetEl.hidden = true; toast('Demo — nothing was sent'); break;
-      case 'close': sheetEl.hidden = true; break;
+      case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
+      case 'soon': toast('Same as the current app'); break;
+      case 'close': closeSheet(); break;
+      case 'theme': {
+        night = !night; applyTheme();
+        b.innerHTML = night ? ICON.sun : ICON.moon; b.setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
+        break;
+      }
+      case 'sound': Sound.toggle().then(() => { if (Sound.state().on && sheetKind !== 'sound') soundChip(); }).catch(() => toast('Sound could not start in this browser')); break;
+      case 'skind': Sound.setKind(v).then(() => openSheet('sound')); break;
+      case 'smin': Sound.setMinutes(Number(v)); openSheet('sound'); break;
     }
   });
   document.addEventListener('input', e => {
@@ -311,7 +460,7 @@
     S.draft[f] = e.target.value;
     if (f === 'text') { const t = document.getElementById('tidyBtn'); if (t) t.disabled = !D.words(S.draft.text); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') sheetEl.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
   placeField(); render();
 })();

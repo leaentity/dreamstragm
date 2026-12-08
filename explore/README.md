@@ -5,20 +5,24 @@ A standalone, clickable prototype of one redesign direction. It does not replace
 - Fictional demo data only; nothing is stored or sent. Refresh resets everything.
 - Voice transcript is a fixed sample. Tidy-up is rule-based (filler words removed, capitals fixed); threads are keyword matches with the matched words shown. No AI calls.
 - The microphone is optional and only reads the input level to move the light; audio is never recorded.
-- Imprints are drawn by rule from the text and are not interpretations.
+- Petals are drawn by public rules from a dream's threads and are not interpretations. Each thread has a fixed petal shape and colour.
+- "Make a picture" develops a hand-drawn demo scene inside the imprint — the same scene for every dream. The real app would use its image result.
+- Sleep sounds (rain, ocean, wind, brown noise, soft pad) are generated live with Web Audio; no audio files.
 
 ## Run
 
 ```bash
 cd explore
-python3 -m http.server 5180
+python3 -m http.server 5181 --bind 127.0.0.1
 ```
 
-Open http://localhost:5180/b/ (best at a 390 × 844 phone viewport).
+Open http://127.0.0.1:5181/b/ (best at a 390 × 844 phone viewport).
 
-URL flags: `?empty=1` empty archive · `?fail=1` first tidy-up fails · `?rm=1` reduced motion.
+URL flags: `?empty=1` empty archive · `?fail=1` first tidy-up fails · `?rm=1` reduced motion · `?theme=night` or `?theme=day` · `?hour=7` greeting for that hour.
+
+`b/lab.html` compares the old and new petal rules and both picture shapes that were considered.
 
 ## Files
 
-- `b/` — the prototype (`index.html`, `b.css`, `b.js`)
+- `b/` — the prototype (`index.html`, `b.css`, `b.js`, `imprint.js` petals and picture, `sound.js` sleep sounds, `lab.html`/`lab.js` comparison page)
 - `shared/demo.js` — in-memory demo data, rule-based tidy-up, simulated voice

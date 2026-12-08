@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · Imprint lab — Dreamstragm exploration</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ivory:#f6efe4;--paper:#fffaf3;--ink:#2b1838;--soft:#6e5a7e;--line:rgba(43,24,56,.12);--violet:#8f6cf0;--sans:"Seravek","Gill Sans","Trebuchet MS",system-ui,sans-serif}
+  body{font-family:var(--sans);background:var(--ivory);color:var(--ink);line-height:1.45}
+  main{max-width:1180px;margin:0 auto;padding:24px 18px 60px;display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+  header.top{grid-column:1/-1}
+  header.top h1{font-size:22px;font-weight:600}
+  header.top p{color:var(--soft);font-size:14px;margin-top:4px}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 18px 40px -28px rgba(43,24,56,.35)}
+  section h2{font-size:18px;font-weight:600;margin-bottom:4px}
+  section>p{font-size:13px;color:var(--soft);margin-bottom:14px}
+  h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);font-weight:600;margin-bottom:6px}
+  .cmp-row{margin-bottom:14px}
+  .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  figure{flex:0 0 auto;width:62px;text-align:center}
+  figcaption{font-size:11px;color:var(--soft)}
+  .imp{width:62px;height:62px;display:block}
+  .imp.big{width:72px;height:72px;flex:0 0 auto}
+  .cards{display:grid;gap:8px;margin-top:6px}
+  .card{display:flex;gap:12px;align-items:center;padding:6px 8px;border-radius:14px;background:var(--ivory)}
+  .card b{display:block;font-size:14px;font-weight:600}
+  .card small{font-size:12px;color:var(--soft)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0 2px;font-size:13px}
+  .lg{display:inline-flex;align-items:center;gap:4px}
+  .lg svg{width:26px;height:22px}
+  .lg small{color:var(--soft);font-size:11px}
+  .rule{font-size:12px;color:var(--soft);margin-top:10px}
+  #stage{width:min(300px,80vw);aspect-ratio:1;margin:6px auto 10px}
+  #stage svg{width:100%;height:100%;display:block;overflow:visible}
+  #devcap{text-align:center;font-size:15px;min-height:22px}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:14px 0}
+  .pill{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-size:15px;background:var(--ink);color:var(--paper);cursor:pointer;min-height:44px}
+  .pill:disabled{opacity:.4;cursor:default}
+  .ghost{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  .seg{display:inline-flex;background:var(--ivory);border-radius:999px;padding:3px}
+  .seg label{position:relative;cursor:pointer}
+  .seg input{position:absolute;opacity:0}
+  .seg span{display:block;padding:8px 14px;border-radius:999px;font-size:13px;min-height:36px;line-height:20px}
+  .seg input:checked+span{background:var(--paper);box-shadow:0 1px 4px rgba(43,24,56,.15)}
+  .seg input:focus-visible+span{outline:2px solid var(--violet)}
+  .hint{font-size:12px;color:var(--soft);margin:10px 0 6px}
+  .note{font-size:12px;color:var(--soft);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  a{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>B · Imprint lab</h1>
+    <p>两个印记效果，给你对比用。还没有接进 B 的流程。演示数据，不调用 AI。 · <a href="./">← 回到 B</a></p>
+  </header>
+
+  <section aria-labelledby="h1">
+    <h2 id="h1">效果一 · 差异更大的花瓣</h2>
+    <p>花瓣在输入完成时就有，规则公开、不做解读。同一条线索在所有梦里颜色和形状都一样，所以一排印记能看出反复出现的主题。</p>
+    <div id="compare"></div>
+    <div class="legend" id="legend" aria-label="Thread colours and petal shapes"></div>
+    <p class="rule">规则：线索 = 关键词匹配，按匹配词多少排序 · 外圈形状 = 第一条线索，颜色 = 前两条线索交替 · 内圈（40 词以上才有）= 第二条线索的形状、第三条的颜色 · 花瓣数 = 句子数 + 线索数 · 角度、风车式倾斜和花瓣长短由文字算出。</p>
+  </section>
+
+  <section aria-labelledby="h2">
+    <h2 id="h2">效果二 · 显影</h2>
+    <p>用户点 “Make a picture” 后才开始生图。等待时花瓣转一格、呼吸；图片到了以后，花瓣张开，图片从模糊、黑白、带颗粒慢慢显影成清晰的彩色。</p>
+    <div id="stage"></div>
+    <p id="devcap" role="status" aria-live="polite"></p>
+    <div class="ctl">
+      <button class="pill" id="go">Make a picture</button>
+      <button class="pill ghost" id="again">Reset</button>
+    </div>
+    <div class="ctl" role="radiogroup" aria-label="最终形状">
+      <span style="font-size:13px;color:var(--soft)">最终形状</span>
+      <span class="seg">
+        <label><input type="radio" name="shape" value="flower" checked><span>花形：图在花瓣里</span></label>
+        <label><input type="radio" name="shape" value="circle"><span>圆形 + 花瓣徽章</span></label>
+      </span>
+    </div>
+    <div id="devstrip"></div>
+    <p class="note">这张图是手绘 SVG 演示插画（旅馆电梯横着走、海、船），不是 AI 生成。接真实 app 时换成你已有的生图结果，动画不变。</p>
+  </section>
+</main>
+<script src="../shared/demo.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
