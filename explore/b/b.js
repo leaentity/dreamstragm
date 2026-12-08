@@ -339,7 +339,7 @@
 
   /* Where kept dreams live, said plainly. */
   function storeNote() {
-    const base = 'Demo — voice, tidy-up and pictures are simulated.';
+    const base = BAI.live ? 'Demo — voice and pictures are simulated; tidy-up uses AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.';
     if (P.get('empty') === '1') return `${base} Empty-archive demo: nothing is kept.`;
     if (!BStore.persistent) return `${base} This browser blocked local storage, so dreams reset on refresh.`;
     return `${base} Dreams you keep stay in this browser’s preview storage, apart from the app’s own.`;
@@ -578,6 +578,7 @@
         <div class="pmeta"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
         ${body}
         <div class="row">${controls}</div>
+        ${BAI.live && !live ? '<p class="note">Gather it sends this note to the AI tidy-up (OpenAI) through this app’s server. Keep as written sends nothing.</p>' : ''}
         ${voice ? `<p class="note">${sig.note ? esc(sig.note) + '. ' : ''}${D.useMic ? 'Light follows your microphone level (not recorded).' : 'Light follows a simulated voice.'} <button data-a="mic">${D.useMic ? 'Use simulation' : 'Use microphone'}</button> · Transcript is simulated.</p>` : ''}
       </section>`;
   }
@@ -603,7 +604,9 @@
       ${list.length ? `<div class="chips">${list.map((e, i) => `<button class="chip x" data-a="unextra:${i}" aria-label="Remove ${esc(e.name)}"><span translate="no">${esc(e.name)}</span><small>${e.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
       <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person or place" aria-label="Name of a person or place" autocomplete="off">
         <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${x === 'person' ? 'Person' : 'Place'}</button>`).join('')}</div>
-        <button class="tlink" data-a="addextra">Add</button></div>`;
+        <button class="tlink" data-a="addextra">Add</button></div>
+      ${d === S.draft && view === 'review' && d.suggested?.length ? `<p class="note sugnote">${BAI.live ? 'Suggested by the AI · added only if you tap' : 'Suggested by the stand-in’s word list · added only if you tap'}</p>
+        <div class="chips">${d.suggested.map((s, i) => `<button class="chip sug" data-a="sugAdd:${i}" aria-label="${esc(I18n.t('Add {name} ({kind})', { name: s.name, kind: I18n.t(s.type) }))}"><span translate="no">${esc(s.name)}</span><small>${s.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">+</span></button>`).join('')}</div>` : ''}`;
   }
   /* The threads controls serve both the new dream and a kept dream being edited. */
   const tgt = () => view === 'edit' ? ed : S.draft;
@@ -618,18 +621,24 @@
     const d = S.draft;
     if (review.state === 'processing') return `
       <header class="top"><span>Gathering</span><button data-a="edit">Cancel</button></header>
-      <div class="stage" style="height:40vh"><div class="gather" role="status"><b>Gathering your words…</b><span>Simulated tidy-up · no AI</span></div></div>
+      <div class="stage" style="height:40vh"><div class="gather" role="status"><b>Gathering your words…</b><span>${BAI.live ? 'AI tidy-up · sent through this app’s server' : 'Stand-in tidy-up · nothing sent'}</span></div></div>
       <section class="paper"><p class="threads"><span style="font-size:13px;color:var(--soft)">Your words, kept as they are</span></p><div class="reading dim" translate="no">${esc(d.text)}</div></section>`;
     if (review.state === 'failed' && review.why) return `
       <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
       <div class="stage" style="height:22vh"></div>
       <section class="paper"><p class="notice"><b>Your words couldn’t be saved first.</b>${esc(review.why)} Nothing was sent, and your words are still here.</p><div class="reading dim" translate="no">${esc(d.text)}</div>
         <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="edit">Back to writing</button></div></section>`;
-    if (review.state === 'failed') return `
+    if (review.state === 'failed') {
+      /* Retry only where waiting can help; a note that is too long or refused goes back to writing. */
+      const c = review.code, back = ['INPUT_TOO_LONG', 'REFUSED', 'BAD_INPUT'].includes(c);
+      const again = !back && !['MISSING_CONFIG', 'AUTH_FAILED', 'BILLING_REQUIRED', 'MODEL_UNAVAILABLE', 'CONFIG_INVALID', 'BAD_ORIGIN'].includes(c);
+      const why = review.msg || 'AI tidy-up is temporarily unavailable. Your original is safe.';
+      return `
       <header class="top"><span>Paused</span><button data-a="edit">Edit</button></header>
       <div class="stage" style="height:22vh"></div>
-      <section class="paper"><p class="notice"><b>The tidy-up didn’t come back.</b>${BStore.persistent ? 'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.' : 'Your words are safe here.'}</p><div class="reading dim" translate="no">${esc(d.text)}</div>
-        <div class="row"><button class="pill big" data-a="retry">Try again</button><button class="tlink" data-a="keepRaw">Keep as written</button></div></section>`;
+      <section class="paper"><p class="notice"><b>${c === 'INPUT_TOO_LONG' ? 'Too long to gather in one go.' : 'The tidy-up didn’t come back.'}</b>${esc(sentences(why, review.unsent && 'Nothing was sent.', BStore.persistent && !review.unsent && 'You can also come back to it from Home.'))}</p><div class="reading dim" translate="no">${esc(d.text)}</div>
+        <div class="row">${again ? '<button class="pill big" data-a="retry">Try again</button>' : ''}${back ? '<button class="pill big" data-a="edit">Back to writing</button>' : ''}<button class="${again || back ? 'tlink' : 'pill big'}" data-a="keepRaw">Keep as written</button></div></section>`;
+    }
     if (review.state === 'empty') return `
       <header class="top"><span>Almost</span><button data-a="edit">Back</button></header>
       <div class="stage" style="height:30vh"></div>
@@ -642,7 +651,7 @@
         <div class="tabs"><button aria-pressed="${rtab === 'gathered'}" data-a="rtab:gathered">Gathered</button><button aria-pressed="${rtab === 'original'}" data-a="rtab:original">Your words</button></div>
         ${rtab === 'gathered' ? `<textarea class="reading edit" data-f="gathered" aria-label="Gathered text — you can edit it">${esc(d.gathered ?? r.text)}</textarea>
         <p class="note">Change anything here. Your words stay as they are.</p>`
-        : `<div class="reading" translate="no">${D.markFillers(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
+        : `<div class="reading" translate="no">${r.removed.length ? D.markFillers(d.text) : esc(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
         <div class="threads">
           <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
@@ -650,7 +659,7 @@
         </div>
         <div class="extra" id="extra">${extraBlock(d)}</div>
         <div class="row"><button class="pill big" data-a="save">Keep this dream</button><button class="tlink" data-a="keepRaw">Keep my words only</button></div>
-        <p class="note">Rule-based demo — filler words removed, capitals fixed. Your words are always kept.</p>
+        <p class="note">${BAI.live ? 'Tidied by AI. It can change a detail — compare it with your words before keeping. Your words are always kept.' : 'Stand-in tidy-up: rules in this browser, nothing sent — filler words removed, capitals fixed. Your words are always kept.'}</p>
       </section>`;
   }
 
@@ -1085,17 +1094,28 @@
       review = { state: 'failed', why: e.message || 'Local storage refused the save.' }; field.set('grey'); render(); return;
     }
     if (my !== token || view !== 'review') return;
-    D.runTidy(S.draft.text).then(r => {
+    /* Tidy-up through 11.14's client (ai.js): the app's server with ?ai=live, otherwise the stand-in. */
+    const sent = S.draft.text;
+    if (sent.length > BAI.MAX) { review = { state: 'failed', code: 'INPUT_TOO_LONG', msg: BAI.messages.INPUT_TOO_LONG, unsent: true }; field.set('grey'); render(); return; }
+    if (BAI.busy()) { BAI.cancel(); for (let i = 0; i < 50 && BAI.busy(); i++) await new Promise(r => setTimeout(r, 20)); }
+    if (my !== token || view !== 'review') return;
+    S.draft.suggested = [];
+    BAI.tidy(sent).then(data => {
       if (my !== token || view !== 'review') return;
+      /* Threads (the petals' colours) still come from the words by rule, so each one can be traced to a word. */
+      const r = { text: data.organizedText, hits: D.themeHits(sent), removed: BAI.live ? [] : D.tidy(sent).removed };
       /* Every matched thread starts kept; tap one to let it go. */
       S.draft.chosen = S.draft.chosen.filter(k => r.hits[k]);
       if (!S.draft.chosen.length) S.draft.chosen = Object.keys(r.hits);
+      /* Suggested people and places wait, unchosen, until you add them. Other kinds are not used in B. */
+      const have = new Set((S.draft.extra || []).map(e => e.name.toLowerCase()));
+      S.draft.suggested = data.suggestedTags.filter(t => (t.type === 'person' || t.type === 'place') && !have.has(t.name.toLowerCase())).map(t => ({ name: t.name, type: t.type }));
       S.draft.gathered = r.text; S.draft.reviewed = true;
       review = { state: 'result', result: r };
       field.set('idle', { x: .5, y: .35 }, .2); render();
     }, e => {
       if (my !== token || view !== 'review') return;
-      review = { state: e.code === 'empty' ? 'empty' : 'failed' }; field.set(e.code === 'empty' ? 'idle' : 'grey'); render();
+      review = { state: 'failed', code: BAI.codeOf(e.message), msg: e.message }; field.set('grey'); render();
     });
   }
 
@@ -1260,7 +1280,7 @@
       <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
     if (kind === 'privacy') body = `<h3>Privacy</h3>
       <p>Everything in this preview — dreams, pictures, reflection cards and Circle posts — is stored only in this browser, on this device. There is no account and no sync.</p>
-      <p>Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.</p>
+      <p>${BAI.live ? 'When you tap Gather it, that note goes to OpenAI through this app’s server to be tidied; nothing else is sent. Voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.'}</p>
       <p class="note">Clearing this browser’s data removes the preview. Download a backup if you want to keep it.</p>`;
     if (kind === 'history' && d) {
       const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
@@ -1421,10 +1441,16 @@
       case 'resumeHeld': resumeHeld(v); break;
       case 'xtype': if (tgt()) { tgt().xtype = v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } break;
       case 'addextra': addExtra(); break;
+      case 'sugAdd': {
+        const t = S.draft, s = t?.suggested?.[Number(v)]; if (!s) break;
+        t.extra = t.extra || [];
+        if (!t.extra.some(e => e.name.toLowerCase() === s.name.toLowerCase())) t.extra.push({ name: s.name, type: s.type });
+        t.suggested.splice(Number(v), 1); redrawExtra(); break;
+      }
       case 'unextra': if (tgt()?.extra) { tgt().extra.splice(Number(v), 1); redrawExtra(); } break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
       case 'retry': startTidy(); break;
-      case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
+      case 'edit': token++; BAI.cancel(); S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
       case 'rtab': rtab = v; render(); break;
       case 'tag': {
         const c = tgt().chosen, k = c.indexOf(v); k < 0 ? c.push(v) : c.splice(k, 1); b.setAttribute('aria-pressed', k < 0);
