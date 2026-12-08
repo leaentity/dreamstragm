@@ -40,23 +40,38 @@
   /* ---------- The field: the one core dynamic effect ---------- */
   const field = {
     ctx: cv.getContext('2d'), mode: 'idle', center: { x: .62, y: .5 }, spread: .3, ptr: null, kick: 0,
+    clock: 0, speed: 1, last: 0, quietFor: 0, prevLvl: 0, lastRipple: 0,
     blobs: ['#ff7f66', '#8f6cf0', '#ffb08a', '#c4a2ff', '#ff9ec4', '#7454e6', '#ffc9a8'].map((c, i) => ({ c, ph: i * 1.7, sp: .55 + i * .12, x: .5 + Math.cos(i) * .2, y: .5 + Math.sin(i) * .2, r: .2 + (i % 3) * .05 })),
     resize() { const r = cv.getBoundingClientRect(); cv.width = Math.max(1, r.width * .5); cv.height = Math.max(1, r.height * .5); if (D.reduced) this.draw(); },
     set(mode, center, spread) { this.mode = mode; if (center) this.center = center; if (spread) this.spread = spread; document.body.classList.toggle('grey', mode === 'grey'); if (D.reduced) this.still(); },
     still() { for (let k = 0; k < 90; k++) this.step(4000 + k * 16, true); this.draw(); },
+    /* While listening: every syllable swells the light, a phrase starting sends out a ripple,
+       and in a pause the light slows down and breathes, as if waiting for you. */
     step(t, quiet) {
-      const lvl = quiet ? 0 : (this.mode === 'listen' ? sig.level() : 0);
+      const dt = this.last ? Math.min(64, Math.max(0, t - this.last)) : 16; this.last = t;
+      const listening = this.mode === 'listen' && !quiet;
+      const lvl = listening ? sig.level() : 0;
       const gather = this.mode === 'gather' || this.mode === 'condense';
+      if (listening) {
+        const wasQuiet = this.quietFor;
+        this.quietFor = lvl > .28 ? 0 : this.quietFor + dt;
+        if (lvl > .45 && this.prevLvl <= .45 && t - this.lastRipple > 900) { this.lastRipple = t; ripple(); if (wasQuiet > 350) this.kick = Math.max(this.kick, .6); }
+        this.prevLvl = lvl;
+      } else this.quietFor = 0;
+      const resting = listening && this.quietFor > 1200;
+      this.speed += ((!listening ? 1 : resting ? .3 : lvl > .28 ? 1.35 : .8) - this.speed) * .05;
+      this.clock += dt * this.speed;
+      const c = this.clock, breathe = resting ? 1 + .08 * Math.sin(t * .0017) : 1;
       for (const b of this.blobs) {
         const sp = gather ? .06 : this.spread * (1 + lvl * .35);
-        const tx = this.center.x + sp * Math.cos(t * b.sp * .00035 + b.ph) * (gather ? 1 : 1.15);
-        const ty = this.center.y + sp * Math.sin(t * b.sp * .00028 + b.ph * 1.3) * .8;
+        const tx = this.center.x + sp * Math.cos(c * b.sp * .00035 + b.ph) * (gather ? 1 : 1.15);
+        const ty = this.center.y + sp * Math.sin(c * b.sp * .00028 + b.ph * 1.3) * .8;
         b.x += (tx - b.x) * (gather ? .045 : .03); b.y += (ty - b.y) * (gather ? .045 : .03);
         if (this.ptr && !quiet) {
           const dx = b.x - this.ptr.x, dy = b.y - this.ptr.y, d = Math.hypot(dx, dy) || .001;
           if (d < .3) { const f = (.3 - d) * .22; b.x += dx / d * f; b.y += dy / d * f; }
         }
-        const target = (this.mode === 'condense' ? .09 : gather ? .14 : b.r) * (1 + lvl * 1.1 + this.kick * .4);
+        const target = (this.mode === 'condense' ? .09 : gather ? .14 : b.r) * (1 + lvl * 1.1 + this.kick * .4) * breathe;
         b.rr = (b.rr ?? target) + (target - (b.rr ?? target)) * .08;
       }
       this.kick *= .92;
@@ -71,7 +86,16 @@
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
       }
     },
-    loop() { const f = t => { if (!document.hidden) { this.step(t); this.draw(); } requestAnimationFrame(f); }; requestAnimationFrame(f); },
+    loop() { const f = t => { if (!document.hidden) { this.step(t); this.draw(); } else this.last = 0; requestAnimationFrame(f); }; requestAnimationFrame(f); },
+    /* A thread heard in your words drifts in as a light of its own colour. */
+    addThread(color) {
+      const extra = this.blobs.filter(b => b.extra);
+      if (extra.length >= 5) this.blobs.splice(this.blobs.indexOf(extra[0]), 1);
+      const side = Math.random() < .5 ? -.15 : 1.15;
+      this.blobs.push({ c: color, extra: true, ph: Math.random() * 6, sp: .6 + Math.random() * .5, x: side, y: .2 + Math.random() * .5, r: .17, rr: .02 });
+      this.kick = 1; if (D.reduced) this.still();
+    },
+    clearThreads() { this.blobs = this.blobs.filter(b => !b.extra); },
     touch(e, down) {
       const r = cv.getBoundingClientRect();
       this.ptr = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
@@ -88,6 +112,34 @@
     st.addEventListener('pointermove', e => field.touch(e));
     st.addEventListener('pointerleave', () => field.ptr = null);
     st.addEventListener('pointerup', () => setTimeout(() => field.ptr = null, 400));
+  }
+
+  /* A thin ring that spreads from the centre of the light. */
+  function ripple(color) {
+    if (D.reduced || view !== 'record') return;
+    const r = cv.getBoundingClientRect(), el = document.createElement('span');
+    el.className = 'ripple'; if (color) el.style.setProperty('--rc', color);
+    el.style.left = r.left + field.center.x * r.width + 'px'; el.style.top = r.top + field.center.y * r.height + 'px';
+    el.addEventListener('animationend', () => el.remove()); document.body.append(el);
+  }
+
+  /* Petals grow while you speak or write: each new thread adds its colour to the light,
+     names itself for a moment, and the small imprint in the corner gains petals. */
+  let liveKey = '';
+  function growPetals(text, initial) {
+    const hits = D.themeHits(text), th = Object.keys(hits), sentences = D.tidy(text || ' ').sentences.length;
+    const key = th.join(',') + '|' + Math.min(10, sentences) + '|' + (D.words(text) >= 40);
+    if (key === liveKey && !initial) return;
+    const before = liveKey ? liveKey.split('|')[0].split(',').filter(Boolean) : [];
+    liveKey = key;
+    if (!initial) th.filter(k => !before.includes(k)).forEach((k, i) => setTimeout(() => {
+      field.addThread(I.THREAD[k].c); ripple(I.THREAD[k].c);
+      const st = document.getElementById('tlabels'); if (!st || D.reduced) return;
+      const lab = document.createElement('span'); lab.className = 'tlabel'; lab.innerHTML = `${I.swatch(k)}${k}`;
+      lab.addEventListener('animationend', () => lab.remove()); st.append(lab);
+    }, i * 500));
+    const el = document.getElementById('livep');
+    if (el) el.innerHTML = text.trim() ? `${I.petals({ original: text, tags: th }, 'pvl')}<span>${th.length ? 'Your petals' : ''}</span>` : '';
   }
 
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
@@ -188,7 +240,7 @@
     }
     return `
       <header class="top"><button data-a="home">‹ Back</button><span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
-      <div class="stage short" id="stage">${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
+      <div class="stage short" id="stage"><div class="tlabels" id="tlabels" aria-hidden="true"></div><div class="livepetals" id="livep" aria-hidden="true"></div>${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
       <section class="paper">
         <div class="pmeta"><input type="date" data-f="date" value="${d.date}" max="${D.today}" aria-label="Date"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
         ${body}
@@ -259,6 +311,7 @@
     swapIn = false;
     requestAnimationFrame(() => field.resize());
     bindStage();
+    if (view === 'record') growPetals(S.draft.text, true);
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
   }
@@ -277,7 +330,7 @@
     const tick = () => {
       const r = D.liveText(S.draft, sig);
       timer.textContent = 'Listening · ' + D.mmss(r.secs);
-      if (r.added.length > shown) { lastNew = performance.now(); if (cue) setCue(''); }
+      if (r.added.length > shown) { lastNew = performance.now(); if (cue) setCue(''); growPetals(r.text); }
       else if (!cue && performance.now() - lastNew > 4000) setCue(CUES[cueIdx++ % CUES.length]);
       if (!r.added.length && !S.draft.textBase) { el.innerHTML = '<span class="wait">Listening… start anywhere.</span>'; return; }
       if (shown === 0 && !S.draft.textBase) el.innerHTML = '';
@@ -327,15 +380,31 @@
     });
   }
 
+  /* Keeping a dream: the light condenses, the imprint blooms out of it, then settles
+     into its place on the dream's page. No overlay — one continuous movement. */
   function doSave() {
     token++;
     const dream = D.save();
-    field.set('condense', { x: .5, y: .5 });
-    const ov = document.createElement('div');
-    ov.className = 'born'; ov.setAttribute('role', 'status');
-    ov.innerHTML = `${I.petals(dream)}<b>Kept.</b><span>These petals come from your dream’s threads — not an interpretation. (Demo, not stored.)</span>`;
-    setTimeout(() => document.body.append(ov), D.reduced ? 0 : 650);
-    setTimeout(() => { ov.remove(); curId = dream.id; tab = 'gathered'; go('detail'); }, D.reduced ? 1200 : 2300);
+    if (D.reduced) { field.clearThreads(); curId = dream.id; tab = 'gathered'; go('detail'); toast('Kept'); return; }
+    field.set('condense', { x: .5, y: .45 });
+    window.scrollTo(0, 0);
+    app.classList.add('leaving');
+    /* Bloom exactly where the light condenses. */
+    const fr = cv.getBoundingClientRect(), size = 180, x0 = fr.left + fr.width * .5 - size / 2, y0 = fr.top + fr.height * .45 - size / 2;
+    const fly = document.createElement('div');
+    fly.className = 'fly'; fly.setAttribute('role', 'status');
+    fly.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px`;
+    fly.innerHTML = `${I.petals(dream)}<b>Kept.</b>`;
+    setTimeout(() => document.body.append(fly), 500);
+    setTimeout(() => {
+      field.clearThreads(); curId = dream.id; tab = 'gathered';
+      app.classList.remove('leaving');
+      view = 'detail'; placeField(); render(); document.body.classList.add('arriving');
+      const t = document.getElementById('dimp').getBoundingClientRect();
+      fly.classList.add('go');
+      fly.style.transform = `translate(${t.left - x0}px,${t.top - y0}px) scale(${t.width / size})`;
+      setTimeout(() => { fly.remove(); document.body.classList.remove('arriving'); }, 750);
+    }, 1900);
   }
 
   /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
@@ -403,7 +472,7 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const i = b.dataset.a.indexOf(':'), a = i < 0 ? b.dataset.a : b.dataset.a.slice(0, i), v = i < 0 ? '' : b.dataset.a.slice(i + 1);
     switch (a) {
-      case 'home': stopRec(); cue = ''; go('home'); break;
+      case 'home': stopRec(); cue = ''; field.clearThreads(); go('home'); break;
       case 'archive': go('archive'); break;
       case 'patterns': go('patterns'); break;
       case 'pthread': pthread = pthread === v ? '' : v; render(); break;
@@ -421,9 +490,10 @@
         const q = CUES[cueIdx++ % CUES.length], ta = app.querySelector('textarea');
         S.draft.text = (S.draft.text.trim() ? S.draft.text.trim() + '\n' : '') + STARTERS[q];
         if (ta) { ta.value = S.draft.text; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); document.getElementById('tidyBtn').disabled = false; }
+        growPetals(S.draft.text);
         setCue(q); break;
       }
-      case 'discard': stopRec(); S.draft = null; cue = ''; go('home'); toast('Let go of that draft'); break;
+      case 'discard': stopRec(); S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); break;
       case 'tidy': stopRec(); cue = ''; startTidy(); break;
       case 'retry': startTidy(); break;
       case 'edit': token++; S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); break;
@@ -458,8 +528,12 @@
   document.addEventListener('input', e => {
     const f = e.target.dataset.f; if (!f || !S.draft) return;
     S.draft[f] = e.target.value;
-    if (f === 'text') { const t = document.getElementById('tidyBtn'); if (t) t.disabled = !D.words(S.draft.text); }
+    if (f === 'text') {
+      const t = document.getElementById('tidyBtn'); if (t) t.disabled = !D.words(S.draft.text);
+      clearTimeout(typeTimer); typeTimer = setTimeout(() => { if (view === 'record') growPetals(S.draft.text); }, 350);
+    }
   });
+  let typeTimer;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
   placeField(); render();
