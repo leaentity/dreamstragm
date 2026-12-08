@@ -15,7 +15,7 @@ button{background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
 
 #field{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100vw,430px);height:62vh;filter:blur(20px) saturate(1.05);z-index:0;transition:height .7s cubic-bezier(.3,.7,.2,1),opacity .6s,filter .6s;pointer-events:none}
-.v-record #field{height:44vh}
+.v-record #field{height:100vh;height:100dvh;-webkit-mask-image:linear-gradient(#000 38%,rgba(0,0,0,.4) 68%,rgba(0,0,0,.18));mask-image:linear-gradient(#000 38%,rgba(0,0,0,.4) 68%,rgba(0,0,0,.18))}
 .v-review #field{height:52vh}
 .v-detail #field,.v-archive #field,.v-patterns #field,.v-circle #field{opacity:.3;height:40vh}
 body.grey #field{filter:blur(20px) grayscale(1) opacity(.55)}
@@ -140,6 +140,27 @@ textarea::placeholder{color:var(--faint)}
 .cue-show{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:30px;font-weight:300;letter-spacing:-.01em;animation:arrive .9s ease both;transition:opacity .4s,filter .4s}
 .cue-show.out{opacity:0;filter:blur(6px)}
 .stage.short{height:24vh}
+/* Record: the light fills the screen and the words sit straight on it — no card, controls at the thumb */
+.v-record #app{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.rec-top{gap:8px}
+.rec-top>button:first-child,.rec-top>span{flex:1}
+.rec-top>button:first-child{text-align:left}
+.rec-top>span{text-align:right}
+.top .when{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px 0 14px;border-radius:999px;font-size:14px;color:var(--ink);
+  background:color-mix(in srgb,var(--paper) 55%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s}
+.top .when:hover,.top .when:active{background:var(--paper)}
+.top .when svg{color:var(--soft)}
+.stage.rec-stage{height:30vh;min-height:190px}
+.v-record .livepetals{left:50%;right:auto;top:50%;transform:translate(-50%,-56%)}
+.v-record .pvl{width:96px;height:96px}
+.v-record .tlabels{right:auto;left:calc(50% + 58px);top:50%;transform:translateY(-50%);align-items:flex-start}
+.v-record .paper{flex:1;background:none;box-shadow:none;border-radius:0;padding:0}
+.v-record .pmeta{border-bottom-color:color-mix(in srgb,var(--ink) 10%,transparent)}
+.v-record .pmeta input::placeholder{color:var(--soft);opacity:.75}
+.v-record .transcript,.v-record textarea{font-size:21px;font-weight:300;line-height:1.55;min-height:140px;max-height:40vh;flex:1}
+.v-record .paper .row{margin-top:auto;padding-top:16px}
+.datepick{display:block;width:100%;min-height:50px;margin-top:2px;padding:0 14px;border:0;border-radius:14px;background:none;box-shadow:inset 0 0 0 1px var(--faint);font-size:16px}
+.datepick.on{box-shadow:inset 0 0 0 2px var(--ink)}
 .listening{position:absolute;left:0;top:10px;font-size:13px;color:var(--soft)}
 
 /* Review */

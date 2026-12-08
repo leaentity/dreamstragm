@@ -5,7 +5,7 @@
   const D = DS, esc = D.esc, S = D.session, sig = new D.Signal(), I = Imprint, P = new URLSearchParams(location.search);
   const app = document.getElementById('app'), sheetEl = document.getElementById('sheet'), cv = document.getElementById('field');
   let view = 'home', curId = null, tab = 'gathered', rtab = 'gathered', rec = 'stopped', review = { state: 'processing' }, cue = '', token = 0, liveTimer = null;
-  let cueHold = 0, sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0;
+  let cueHold = 0, sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0, autoCues = 0;
   const painting = new Set();
   const CUES = ['Where were you?', 'Who was there?', 'What colour was it?', 'What could you hear?', 'How did it end?'];
   const STARTERS = { 'Where were you?': 'I was in ', 'Who was there?': 'There was ', 'What colour was it?': 'The colour was ', 'What could you hear?': 'I could hear ', 'How did it end?': 'It ended when ' };
@@ -266,18 +266,29 @@
         ${voice ? `<button class="tlink" data-a="more">Keep talking</button>` : `<button class="tlink" data-a="mode:voice">Speak instead</button>`}<button class="tlink" data-a="discard">Discard</button>`;
     }
     return `
-      <header class="top"><button data-a="home">‹ Back</button><span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
-      <div class="stage short" id="stage"><div class="tlabels" id="tlabels" aria-hidden="true"></div><div class="livepetals" id="livep" aria-hidden="true"></div>${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
+      <header class="top rec-top"><button data-a="home">‹ Back</button>${whenBtn(d.date)}<span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
+      <div class="stage rec-stage" id="stage"><div class="tlabels" id="tlabels" aria-hidden="true"></div><div class="livepetals" id="livep" aria-hidden="true"></div>${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
       <div class="cuebar">
         <p class="cue-lbl" id="cueLbl">Stuck? ${voice ? 'Tap a question and answer it out loud.' : 'Tap a question to start a line.'}</p>
         <div class="cues" role="group" aria-labelledby="cueLbl">${CUES.map(c => `<button class="cue" data-a="cue:${c}" aria-pressed="${cue === c}">${c}</button>`).join('')}</div>
       </div>
       <section class="paper">
-        <div class="pmeta"><input type="date" data-f="date" value="${d.date}" max="${D.today}" aria-label="Date"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
+        <div class="pmeta"><input data-f="title" value="${esc(d.title)}" placeholder="Title — later is fine" aria-label="Title" autocomplete="off"></div>
         ${body}
         <div class="row">${controls}</div>
         ${voice ? `<p class="note">${sig.note ? esc(sig.note) + '. ' : ''}${D.useMic ? 'Light follows your microphone level (not recorded).' : 'Light follows a simulated voice.'} <button data-a="mic">${D.useMic ? 'Use simulation' : 'Use microphone'}</button> · Transcript is simulated.</p>` : ''}
       </section>`;
+  }
+
+  /* Which night the dream belongs to: a soft chip instead of a raw date field. */
+  const nightBefore = () => D.iso(Date.now() - 864e5);
+  const whenLabel = date => date === D.today ? 'Last night' : date === nightBefore() ? 'Night before last' : 'Night of ' + D.fmt(date, { weekday: 'short', day: 'numeric', month: 'short' });
+  const CHEV = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const whenBtn = date => `<button class="when" id="when" data-a="sheet:date" aria-label="Which night: ${whenLabel(date)}. Change">${whenLabel(date)}${CHEV}</button>`;
+  function setWhen(date) {
+    if (!S.draft || !date || date > D.today) return;
+    S.draft.date = date; closeSheet();
+    const w = document.getElementById('when'); if (w) w.outerHTML = whenBtn(date);
   }
 
   const preview = d => I.petals({ original: d.text, tags: d.chosen, seed: d.id }, 'pv grow');
@@ -342,18 +353,25 @@
     swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
     bindStage();
-    if (view === 'record') growPetals(S.draft.text, true);
+    if (view === 'record') { growPetals(S.draft.text, true); requestAnimationFrame(centreOnStage); }
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
+  }
+  /* On the record page the light fills the screen; keep its heart on the petals. */
+  function centreOnStage() {
+    const s = document.getElementById('stage'), c = cv.getBoundingClientRect(); if (!s || !c.height) return;
+    const r = s.getBoundingClientRect();
+    field.center = { x: .5, y: (r.top + r.height * .5 - c.top) / c.height }; if (D.reduced) field.still();
   }
   const go = v => { view = v; placeField(); render(); window.scrollTo(0, 0); };
   function placeField() {
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
-    if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .42 }, .24);
+    if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .24 }, .2);
     if (['detail', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
   }
 
-  /* Live transcript. If no new words arrive for 4 s, one recall question floats up in the light. */
+  /* Live transcript. If no new words arrive for 6 s, a recall question floats up in the light —
+     at most twice per dream, so it nudges without interrupting. */
   function liveTranscript() {
     const el = document.getElementById('live'), timer = document.getElementById('timer');
     let shown = 0, lastNew = performance.now();
@@ -362,7 +380,7 @@
       const r = D.liveText(S.draft, sig);
       timer.textContent = 'Listening · ' + D.mmss(r.secs);
       if (r.added.length > shown) { lastNew = performance.now(); if (cue && performance.now() > cueHold) setCue(''); growPetals(r.text); }
-      else if (!cue && performance.now() - lastNew > 4000) setCue(CUES[cueIdx++ % CUES.length]);
+      else if (!cue && autoCues < 2 && performance.now() - lastNew > 6000) { autoCues++; lastNew = performance.now(); setCue(CUES[cueIdx++ % CUES.length]); }
       if (!r.added.length && !S.draft.textBase) { el.innerHTML = '<span class="wait">Listening… start anywhere.</span>'; return; }
       if (shown === 0 && !S.draft.textBase) el.innerHTML = '';
       while (shown < r.added.length) { const s = document.createElement('span'); s.className = 'w'; s.textContent = r.added[shown++] + ' '; el.append(s); }
@@ -486,6 +504,13 @@
     if (kind === 'image') body = `<h3>Picture</h3><div class="art">${I.picture(d, 'big')}</div><p>Demo picture — the same sample scene for every dream. The petal badge keeps it tied to this one.</p><div class="list"><button class="pill light" data-a="repaint">Paint another</button><button class="pill light" data-a="shared">Save to photos</button></div>`;
     if (kind === 'interpret') body = `<h3>Interpret</h3><p>${extra ? `In the app, the ${esc(extra)} guide would read this dream and talk it through with you. Not called here, so nothing is made up.` : 'Pick a voice to talk it through with.'}</p><div class="list">${['Freud', 'Jung', 'Folklore'].map(l => `<button class="pill ${extra === l ? '' : 'light'}" data-a="lens:${l}">${l}</button>`).join('')}</div>`;
     if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle · threads only</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
+    if (kind === 'date' && S.draft) {
+      const dd = S.draft.date, nb = nightBefore(), other = dd !== D.today && dd !== nb;
+      body = `<h3>Which night?</h3><div class="list">
+        <button class="pill ${dd === D.today ? '' : 'light'}" data-a="when:${D.today}">Last night</button>
+        <button class="pill ${dd === nb ? '' : 'light'}" data-a="when:${nb}">Night before last</button></div>
+        <span class="lbl">Another night</span><input type="date" class="datepick${other ? ' on' : ''}" data-f="when" value="${other ? dd : ''}" max="${D.today}" aria-label="Pick another night">`;
+    }
     if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
         <button class="pill light" data-a="sheet:sound">Sleep sounds</button>
         <button class="pill light" data-a="soon">Language · English</button>
@@ -518,8 +543,8 @@
       case 'circle': go('circle'); break;
       case 'shareFromCircle': go('archive'); toast('Pick a dream, then Share → Circle'); break;
       case 'toCircle': closeSheet(); toast('Demo — nothing was posted'); break;
-      case 'speak': if (!S.draft) D.newDraft('voice'); S.draft.mode = 'voice'; startRec(); break;
-      case 'write': if (!S.draft) D.newDraft('text'); S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); app.querySelector('textarea')?.focus(); break;
+      case 'speak': if (!S.draft) { D.newDraft('voice'); autoCues = 0; } S.draft.mode = 'voice'; startRec(); break;
+      case 'write': if (!S.draft) { D.newDraft('text'); autoCues = 0; } S.draft.mode = 'text'; rec = 'stopped'; cue = ''; go('record'); app.querySelector('textarea')?.focus(); break;
       case 'resume': rec = 'stopped'; cue = ''; go('record'); break;
       case 'mode': stopRec(); S.draft.mode = v; cue = ''; go('record'); break;
       case 'stop': stopRec(); cue = ''; render(); break;
@@ -554,6 +579,7 @@
       case 'pstyle': pstyle = v; sheetEl.querySelectorAll('[data-a^="pstyle:"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
       case 'paint': case 'repaint': paint(curId); break;
       case 'sheet': openSheet(v); break;
+      case 'when': setWhen(v); break;
       case 'lens': openSheet('interpret', v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
       case 'soon': toast('Same as the current app'); break;
@@ -570,6 +596,7 @@
   });
   document.addEventListener('input', e => {
     const f = e.target.dataset.f; if (!f || !S.draft) return;
+    if (f === 'when') { setWhen(e.target.value); return; }
     S.draft[f] = e.target.value;
     if (f === 'text') {
       const t = document.getElementById('tidyBtn'); if (t) t.disabled = !D.words(S.draft.text);
