@@ -34,7 +34,7 @@ body.grey #field{filter:blur(20px) grayscale(1) opacity(.55)}
 .ic.on{background:color-mix(in srgb,var(--violet) 26%,transparent)}
 .dateline{font-size:14px;color:var(--soft);margin-bottom:4px}
 .q{font-weight:300;font-size:44px;line-height:1.02;letter-spacing:-.02em;position:relative}
-/* Greeting as a window onto the light (drawn by greet in b.js); the page letters stay for reading and layout. */
+/* Floating greeting letters are drawn by greet in b.js; the page letters stay for reading and layout. */
 .q .qwin{position:absolute;pointer-events:none}
 .q.win .l{color:transparent}
 .tapring{position:fixed;z-index:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--rc) 80%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--rc) 35%,transparent),inset 0 0 18px color-mix(in srgb,var(--rc) 25%,transparent);pointer-events:none}

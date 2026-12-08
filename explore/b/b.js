@@ -165,18 +165,18 @@
   }
   const letters = s => [...s].map((c, i) => c === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(c)}</span>`).join('');
 
-  /* The greeting is a window onto the light: each letter is drawn in ink on a small canvas,
-     and the field's glows show through the letter shapes only. A tap on the light or the words
-     sends a ring out from your finger; each letter hops as the ring passes. The letters stay in
-     the page (transparent) for reading and layout; colours come from the field, nothing else. */
+  /* Floating words: the greeting's letters bob gently, as if on water. A finger near them pushes
+     them aside and they drift back; a tap on the light or the words sends a ring out from the
+     finger, and each letter hops as the ring passes. Letters are drawn in ink on a small canvas
+     so they can move freely; the page letters stay (transparent) for reading and layout. */
   const greet = {
-    q: null, L: [], rings: [],
+    q: null, L: [], rings: [], ptr: null,
     mount() {
-      this.rings.forEach(r => r.el.remove()); this.rings = [];
+      this.rings.forEach(r => r.el.remove()); this.rings = []; this.ptr = null;
       this.q = document.querySelector('.v-home .q'); if (!this.q) return;
       const c = document.createElement('canvas'); c.className = 'qwin'; c.setAttribute('aria-hidden', 'true');
       this.q.append(c); this.cv = c; this.ctx = c.getContext('2d'); this.q.classList.add('win');
-      this.L = [...this.q.querySelectorAll('.l')].map((el, i) => ({ el, ch: el.textContent, i: Number(el.style.getPropertyValue('--i')) || i, oy: 0, vy: 0, rot: 0, vr: 0, hit: new Set() }));
+      this.L = [...this.q.querySelectorAll('.l')].map((el, i) => ({ el, ch: el.textContent, i: Number(el.style.getPropertyValue('--i')) || i, ox: 0, oy: 0, vx: 0, vy: 0, rot: 0, vr: 0, hit: new Set() }));
       this.t0 = performance.now(); this.measure();
       document.fonts?.ready.then(() => this.measure());
     },
@@ -226,39 +226,40 @@
         for (const l of this.L) {
           if (l.hit.has(r)) continue;
           const d = Math.hypot(qr.left + l.x + l.w / 2 - r.x, qr.top + l.cy - r.y);
-          if (Math.abs(d - R) < 18) { l.hit.add(r); l.vy -= 6; l.vr += l.i % 2 ? 7 : -7; }
+          if (Math.abs(d - R) < 18) { l.hit.add(r); l.vy -= 5; l.vr += l.i % 2 ? 7 : -7; }
         }
         return true;
       });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = 'source-over';
       ctx.font = this.font; ctx.fillStyle = getComputedStyle(q).getPropertyValue('--ink').trim() || '#2b1838';
+      const ptr = this.ptr;
       for (const l of this.L) {
-        l.vy = (l.vy - l.oy * .06 * k) * .86; l.oy = Math.max(-16, Math.min(16, l.oy + l.vy * k));
-        l.vr = (l.vr - l.rot * .08 * k) * .86; l.rot = Math.max(-14, Math.min(14, l.rot + l.vr * k * .5));
+        const bob = D.reduced ? 0 : Math.sin(t * .0012 + l.i * .55) * 1.6;
+        let fx = -l.ox * .06, fy = (bob - l.oy) * .06;
+        if (ptr && !D.reduced) {
+          const dx = qr.left + l.x + l.w / 2 + l.ox - ptr.x, dy = qr.top + l.cy + l.oy - ptr.y, d = Math.hypot(dx, dy) || 1;
+          if (d < 56) { const f = (56 - d) / 56 * 1.1; fx += dx / d * f; fy += dy / d * f; l.vr += (dx > 0 ? 1 : -1) * f * .3; }
+        }
+        /* Springs pull each letter home; the limits keep it from sliding into its neighbours. */
+        l.vx = (l.vx + fx * k) * .86; l.vy = (l.vy + fy * k) * .86; l.vr = (l.vr - l.rot * .08 * k) * .86;
+        l.ox = Math.max(-7, Math.min(7, l.ox + l.vx * k)); l.oy = Math.max(-12, Math.min(14, l.oy + l.vy * k));
+        l.rot = Math.max(-14, Math.min(14, l.rot + l.vr * k * .5));
         /* Same wake-from-a-blur as before, now drawn here. */
         const p0 = D.reduced ? 1 : Math.max(0, Math.min(1, (t - this.t0 - 150 - l.i * 55) / 1200)), p = 1 - Math.pow(1 - p0, 3);
         if (p <= 0) continue;
         ctx.save(); ctx.globalAlpha = p; if (p < 1) ctx.filter = `blur(${(10 * (1 - p)).toFixed(1)}px)`;
-        ctx.translate(l.x + l.w / 2, l.base + 8 * (1 - p) + l.oy); ctx.rotate(l.rot * Math.PI / 180);
+        ctx.translate(l.x + l.w / 2 + l.ox, l.base + 8 * (1 - p) + l.oy); ctx.rotate(l.rot * Math.PI / 180);
         ctx.fillText(l.ch, -l.w / 2, 0); ctx.restore();
       }
-      /* The light shows through the letters only, and only where the field itself is. */
-      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5;
-      ctx.save(); ctx.globalCompositeOperation = 'source-atop';
-      ctx.beginPath(); ctx.rect(fr.left - qr.left, fr.top - qr.top, fr.width, fr.height); ctx.clip();
-      for (const b of field.blobs) {
-        const r = (b.rr || b.r) * m * 1.1; if (r < 2) continue;
-        const x = fr.left + b.x * fr.width - qr.left, y = fr.top + b.y * fr.height - qr.top;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, b.c + 'ff'); g.addColorStop(.5, b.c + 'aa'); g.addColorStop(1, b.c + '00');
-        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-      ctx.restore();
     }
   };
   field.after = t => greet.frame(t);
   addEventListener('resize', () => greet.measure());
+  /* Where the finger (or mouse) is, for pushing the letters; a lifted finger lets go shortly after. */
+  app.addEventListener('pointermove', e => { if (view === 'home') greet.ptr = { x: e.clientX, y: e.clientY }; });
+  app.addEventListener('pointerleave', () => greet.ptr = null);
+  app.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(() => greet.ptr = null, 400); });
+  app.addEventListener('pointercancel', () => greet.ptr = null);
 
   /* ---------- Views ---------- */
   function topBar() {
