@@ -497,10 +497,139 @@
         <div class="reading">${reading}</div>
         ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
         ${threadChips(d.tags, d.kinds)}
-        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="sheet:interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
+        <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.picture ? 'Picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
+      ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
+        <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b>${esc(c.fields.title || 'Reflection')}</b><span>${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
       <p class="caption">${d.picture ? 'Demo picture — the same sample scene for every dream. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
+  }
+
+
+  /* ---------- Interpret: choose a guide → talk it through → keep a reflection card ----------
+     The steps follow the 11.14 app. Here the guide does not call any AI: its replies are fixed
+     questions built from your own words, labelled as demo, and it never says what the dream means.
+     A card holds a quote from the dream, your own answers, and a reading you write yourself. */
+  const GUIDES = {
+    Freud: { c: '#ff7f66', line: 'Wishes and inner tensions', intro: 'Inspired by Freud. For personal reflection, not therapy.',
+      opener: 'Which moment from this dream has stayed with you?', sub: 'Psychoanalytic reflection',
+      asks: ['When you think of “{f}”, what did you want in that moment?', 'Does “{f}” remind you of anyone in your waking life?', 'What would you have done next, if nothing had stopped you?', 'Which part of this would you rather not look at?'] },
+    Jung: { c: '#8f6cf0', line: 'Symbols and your own associations', intro: 'Inspired by Jung. Explore your own associations with the images.',
+      opener: 'Which image stands out, and what does it bring to mind?', sub: 'Symbolic reflection',
+      asks: ['If “{i}” could speak, what might it say to you?', 'Where else in your life has something like “{i}” appeared?', 'What comes up for you with “{f}”?', 'If you met this image again tonight, what would you ask it?'] },
+    Folklore: { c: '#ffb08a', line: 'Traditional imagery and sayings', intro: 'Folklore and imagery, for reflection and fun.',
+      opener: 'Which image would you like to explore through folklore?', sub: 'Cultural entertainment',
+      asks: ['Is there a story you grew up with that has “{i}” in it?', 'What does “{i}” bring to mind from festivals, sayings or old tales you know?', 'Would you like “{i}” to be a good sign or a warning — and why?', 'Is there a saying in your family that fits this dream?'] }
+  };
+  /* Fixed lines for the card's fortune, picked by date. Shown as a demo, for fun. */
+  const FORTUNES = ['A small door opens where you did not expect one.', 'Keep a little light on for someone today.', 'Something you set down will be easy to pick up again.', 'Go slowly near water; listen more than you speak.', 'An old friend’s name may come up — answer it kindly.'];
+  const CHAT_LIMIT = 12;
+  let chat = null, cardDraft = null;
+
+  /* A short piece of your own reply, and an image word from it (or from the dream), for the next question. */
+  function shortBit(text) {
+    const first = text.replace(/\s+/g, ' ').trim().split(/[.!?;\n]/)[0].split(' ').slice(0, 7).join(' ');
+    return first.replace(/[,:;—-]+$/, '');
+  }
+  function imageWord(text, dreamText) {
+    for (const t of [text, dreamText]) { const h = D.themeHits(t); const k = Object.keys(h)[0]; if (k) return h[k][0]; }
+    return shortBit(text).split(' ').slice(-2).join(' ');
+  }
+  function demoReply(c, said) {
+    const g = GUIDES[c.guide], d = D.byId(c.dreamId), n = c.msgs.filter(m => m.who === 'guide').length - 1;
+    return g.asks[n % g.asks.length].replace('{f}', shortBit(said)).replace('{i}', imageWord(said, d.body || d.original));
+  }
+
+  function guides() {
+    const d = D.byId(curId);
+    return `
+      <header class="top"><button data-a="back:detail">‹ ${esc(d.title || 'This dream')}</button><span>Interpret</span></header>
+      <div class="stage short" id="stage"></div>
+      <h1 class="g-h">Choose a guide</h1>
+      <p class="g-sub">Pick a way to talk this dream through. You answer; the guide asks.</p>
+      <div class="guides">${Object.entries(GUIDES).map(([k, g]) => `
+        <button class="gcard" data-a="guide:${k}" style="--gc:${g.c}"><span class="orb" aria-hidden="true"></span><span><b>${k}</b><span>${g.line}</span></span></button>`).join('')}</div>
+      <p class="note">Perspectives inspired by these traditions, not the people themselves. Demo: the guide’s replies are questions built from your own words; nothing is sent anywhere. In the app this is an AI conversation.</p>`;
+  }
+
+  function room() {
+    const c = chat, g = GUIDES[c.guide], d = D.byId(c.dreamId), replies = c.msgs.filter(m => m.who === 'you').length, full = replies >= CHAT_LIMIT;
+    return `
+      <header class="top"><button data-a="back:guides">‹ Guides</button><span>${c.guide}</span><button data-a="restart">Start again</button></header>
+      <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
+      <p class="r-intro">${g.intro} <span>Demo · stays on this page and is cleared when you leave the dream.</span></p>
+      <details class="r-dream"><summary>${esc(d.title || 'This dream')} · ${short(d.date)}</summary><p>${esc(d.body || d.original)}</p></details>
+      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}${m.demo ? ' · demo reply' : ''}</small>` : ''}<p>${esc(m.text)}</p></div>`).join('')}
+        ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
+      ${full ? `<p class="note">This conversation has reached ${CHAT_LIMIT} replies. Start again to continue.</p>` : `
+      <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
+        ${c.waiting ? `<button class="tlink" data-a="cancelReply">Cancel</button>` : `<button class="pill" data-a="send">Send</button>`}</div>`}
+      ${replies ? `<div class="row"><button class="pill big" data-a="makeCard" ${c.waiting ? 'disabled' : ''}>Make a reflection card</button></div>` : ''}`;
+  }
+
+  /* The card face: guide colour, the dream's petals as a stamp, and only the parts that are filled in. */
+  const CARD_PARTS = [['detail', 'Dream detail'], ['association', 'Your associations'], ['reading', 'One possible reading'], ['basis', 'What supports it'], ['question', 'A question to keep']];
+  function cardFace(card, d) {
+    const g = GUIDES[card.guide] || GUIDES.Freud, f = card.fields;
+    return `<article class="rcard" style="--gc:${g.c}">
+      <header><span class="stamp" aria-hidden="true">${I.petals(d)}</span><small>${card.guide} · ${g.sub}</small><h3>${esc(f.title || 'Reflection')}</h3><time>${long(card.date)}</time></header>
+      ${CARD_PARTS.filter(([k]) => (f[k] || '').trim()).map(([k, l]) => `<section><h4>${l}</h4><p>${esc(f[k])}</p></section>`).join('')}
+      ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>for fun · demo line</small></h4><p>${esc(f.fortune)}</p></section>` : ''}
+    </article>`;
+  }
+  function cardV() {
+    const c = cardDraft, d = D.byId(c.dreamId), f = c.fields, missing = ['detail', 'reading', 'question', 'fortune'].filter(k => !(f[k] || '').trim());
+    const field = (k, label, ph, hint) => `<label class="cf"><span>${label}${hint ? ` <small>${hint}</small>` : ''}</span><textarea data-c="${k}" rows="${k === 'title' ? 1 : 3}" maxlength="${k === 'title' ? 80 : 400}" placeholder="${ph}">${esc(f[k] || '')}</textarea></label>`;
+    return `
+      <header class="top"><button data-a="back:room">‹ Conversation</button><span>Reflection card</span></header>
+      <div class="stage short" id="stage"></div>
+      <div id="cardface">${cardFace(c, d)}</div>
+      <section class="paper cedit">
+        <p class="note">Everything here is yours to change. Filled in from the dream and your answers; the reading is left for you.</p>
+        ${field('title', 'Card title', 'A name for this card')}
+        ${field('detail', 'Dream detail', 'A moment or image from the dream', 'quoted from the dream')}
+        ${field('association', 'Your associations', 'What it brings to mind', 'your answers')}
+        ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'yours to write')}
+        ${field('basis', 'What supports it', 'What in the dream or your answers points there', 'optional')}
+        ${field('question', 'A question to keep', 'Something to carry into today', 'the guide’s last question')}
+        ${field('fortune', 'Today’s fortune', 'A line for fun', 'demo line, for fun')}
+        <div class="row"><button class="pill big" data-a="keepCard" id="keepCard" ${missing.length ? 'disabled' : ''}>Keep with this dream</button><button class="tlink" data-a="toCircle">Share to Circle</button></div>
+        <p class="note" id="cardMissing">${missing.length ? 'To keep it, fill in: ' + missing.map(k => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[k]).join(', ') + '.' : ''}</p>
+      </section>`;
+  }
+  function startCard() {
+    const c = chat, d = D.byId(c.dreamId), yours = c.msgs.filter(m => m.who === 'you').map(m => m.text.trim());
+    const asked = c.msgs.filter(m => m.who === 'guide').map(m => m.text), text = d.body || d.original;
+    /* Detail: the dream's own sentence that holds the image you talked about. */
+    const img = imageWord(yours[0] || '', text).toLowerCase(), sentences = D.tidy(text).sentences;
+    const detail = sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
+    cardDraft = { dreamId: c.dreamId, guide: c.guide, date: D.today, fields: {
+      title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
+      question: (asked[asked.length - 1] || '').slice(0, 400), fortune: FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length] } };
+    go('card');
+  }
+  async function keepCard() {
+    const c = cardDraft; if (!c) return;
+    const fields = {}; for (const [k, v] of Object.entries(c.fields)) { const t = v.trim(); if (t) fields[k] = t; }
+    try { await BStore.addCard(c.dreamId, c.guide, fields, c.date); }
+    catch (e) { toast(e.message || 'The card could not be kept.'); return; }
+    cardDraft = null; chat = null; field.clearThreads(); curId = c.dreamId; go('detail');
+    toast('Kept with this dream'); document.getElementById('reflections')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
+  }
+  function sendReply() {
+    const c = chat, box = document.getElementById('say'), text = (box?.value || '').trim(); if (!c || !text || c.waiting) return;
+    c.msgs.push({ who: 'you', text }); c.typing = ''; c.waiting = true; field.kick = .8; renderRoom();
+    /* A short pause, so it reads as a turn; a cancelled reply simply never arrives. */
+    const my = c.turn = (c.turn || 0) + 1;
+    setTimeout(() => {
+      if (chat !== c || c.turn !== my || !c.waiting) return;
+      c.waiting = false; c.msgs.push({ who: 'guide', text: demoReply(c, text), demo: true }); field.kick = 1; if (view === 'room') renderRoom(true);
+    }, D.reduced ? 300 : 1100);
+  }
+  function renderRoom(focus) {
+    render(); const m = document.getElementById('msgs');
+    m?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: D.reduced ? 'auto' : 'smooth' });
+    if (focus) document.getElementById('say')?.focus({ preventScroll: true });
   }
 
   /* ---------- Render ---------- */
@@ -508,7 +637,7 @@
   function render() {
     clearInterval(liveTimer);
     document.body.className = 'v-' + view + (field.mode === 'grey' ? ' grey' : '');
-    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail })[view]();
+    app.innerHTML = ({ home, archive, patterns, circle, record, review: reviewV, detail, guides, room, card: cardV })[view]();
     swapIn = false; if (view === 'home') firstHome = false;
     requestAnimationFrame(() => field.resize());
     bindStage(); greet.mount();
@@ -522,7 +651,7 @@
     const r = s.getBoundingClientRect();
     field.center = { x: .5, y: (r.top + r.height * .5 - c.top) / c.height }; if (D.reduced) field.still();
   }
-  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2 };
+  const DEPTH = { home: 0, archive: 1, patterns: 1, circle: 1, record: 1, review: 2, detail: 2, guides: 3, room: 4, card: 5 };
   const go = v => {
     const from = view; view = v; placeField(); render(); window.scrollTo(0, 0);
     if (D.reduced || from === v) return;
@@ -536,6 +665,7 @@
     if (view === 'home') field.set('idle', { x: .62, y: .45 }, .3);
     if (view === 'record') field.set(rec === 'recording' ? 'listen' : 'idle', { x: .5, y: .24 }, .2);
     if (['detail', 'archive', 'patterns', 'circle'].includes(view)) field.set('idle', { x: .3, y: .35 }, .18);
+    if (['guides', 'room', 'card'].includes(view)) field.set('idle', { x: .5, y: .3 }, .2);
   }
 
   /* Live transcript. If no new words arrive for 6 s, a recall question floats up in the light —
@@ -696,6 +826,14 @@
     });
   }
 
+  /* Editing the card updates its face and whether it can be kept, without re-rendering the fields. */
+  function updateCard(k, v) {
+    cardDraft.fields[k] = v;
+    const face = document.getElementById('cardface'); if (face) face.innerHTML = cardFace(cardDraft, D.byId(cardDraft.dreamId));
+    const missing = ['detail', 'reading', 'question', 'fortune'].filter(x => !(cardDraft.fields[x] || '').trim());
+    const b = document.getElementById('keepCard'); if (b) b.disabled = !!missing.length;
+    const m = document.getElementById('cardMissing'); if (m) m.textContent = missing.length ? 'To keep it, fill in: ' + missing.map(x => ({ detail: 'dream detail', reading: 'a reading', question: 'a question', fortune: 'a fortune' })[x]).join(', ') + '.' : '';
+  }
   function letGo() { S.draft = null; cue = ''; field.clearThreads(); go('home'); toast('Let go of that draft'); }
   /* Pick up a dream whose words were saved before gathering (e.g. after a refresh). */
   function resumeHeld(id) {
@@ -737,7 +875,7 @@
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
       <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream.</p>`;
     if (kind === 'image') body = `<h3>Picture</h3><div class="art">${I.picture(d, 'big')}</div><p>Demo picture — the same sample scene for every dream. The petal badge keeps it tied to this one.</p><div class="list"><button class="pill light" data-a="repaint">Paint another</button><button class="pill light" data-a="shared">Save to photos</button></div>`;
-    if (kind === 'interpret') body = `<h3>Interpret</h3><p>${extra ? `In the app, the ${esc(extra)} guide would read this dream and talk it through with you. Not called here, so nothing is made up.` : 'Pick a voice to talk it through with.'}</p><div class="list">${['Freud', 'Jung', 'Folklore'].map(l => `<button class="pill ${extra === l ? '' : 'light'}" data-a="lens:${l}">${l}</button>`).join('')}</div>`;
+    if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
     if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle · threads only</button></div><p>Your dreams stay private unless you choose one of these.</p>`;
     if (kind === 'date' && S.draft) {
       const dd = S.draft.date, nb = nightBefore(), other = dd !== D.today && dd !== nb;
@@ -753,6 +891,8 @@
         <button class="pill light" data-a="soon">Privacy</button>
         <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>
       <p>Kept from the current app; not redesigned in this round.</p>`;
+    if (kind === 'restart') body = `<h3>Start again?</h3><p>This conversation will be cleared. Nothing from it has been kept.</p>
+      <div class="list"><button class="pill" data-a="restartYes">Start again</button><button class="pill light" data-a="close">Keep talking</button></div>`;
     if (kind === 'discard') body = `<h3>Let go of this dream?</h3>
       <p>${S.draft?.dreamId ? 'Your words, and the copy saved before gathering, will be deleted from this browser.' : 'Your words won’t be kept.'}</p>
       <div class="list"><button class="pill" data-a="letgo">Let it go</button><button class="pill light" data-a="close">Keep writing</button></div>`;
@@ -868,7 +1008,19 @@
       case 'paint': case 'repaint': paint(curId); break;
       case 'sheet': openSheet(v); break;
       case 'when': setWhen(v); break;
-      case 'lens': openSheet('interpret', v); break;
+      case 'interpret': chat = null; cardDraft = null; go('guides'); break;
+      case 'guide': {
+        if (!chat || chat.guide !== v || chat.dreamId !== curId) { chat = { dreamId: curId, guide: v, msgs: [{ who: 'guide', text: GUIDES[v].opener }], typing: '' }; }
+        field.clearThreads(); field.addThread(GUIDES[v].c); go('room'); break;
+      }
+      case 'send': sendReply(); break;
+      case 'cancelReply': if (chat) { chat.waiting = false; chat.turn++; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
+      case 'restart': if (chat && chat.msgs.length > 1) openSheet('restart'); break;
+      case 'restartYes': closeSheet(); chat = { dreamId: chat.dreamId, guide: chat.guide, msgs: [{ who: 'guide', text: GUIDES[chat.guide].opener }], typing: '' }; renderRoom(); break;
+      case 'makeCard': startCard(); break;
+      case 'keepCard': keepCard(); break;
+      case 'viewCard': openSheet('card', v); break;
+      case 'back': if (v === 'detail') { chat = null; cardDraft = null; field.clearThreads(); } go(v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
       case 'soon': toast('Same as the current app'); break;
       case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
@@ -884,6 +1036,8 @@
     }
   });
   document.addEventListener('input', e => {
+    if (e.target.id === 'say' && chat) { chat.typing = e.target.value; return; }
+    if (e.target.dataset.c && cardDraft) { updateCard(e.target.dataset.c, e.target.value); return; }
     const f = e.target.dataset.f; if (!f || !S.draft) return;
     if (f === 'when') { setWhen(e.target.value); return; }
     S.draft[f] = e.target.value;
@@ -897,6 +1051,7 @@
     if (e.key === 'Escape') closeSheet();
     if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'xname' && e.key === 'Enter') { e.preventDefault(); addExtra(); }
+    if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendReply(); }
     if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
   });
   /* Renaming a dream in place: Enter or tapping away saves it (once, not per keystroke). */

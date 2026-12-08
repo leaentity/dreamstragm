@@ -77,6 +77,7 @@
     original: x.raw, body: x.body, gathered: x.confirmedText && x.confirmedText !== x.raw ? x.confirmedText : '',
     transcript: x.transcriptText || '', tags: x.tags, kinds: Object.fromEntries(x.tags.map(t => [t, kinds[t] || 'unknown'])),
     picture: x.image, versions: x.contentVersion, pendingDraft: x.pendingDraft || null,
+    cards: (x.interpretations || []).filter(c => c.fields).map(c => ({ id: c.id, guide: c.god, date: c.date, fields: c.fields, isDemo: c.isDemo })).reverse(),
     unfinished: !!x.pendingDraft && x.confirmedText === null && x.contentVersion === 1,
     isDemo: x.isDemo, savedAt: Date.parse(x.createdAt) || 0
   });
@@ -131,6 +132,12 @@
     async rename(id, title) {
       const x = store.get(id); if (!x) throw new Error('This dream no longer exists.');
       await store.saveDream({ id, raw: x.raw, confirmedText: x.body, title, date: x.date, tags: x.tags, transcriptText: x.transcriptText, source: 'manual' });
+      refresh(); return D.byId(id);
+    },
+
+    /* A reflection card, kept under the dream (the 11.14 card shape: guide, date and fields). */
+    async addCard(id, guide, fields, date) {
+      await store.addCard(id, { god: guide, text: fields.reading, fields, date, isDemo: true });
       refresh(); return D.byId(id);
     },
 
