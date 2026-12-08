@@ -521,3 +521,17 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .gcard .av-cut{box-shadow:0 1px 0 rgba(43,24,56,.08)}
 .gcard .av-glow{box-shadow:0 0 22px -6px var(--gc)}
 .gcard .av-line{box-shadow:inset 0 0 0 1px var(--line)}
+/* Added people, places and things: one row each, with the petal it gets and a family to file it under. */
+.filedlist{display:grid;gap:6px;margin-top:8px}
+.filed{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 6px 4px 10px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.filed .sw{width:26px;height:22px;flex:none}
+.filed b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.filed small{color:var(--soft);font-size:12px;flex:none}
+.filed select{margin-left:auto;min-height:36px;max-width:46%;padding:0 8px;border-radius:10px;border:0;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:13px}
+.filed .x{flex:none;width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--soft)}
+/* Patterns: words with no family, and the petal key. */
+.khead{font-weight:400;font-size:19px;margin:26px 0 2px}
+.pkey{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;margin-top:10px;font-size:14px}
+.pkey span{display:flex;align-items:center;gap:6px}
+.pkey .sw{width:26px;height:22px;flex:none}
+.pkey .unseen{opacity:.45}

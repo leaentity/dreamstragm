@@ -4,20 +4,11 @@
    hand-drawn demo scene (the same for every dream); the real app would use its image result. */
 (function () {
   'use strict';
-  const D = window.DS;
+  const D = window.DS, PL = window.PetalLibrary;
 
-  const THREAD = {
-    Water: { c: '#4c8fe0', shape: 'drop' },
-    Rooms: { c: '#8f6cf0', shape: 'square' },
-    Doors: { c: '#e7a23b', shape: 'arch' },
-    School: { c: '#2fa585', shape: 'leaf' },
-    Travel: { c: '#ff7f66', shape: 'fan' },
-    Family: { c: '#f08bb8', shape: 'heart' },
-    Flight: { c: '#5cbde6', shape: 'blade' },
-    Animals: { c: '#b9825a', shape: 'dot' }
-  };
+  /* Threads come from the petal library (petal-library.js): 16 families, the first 8 unchanged. */
+  const THREAD = Object.fromEntries(PL.FAMILIES.map(x => [x.id, { c: x.c, shape: x.shape }]));
   const NONE = { c: '#b9a9bf', shape: 'oval' };
-  /* hook … hollow are proposed shapes for the larger petal library (petals.html); no thread uses them yet. */
   const SIZE = { oval: [30, 9], drop: [30, 11], square: [26, 9], arch: [30, 7], leaf: [31, 10], fan: [28, 12], heart: [29, 11], blade: [34, 5.5], dot: [30, 8.5],
     hook: [30, 9], chevron: [30, 9], tooth: [28, 9], sprig: [32, 9], ray: [32, 7], crescent: [32, 6], diamond: [31, 9], hollow: [30, 9.5] };
   const INK = '#2b1838';
@@ -49,18 +40,23 @@
     }
   }
 
-  /* The dream's threads (kept ones if chosen, else keyword matches), most-matched first. */
+  /* The dream's threads (kept ones if chosen, else keyword matches), most-matched first; ties go to what
+     the dream mentions first. People, places and things you added get a petal by the library's rules:
+     your own choice, the word lists, the kind (person / place), else a plain "Other" oval. */
   function threadsOf(d) {
-    const hits = D.themeHits(d.original), order = Object.keys(D.THEMES);
-    const keys = (d.tags || Object.keys(hits)).filter(k => THREAD[k]);
-    return keys.slice().sort((a, b) => (hits[b] || []).length - (hits[a] || []).length || order.indexOf(a) - order.indexOf(b));
+    const hits = D.themeHits(d.original || ''), order = Object.keys(hits), kinds = d.kinds || {};
+    const keys = [...new Set((d.tags || order).map(t => THREAD[t] ? t : PL.keyFor(t, kinds[t])).filter(Boolean))];
+    const rank = k => { const i = order.indexOf(k); return i < 0 ? order.length + keys.indexOf(k) : i; };
+    return keys.sort((a, b) => (hits[b] || []).length - (hits[a] || []).length || rank(a) - rank(b));
   }
+  /* A thread's look: a family's shape and colour, or Other's plain oval coloured from the word. */
+  const look = k => THREAD[k] || PL.other(String(k));
 
   /* Rules: outer shape = first thread; colours = first two threads; inner ring (40+ words) = second
      thread's shape in the third thread's colour; petals = sentences + threads (3–10); angle, tilt and
      petal size come from the text so two dreams with the same threads still differ. */
   function spec(d) {
-    const th = threadsOf(d), info = th.length ? th.map(k => THREAD[k]) : [NONE];
+    const th = threadsOf(d), info = th.length ? th.map(look) : [NONE];
     const sentences = D.tidy(d.original || ' ').sentences.length, words = D.words(d.original);
     const n = Math.max(3, Math.min(10, sentences + th.length));
     const r = D.rng(D.hash(d.seed || d.original || '')), rot = r() * 360;
@@ -80,8 +76,9 @@
 
   const petals = (d, cls = 'imprint') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${petalMarks(spec(d))}</svg>`;
 
-  function swatch(k, cls = 'sw') {
-    const t = THREAD[k] || NONE, [L, W] = SIZE[t.shape];
+  /* A single petal for a thread, or for a tag you added (pass its kind). */
+  function swatch(k, cls = 'sw', kind) {
+    const t = THREAD[k] || (kind !== undefined ? look(PL.keyFor(k, kind)) : NONE), [L, W] = SIZE[t.shape];
     return `<svg class="${cls}" viewBox="46 30 50 40" aria-hidden="true"><path d="${petalPath(t.shape, 50, L, W)}" fill="${t.c}"/></svg>`;
   }
 
@@ -177,5 +174,5 @@
     requestAnimationFrame(tick);
   }
 
-  window.Imprint = { THREAD, NONE, SIZE, petalPath, threadsOf, spec, petals, picture, art, swatch, develop };
+  window.Imprint = { THREAD, NONE, SIZE, petalPath, threadsOf, look, spec, petals, picture, art, swatch, develop };
 })();

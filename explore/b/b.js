@@ -151,9 +151,9 @@
 
   const short = d => D.fmt(d, { weekday: 'short', day: 'numeric' });
   const long = d => D.fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
-  const threadChips = (tags, kinds = {}) => tags.length ? `<div class="chips">${tags.map(x => D.THEMES[x] ? `<span class="chip">${I.swatch(x)}${esc(x)}</span>` : `<span class="chip x"><span translate="no">${esc(x)}</span><small>${esc(kinds[x] === 'place' ? 'place' : kinds[x] === 'person' ? 'person' : '')}</small></span>`).join('')}</div>` : '';
+  const threadChips = (tags, kinds = {}) => tags.length ? `<div class="chips">${tags.map(x => D.THEMES[x] ? `<span class="chip">${I.swatch(x)}${esc(x)}</span>` : `<span class="chip x">${I.swatch(x, 'sw', kinds[x] || '')}<span translate="no">${esc(x)}</span><small>${esc(kinds[x] === 'place' ? 'place' : kinds[x] === 'person' ? 'person' : 'thing')}</small></span>`).join('')}</div>` : '';
   function threadCounts() {
-    const c = {}; D.dreams.forEach(x => x.tags.forEach(t => c[t] = (c[t] || 0) + 1));
+    const c = {}; D.dreams.forEach(x => I.threadsOf(x).forEach(t => c[t] = (c[t] || 0) + 1));
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }
 
@@ -352,7 +352,7 @@
   const DOORS = ['orbs', 'keepsakes', 'text'].includes(P.get('doors')) ? P.get('doors') : 'dock';
   function doors(n, top) {
     const counts = threadCounts(), total = counts.reduce((s, [, c]) => s + c, 0) || 1;
-    const col = k => (I.THREAD[k] || I.NONE).c;
+    const col = k => I.look(k).c;
     let a = 0;
     const ring = counts.length ? `conic-gradient(${counts.map(([k, c]) => { const s = a; a += c / total * 360; return `${col(k)} ${s}deg ${a}deg`; }).join(',')})` : I.NONE.c;
     const nL = `${n} dream${n === 1 ? '' : 's'}`, tL = top ? `Mostly ${top[0].toLowerCase()}` : 'After a few dreams', cL = `${POSTS.length} new today`;
@@ -402,16 +402,21 @@
   }
 
   function patterns() {
-    const rows = threadCounts(), max = rows[0] ? rows[0][1] : 1, unused = Object.keys(I.THREAD).filter(k => !rows.some(r => r[0] === k));
+    const all = threadCounts(), rows = all.filter(([k]) => I.THREAD[k]), others = all.filter(([k]) => !I.THREAD[k]), max = rows[0] ? rows[0][1] : 1;
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header>
       <h1 class="ptitle">Threads in your dreams</h1>
       <p class="sub">Each thread has its own petal and colour. Counts come from the dreams you kept.</p>
       ${rows.length ? `<div class="trows">${rows.map(([k, c]) => `
         <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
-        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => d.tags.includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
+        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => I.threadsOf(d).includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
         : `<p class="empty">Keep a few dreams and their threads will gather here.</p>`}
-      ${unused.length ? `<p class="note">Not seen yet: ${unused.join(', ')}.</p>` : ''}`;
+      ${others.length ? `<h2 class="khead">Other</h2><p class="sub">Words with no family yet. Each gets a plain oval; its colour comes from the word itself and means nothing. You can file a word under a family when you edit a dream.</p>
+        <div class="chips">${others.map(([k, c]) => `<span class="chip x">${I.swatch(k)}<span translate="no">${esc(k)}</span><small>${c}</small></span>`).join('')}</div>` : ''}
+      <h2 class="khead">Petal key</h2>
+      <p class="sub">Every family has its own shape. A petal says a dream mentions something, not what it means.</p>
+      <div class="pkey">${Object.keys(I.THREAD).map(k => `<span class="${rows.some(r => r[0] === k) ? '' : 'unseen'}">${I.swatch(k)}${k}</span>`).join('')}</div>
+      <p class="note">Faded ones have not appeared in your dreams yet. <a href="petals.html" target="_blank" rel="noopener">See every rule</a></p>`;
   }
 
   /* ---------- Circle ----------
@@ -597,15 +602,29 @@
   }
 
   /* Seeded by the dream's first words, like every kept dream, so this is the flower you will keep. */
-  const preview = d => I.petals({ original: d.heldOriginal || d.text.trim(), tags: d.chosen }, 'pv grow');
-  /* People and places you add yourself; kept as tags with their kind. */
-  const KINDS = ['person', 'place'];
+  const preview = d => I.petals({ original: d.heldOriginal || d.text.trim(), tags: [...d.chosen, ...(d.extra || []).map(e => e.name)], kinds: Object.fromEntries((d.extra || []).map(e => [e.name, e.type])) }, 'pv grow');
+  /* People, places and things you add yourself; kept as tags with their kind. Each gets a petal by the
+     library's rules, and you can file a word under a family (kept in this browser, used for every dream). */
+  const KINDS = ['person', 'place', 'thing'];
+  /* Stored kinds are 11.14's tag types; "thing" is stored as its "unknown". */
+  const kindOf = t => t === 'place' ? 'place' : t === 'person' ? 'person' : 'thing';
+  const KIND_LABEL = { person: 'Person', place: 'Place', thing: 'Something else' };
+  const kindWord = t => t === 'place' ? 'place' : t === 'thing' ? 'thing' : 'person';
+  /* One row per added word: its petal, its kind, a family to file it under, and remove. */
+  function petalRow(e, i) {
+    const yours = PetalLibrary.yours()[e.name.toLowerCase()] || '', auto = PetalLibrary.resolve(e.name, { type: e.type, user: {} }).fam;
+    return `<div class="filed">${I.swatch(e.name, 'sw', e.type)}<b translate="no">${esc(e.name)}</b><small>${kindWord(e.type)}</small>
+      <select data-file="${i}" aria-label="${esc(I18n.t('Petal for {name}', { name: e.name }))}">
+        <option value="">${esc(I18n.t('Automatic: {family}', { family: I18n.t(auto.is === 'other' ? 'Other' : auto.id) }))}</option>
+        ${PetalLibrary.FAMILIES.map(x => `<option value="${x.id}" ${yours === x.id ? 'selected' : ''}>${esc(I18n.t(x.id))}</option>`).join('')}
+      </select><button class="x" data-a="unextra:${i}" aria-label="${esc(I18n.t('Remove {name}', { name: e.name }))}">×</button></div>`;
+  }
   function extraBlock(d) {
     const list = d.extra || [], k = d.xtype || 'person';
-    return `<span class="lbl">People and places</span>
-      ${list.length ? `<div class="chips">${list.map((e, i) => `<button class="chip x" data-a="unextra:${i}" aria-label="Remove ${esc(e.name)}"><span translate="no">${esc(e.name)}</span><small>${e.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
-      <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person or place" aria-label="Name of a person or place" autocomplete="off">
-        <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${x === 'person' ? 'Person' : 'Place'}</button>`).join('')}</div>
+    return `<span class="lbl">People, places and things</span>
+      ${list.length ? `<div class="filedlist">${list.map(petalRow).join('')}</div><p class="note">Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.</p>` : ''}
+      <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person, place or thing" aria-label="Name of a person, place or thing" autocomplete="off">
+        <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${KIND_LABEL[x]}</button>`).join('')}</div>
         <button class="tlink" data-a="addextra">Add</button></div>
       ${d === S.draft && view === 'review' && d.suggested?.length ? `<p class="note sugnote">${BAI.live ? 'Suggested by the AI · added only if you tap' : 'Suggested by the stand-in’s word list · added only if you tap'}</p>
         <div class="chips">${d.suggested.map((s, i) => `<button class="chip sug" data-a="sugAdd:${i}" aria-label="${esc(I18n.t('Add {name} ({kind})', { name: s.name, kind: I18n.t(s.type) }))}"><span translate="no">${esc(s.name)}</span><small>${s.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">+</span></button>`).join('')}</div>` : ''}`;
@@ -618,7 +637,11 @@
     if (!list.some(e => e.name.toLowerCase() === name.toLowerCase()) && !t.chosen.includes(name)) list.push({ name, type: t.xtype || 'person' });
     redrawExtra(); document.getElementById('xname')?.focus();
   }
-  function redrawExtra() { const el = document.getElementById('extra'); if (el) el.innerHTML = extraBlock(tgt()); edDirty(); }
+  function redrawExtra() {
+    const el = document.getElementById('extra'); if (el) el.innerHTML = extraBlock(tgt());
+    const pv = document.getElementById('pv'); if (pv && tgt()) pv.innerHTML = preview(tgt());
+    edDirty();
+  }
   function reviewV() {
     const d = S.draft;
     if (review.state === 'processing') return `
@@ -710,7 +733,7 @@
   function startEdit() {
     const d = D.byId(curId); if (!d) return;
     ed = { id: d.id, text: d.body, title: d.title, date: d.date, heldOriginal: d.original,
-      chosen: d.tags.filter(t => D.THEMES[t]), extra: d.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: d.kinds[name] === 'place' ? 'place' : 'person' })), xtype: 'person', saving: false };
+      chosen: d.tags.filter(t => D.THEMES[t]), extra: d.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: kindOf(d.kinds[name]) })), xtype: 'person', saving: false };
     edFrom = edSnap(ed); go('edit'); document.querySelector('[data-e="text"]')?.focus({ preventScroll: true });
   }
   const edChanged = () => ed && edSnap(ed) !== edFrom;
@@ -796,6 +819,14 @@
     if (b && b.isConnected) { b.disabled = false; b.textContent = 'Download backup'; }
   }
   document.addEventListener('change', async e => {
+    /* Filing a word under a family: kept in this browser for every dream (petal-library.js step 1). */
+    if (e.target.dataset.file !== undefined) {
+      const x = tgt()?.extra?.[Number(e.target.dataset.file)]; if (!x) return;
+      PetalLibrary.fileUnder(x.name, e.target.value); redrawExtra();
+      document.querySelector(`[data-file="${e.target.dataset.file}"]`)?.focus();
+      toast(e.target.value ? I18n.t('{name} is now filed under {family}', { name: x.name, family: I18n.t(e.target.value) }) : I18n.t('{name} uses the automatic petal again', { name: x.name }));
+      return;
+    }
     if (e.target.id !== 'restoreFile') return;
     const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
     if (f.size > 30 * 1024 * 1024) { toast('This backup is too large (maximum 30 MB). Nothing was replaced.'); return; }
@@ -1162,7 +1193,7 @@
     fly.className = 'fly'; fly.setAttribute('role', 'status');
     fly.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px`;
     /* Rings and sparks take the dream's own thread colours. */
-    const cols = I.threadsOf(dream).map(k => I.THREAD[k].c);
+    const cols = I.threadsOf(dream).map(k => I.look(k).c);
     if (!cols.length) cols.push(I.NONE.c);
     const rings = [0, 1].map(i => `<i class="burst" style="--bc:${cols[i % cols.length]};--bd:${.75 + i * .28}s"></i>`).join('');
     const sparks = Array.from({ length: 12 }, (_, i) => `<i class="spark" style="--a:${i * 30 + (i % 2) * 11}deg;--r:${84 + (i % 3) * 18}px;--bc:${cols[i % cols.length]};--sd:${.72 + (i % 4) * .04}s"></i>`).join('');
@@ -1224,7 +1255,7 @@
     const x = D.byId(id), p = x?.pendingDraft; if (!p) return;
     S.draft = {
       id: 'n' + Date.now(), dreamId: id, date: p.date, title: p.title, text: p.text, mode: 'text', secs: 0, wordIdx: 0,
-      chosen: p.tags.filter(t => D.THEMES[t]), extra: p.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: x.kinds[name] === 'place' ? 'place' : 'person' })),
+      chosen: p.tags.filter(t => D.THEMES[t]), extra: p.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: kindOf(x.kinds[name]) })),
       transcript: p.transcriptText, held: p.text.trim(), heldOriginal: x.original
     };
     autoCues = 0; rec = 'stopped'; cue = ''; go('record');

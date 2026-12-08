@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>B · 花瓣图鉴与规则（提议）</title>
+<title>B · 花瓣图鉴与规则</title>
 <style>
   :root{--ink:#2b1838;--soft:#6e5a7e;--line:rgba(43,24,56,.12);--paper:#fffaf3;--ivory:#f6efe4}
   *{box-sizing:border-box}
@@ -47,8 +47,8 @@
 </style>
 </head>
 <body>
-<h1>花瓣图鉴 · 提议</h1>
-<p class="lead">每种元素是一条公开规则：一种花瓣形状、一种颜色、一张中英文词表。花瓣只说明“这个梦里提到了什么”，不解释它的意思。这一页只是方案，B 里现在还是原来的 8 种。</p>
+<h1>花瓣图鉴</h1>
+<p class="lead">每种元素是一条公开规则：一种花瓣形状、一种颜色、一张中英文词表。花瓣只说明“这个梦里提到了什么”，不解释它的意思。B 已经按这一页的规则画花瓣。</p>
 
 <h2>1 · 元素家族 <span class="tag">现有 8 种</span> <span class="tag new">新增 8 种</span></h2>
 <p class="sub">每张卡左边是只有这一种元素时的花。形状负责辨认，颜色是辅助：16 种颜色难免接近，形状都不一样。现有的 8 种形状和颜色不变，只是 “家人” 扩成 “家人与熟人”，“房间” 扩成 “房间与地点”，给下面第 3 步用。</p>
@@ -70,10 +70,10 @@
 </div>
 <div class="ex" id="ex"></div>
 <div class="result" id="result" aria-live="polite"></div>
-<p class="note">“你的归类”在这一页只是演示，刷新就没了，也不会写进 B 的数据。</p>
+<p class="note">这里的“你的归类”只是试一试，刷新就没了。在 B 里，保存或编辑梦时，给你添加的人物、地点或其他东西选一个家族，就是第 1 步。</p>
 
 <h2>3 · 用一整个梦试试</h2>
-<p class="sub">和 B 现在的规则一样：最先出现最多的元素决定外圈形状，前两个决定颜色；梦够长（40 个词以上，中文按 2 个字算 1 个词）时，第二个元素的形状、第三个的颜色做成内圈；花瓣数 = 句子数 + 元素数，3 到 10 片。</p>
+<p class="sub">和 B 现在的规则一样：最先出现最多的元素决定外圈形状，前两个决定颜色；梦够长（40 个词以上，中文按 2 个字算 1 个词）时，第二个元素的形状、第三个的颜色做成内圈；花瓣数 = 句子数 + 元素数，3 到 10 片。出现次数一样时，先出现的排在前面。</p>
 <div class="ex" id="dex"></div>
 <div class="dream">
   <textarea id="dtext" aria-label="梦的文字"></textarea>
@@ -81,9 +81,9 @@
 </div>
 <p class="note">示例梦是我写的演示文字，不是真实记录。</p>
 
-<script src="../shared/demo.js?v=r60"></script>
-<script src="imprint.js?v=r60"></script>
-<script src="petal-library.js?v=r60"></script>
+<script src="../shared/demo.js?v=r64"></script>
+<script src="petal-library.js?v=r64"></script>
+<script src="imprint.js?v=r64"></script>
 <script>
   /* Display only: draws with imprint.js's own petal shapes; nothing is saved. */
   const { FAMILIES, BY, resolve, hitsOf } = PetalLibrary, I = Imprint, INK = '#2b1838';
@@ -138,7 +138,7 @@
   $('dex').innerHTML = DREAMS.map(([t], i) => `<button data-i="${i}">${esc(t)}</button>`).join('');
   $('dex').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('dtext').value = DREAMS[b.dataset.i][1]; drawDream(); });
   function drawDream() {
-    const text = $('dtext').value, hits = hitsOf(text), order = FAMILIES.map(x => x.id);
+    const text = $('dtext').value, hits = hitsOf(text), order = Object.keys(hits);
     const ids = Object.keys(hits).sort((a, b) => hits[b].length - hits[a].length || order.indexOf(a) - order.indexOf(b));
     const sentences = (text.match(/[^.!?。！？]+[.!?。！？]*/g) || []).filter(s => s.trim()).length;
     const words = (text.match(/[A-Za-z']+/g) || []).length + Math.round((text.match(/[㐀-鿿]/g) || []).length / 2);

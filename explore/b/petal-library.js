@@ -1,4 +1,4 @@
-/* Proposed petal library (petals.html only; the app still uses the 8 threads in imprint.js).
+/* The petal library: B's threads (also shown on petals.html).
    A family is a public rule: a petal shape + a colour + a word list in English and Chinese.
    Words are matched as written; nothing is inferred. A word with no family gets a plain oval whose
    colour comes from the word itself, so it stays the same everywhere and claims no meaning. */
@@ -80,16 +80,45 @@
     return { fam: other(word), step: 5 };
   }
 
-  /* A whole dream: English by whole words, Chinese by the listed phrases. Returns { id: [words] }. */
+  /* A whole dream: English by whole words, Chinese by the listed phrases. Returns { id: [words] },
+     families in the order they first appear in the text (so ties go to what came first). */
   function hitsOf(text) {
-    const out = {}, tokens = [...new Set(text.toLowerCase().match(/[a-z']+/g) || [])];
+    text = text || ''; const lower = text.toLowerCase(), found = [];
+    const tokens = [...new Set(lower.match(/[a-z']+/g) || [])];
     for (const x of FAMILIES) {
       /* Each word of the dream counts once, shown as written ("falling", not also "fall"). */
-      const h = [...tokens.filter(t => forms(t).some(v => x.words.includes(v))), ...x.zhw.filter(w => text.includes(w))];
-      if (h.length) out[x.id] = h;
+      const en = tokens.filter(t => forms(t).some(v => x.words.includes(v))), zh = x.zhw.filter(w => text.includes(w));
+      if (!en.length && !zh.length) continue;
+      const at = Math.min(...en.map(t => lower.search(new RegExp(`(^|[^a-z'])${t}($|[^a-z'])`))).filter(i => i >= 0), ...zh.map(w => text.indexOf(w)));
+      found.push([x.id, [...en, ...zh], at]);
     }
-    return out;
+    return Object.fromEntries(found.sort((a, b) => a[2] - b[2]).map(([id, h]) => [id, h]));
   }
 
-  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf };
+  /* Step 1: your own choices ("piano → Objects"), kept in this browser only, under B's own key. */
+  const KEY = 'dreamstragm-b.petals.v1';
+  let mine = {};
+  try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if (v && typeof v === 'object') mine = Object.fromEntries(Object.entries(v).filter(([, id]) => BY[id])); } catch {}
+  const yours = () => ({ ...mine });
+  function fileUnder(word, id) {
+    const k = word.trim().toLowerCase(); if (!k) return;
+    if (BY[id]) mine[k] = id; else delete mine[k];
+    try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch {}
+  }
+  function forget() { mine = {}; try { localStorage.removeItem(KEY); } catch {} }
+  /* A tag you added: its family id, or the word itself when it falls through to Other. */
+  const keyFor = (name, type) => { const r = resolve(name, { type, user: mine }); return r ? (r.fam.is === 'other' ? name : r.fam.id) : ''; };
+
+  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf, yours, fileUnder, forget, keyFor };
+
+  /* In B the library replaces demo.js's 8 keyword themes (demo.js itself is shared with A and C and stays as it is). */
+  if (window.DS) {
+    DS.THEMES = Object.fromEntries(FAMILIES.map(x => [x.id, [...x.words, ...x.zhw]]));
+    DS.themeHits = hitsOf;
+    DS.themes = text => Object.keys(hitsOf(text));
+    /* Word count that also works for Chinese (no spaces): about 2 characters make 1 word. */
+    DS.words = t => { const s = String(t || ''), cjk = (s.match(/[\u3400-\u9fff]/g) || []).length;
+      /* Text without Chinese counts exactly as before (runs of non-spaces), so English imprints do not change. */
+      return (s.replace(/[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/g, ' ').match(/\S+/g) || []).length + Math.round(cjk / 2); };
+  }
 })();

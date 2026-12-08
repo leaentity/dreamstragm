@@ -92,7 +92,7 @@
   const fields = draft => ({
     raw: draft.text.trim(), title: draft.title || '', date: draft.date,
     tags: [...draft.chosen, ...(draft.extra || []).map(e => e.name)],
-    tagTypes: Object.fromEntries((draft.extra || []).map(e => [e.name, e.type])),
+    tagTypes: Object.fromEntries((draft.extra || []).map(e => [e.name, e.type === 'thing' ? 'unknown' : e.type])),
     transcriptText: draft.transcript || ''
   });
 
@@ -155,7 +155,7 @@
       const x = store.get(id); if (!x) throw new Error('This dream no longer exists. Your changes have not been saved.');
       await store.saveDream({
         id, raw: x.raw, confirmedText: e.text.trim(), title: e.title, date: e.date,
-        tags: [...e.chosen, ...e.extra.map(t => t.name)], tagTypes: Object.fromEntries(e.extra.map(t => [t.name, t.type])),
+        tags: [...e.chosen, ...e.extra.map(t => t.name)], tagTypes: Object.fromEntries(e.extra.map(t => [t.name, t.type === 'thing' ? 'unknown' : t.type])),
         transcriptText: x.transcriptText, source: 'manual'
       });
       refresh(); return D.byId(id);
@@ -226,9 +226,11 @@
 
     /* Start the preview over: delete only B's preview database, then reload. */
     async reset() {
-      if (temporary || !api.persistent) { location.reload(); return; }
+      /* Your petal filing choices go too, but only once the dreams are really gone. */
+      if (temporary || !api.persistent) { window.PetalLibrary?.forget(); location.reload(); return; }
       driver.close?.();
       await new Promise((resolve, reject) => { const r = indexedDB.deleteDatabase(DB); r.onsuccess = resolve; r.onerror = () => reject(r.error); r.onblocked = () => reject(new Error('Close other B tabs, then try again.')); });
+      window.PetalLibrary?.forget();
       location.reload();
     }
   };

@@ -213,6 +213,14 @@ window.B_ZH = {
 
   /* ---- Themes (display only) ---- */
   'Water': '水', 'Rooms': '房间', 'Doors': '门', 'School': '学校', 'Travel': '旅途', 'Family': '家人', 'Flight': '飞行', 'Animals': '动物',
+  'Falling': '坠落', 'Chase': '追赶', 'Body': '身体', 'Nature': '自然', 'Light': '光与火', 'Night': '夜', 'Objects': '物品', 'Goodbyes': '告别', 'Other': '其他',
+  'People, places and things': '人物、地点和其他', 'Add a person, place or thing': '添加人物、地点或其他', 'Name of a person, place or thing': '人物、地点或其他东西的名字',
+  'Something else': '其他', 'thing': '其他', 'Petal for {name}': '{name} 的花瓣', 'Automatic: {family}': '自动：{family}', 'Remove {name}': '移除 {name}',
+  'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': '每个都会按公开规则得到一片花瓣。给一个词选一个家族，以后所有梦里它都用这个家族；这个选择只存在这个浏览器里。',
+  '{name} is now filed under {family}': '{name} 已归到{family}', '{name} uses the automatic petal again': '{name} 恢复自动花瓣',
+  'Words with no family yet. Each gets a plain oval; its colour comes from the word itself and means nothing. You can file a word under a family when you edit a dream.': '还没有家族的词。每个都用一片朴素的椭圆花瓣，颜色由词本身算出，不代表任何意思。编辑梦的时候可以把词归到某个家族。',
+  'Petal key': '花瓣图例', 'Every family has its own shape. A petal says a dream mentions something, not what it means.': '每个家族有自己的形状。花瓣只说明梦里提到了什么，不说明它是什么意思。',
+  'Faded ones have not appeared in your dreams yet.': '颜色淡的还没在你的梦里出现过。', 'See every rule': '查看全部规则',
 
   /* ---- Counts and sentences with values (used through I18n.t) ---- */
   '{n} version': '{n} 个版本', '{n} versions': '{n} 个版本', '{n} picture': '{n} 张画', '{n} pictures': '{n} 张画',
