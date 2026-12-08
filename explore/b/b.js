@@ -169,8 +169,9 @@
 
   /* Floating words: the greeting's letters bob gently, as if on water. A finger near them pushes
      them aside and they drift back; a tap on the light or the words sends a ring out from the
-     finger, and each letter hops as the ring passes. Letters are drawn in ink on a small canvas
-     so they can move freely; the page letters stay (transparent) for reading and layout. */
+     finger, and each letter hops as the ring passes. Letters are drawn on a small canvas so they
+     can move freely, in ink where there is no light and in the field's colours where a glow is
+     behind them; the page letters stay (transparent) for reading and layout. */
   const greet = {
     q: null, L: [], rings: [], ptr: null,
     mount() {
@@ -253,6 +254,19 @@
         ctx.translate(l.x + l.w / 2 + l.ox, l.base + 8 * (1 - p) + l.oy); ctx.rotate(l.rot * Math.PI / 180);
         ctx.fillText(l.ch, -l.w / 2, 0); ctx.restore();
       }
+      /* C · the words are a window: wherever a glow of the field drifts behind them, the letters take
+         its colour; where there is no light they stay ink. Only the letter shapes are painted. */
+      const fr = cv.getBoundingClientRect(), m = Math.min(fr.width, fr.height) * 1.5;
+      ctx.save(); ctx.globalCompositeOperation = 'source-atop';
+      ctx.beginPath(); ctx.rect(fr.left - qr.left, fr.top - qr.top, fr.width, fr.height); ctx.clip();
+      for (const b of field.blobs) {
+        const r = (b.rr || b.r) * m * 1.1; if (r < 2) continue;
+        const x = fr.left + b.x * fr.width - qr.left, y = fr.top + b.y * fr.height - qr.top;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, b.c + 'ff'); g.addColorStop(.5, b.c + 'aa'); g.addColorStop(1, b.c + '00');
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
     }
   };
   field.after = t => greet.frame(t);
