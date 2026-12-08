@@ -7,15 +7,22 @@ const root=path.resolve(__dirname,'..');
 const files={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','ids.js':'text/javascript','assistant-motion.js':'text/javascript','assets/assistant-motion-v1.png':'image/png','assets/assistant-doodles-v1.png':'image/png','ambient.js':'text/javascript','i18n.js':'text/javascript','storage.js':'text/javascript','tidy.js':'text/javascript','preview.png':'image/png','assets/dream-assistant.png':'image/png','assets/dream-assistant-spritesheet.png':'image/png','assets/dream-assistant-full-body-v2.png':'image/png'};
 for(const name of ['door','profile','mic','voice-oval','write-underline','journal','explore','circle','active-mark','arrow-down'])files[`assets/figma/${name}.svg`]='image/svg+xml';
 for(const weight of ['Light','Regular'])files[`assets/fonts/Gaegu-${weight}.ttf`]='font/ttf';
+// B 探索（explore/b）的运行文件，同样逐个列出，使它能同源调用 /api/*；探索目录里的其他页面、草稿和文档不提供。
+// B 只读写自己的预览库 dreamstragm-b-preview，不碰本应用的 dreamstragm-local。
+for(const name of ['index.html','cta.html'])files[`explore/b/${name}`]='text/html';
+files['explore/b/b.css']='text/css';
+for(const name of ['i18n.zh.js','i18n.js','imprint.js','sound.js','ai.js','store.js','b.js'])files[`explore/b/${name}`]='text/javascript';
+for(const name of ['demo.js','1114/ids.js','1114/storage.js','1114/tidy.js'])files[`explore/shared/${name}`]='text/javascript';
 function createServer({organizeHandler=createHandler(),imageHandler=createImageHandler(),dreamChatHandler=createDreamChatHandler()}={}){return http.createServer(async(req,res)=>{let url;try{url=new URL(req.url,'http://localhost');}catch{res.writeHead(400);return res.end();}
  const forCard=url.pathname.endsWith('/card');
  const guide=chatRoutes.get(forCard?url.pathname.slice(0,-5):url.pathname);
  if(guide)return dreamChatHandler(req,res,guide,forCard);
  if(url.pathname==='/api/image')return imageHandler(req,res);
  if(url.pathname==='/api/organize')return organizeHandler(req,res);
- const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
+ if(url.pathname==='/explore/b'){res.writeHead(301,{Location:'/explore/b/'+url.search,'Cache-Control':'no-store'});return res.end();}
+ const name=url.pathname==='/'?'index.html':url.pathname.endsWith('/')?url.pathname.slice(1)+'index.html':url.pathname.slice(1);
  if(req.method!=='GET'||!Object.hasOwn(files,name)){res.writeHead(404,{'Cache-Control':'no-store'});return res.end('Not found');}
  try{const data=await fs.promises.readFile(path.join(root,name));res.writeHead(200,{'Content-Type':files[name],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);}catch{res.writeHead(404);res.end('Not found');}
  });}
-if(require.main===module){const port=Number(process.env.PORT||5174);const server=createServer();server.on('error',error=>{console.error(error.code==='EADDRINUSE'?'Port is in use. Stop the old preview before starting.':'Could not start the local server.');process.exitCode=1;});server.listen(port,'127.0.0.1',()=>console.log(`Dreamstragm: http://localhost:${port}/`));}
+if(require.main===module){const port=Number(process.env.PORT||5174);const server=createServer();server.on('error',error=>{console.error(error.code==='EADDRINUSE'?'Port is in use. Stop the old preview before starting.':'Could not start the local server.');process.exitCode=1;});server.listen(port,'127.0.0.1',()=>{console.log(`Dreamstragm: http://localhost:${port}/`);console.log(`B preview: http://localhost:${port}/explore/b/  (add ?ai=live for the AI tidy-up)`);});}
 module.exports={createServer};

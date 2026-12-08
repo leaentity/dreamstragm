@@ -282,6 +282,6 @@ B 现在的数据（`shared/demo.js` 的 `DS`）只存在内存里：刷新就�
 - 测试替身：`?fail=TIMEOUT`、`RATE_LIMITED`、`MISSING_CONFIG`、`REFUSED` 等让替身按那个错误回答；`?fail=1` 失败一次后恢复。
 
 真正接通还差：
-1. 用 Node 服务器（`server/dev.cjs`）提供 B 的页面——接口只接受同一地址的请求。这要改正式代码，需要确认。
+1. ~~用 Node 服务器提供 B 的页面~~ **已完成**：`server/dev.cjs` 的文件白名单加入了 B 运行需要的 14 个文件（`explore/b/` 的页面、样式和脚本，`explore/shared/` 的演示数据和 11.14 副本），其他探索文件仍然不提供；`/explore/b` 会跳到 `/explore/b/`。测试在 `tests/explore-b.test.cjs`（这台电脑没有 Node，还没跑过）。打开方式：`pnpm start` 后访问 `http://localhost:5174/explore/b/?ai=live`。同一地址下 B 仍只用自己的预览库 `dreamstragm-b-preview` 和自己的设置键，和本应用的 `dreamstragm-local`、`dreamstragm.locale.v1` 不重名。
 2. 这台电脑装 Node 24 以上，`.env` 里填 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。
 3. 你同意后做一次真实调用验证（会计费）。
