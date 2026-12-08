@@ -127,8 +127,8 @@ del{color:var(--coral);text-decoration-thickness:1px}
 /* Imprint & save */
 /* Petals: each one unfolds from the centre in turn; overlaps mix like watercolour by day, glow by night */
 .pt{transform-box:view-box;transform-origin:50% 50%}
-.grow .pt{animation:unfold .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--o, 0) * 120ms + var(--d) * 45ms)}
-@keyframes unfold{from{transform:scale(.1) rotate(-50deg);opacity:0}}
+.grow .pt{animation:unfold .95s cubic-bezier(.34,1.45,.5,1) both;animation-delay:calc(var(--o, 0) * 120ms + var(--d) * 45ms)}
+@keyframes unfold{from{transform:scale(.1) rotate(-60deg);opacity:0}}
 html:not(.night) .pt path{mix-blend-mode:multiply}
 html.night .pt path{mix-blend-mode:screen}
 
@@ -136,10 +136,23 @@ html.night .pt path{mix-blend-mode:screen}
 #app.leaving{animation:leave .5s ease forwards}
 @keyframes leave{to{opacity:0;filter:blur(6px)}}
 .fly{position:fixed;z-index:20;pointer-events:none;transform-origin:0 0;transition:transform .7s cubic-bezier(.5,0,.2,1)}
-.fly svg{width:100%;height:100%;display:block;animation:bloom 1.2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes bloom{from{transform:scale(.15) rotate(-80deg);opacity:0;filter:blur(10px)}}
-.fly b{position:absolute;left:-40px;right:-40px;top:calc(100% + 12px);text-align:center;font-size:26px;font-weight:300;animation:arrive .6s .7s ease both;transition:opacity .2s}
-.fly.go b{opacity:0}
+/* The flower whirls in, overshoots, sways back and settles; each petal springs open on its own beat */
+.fly .spin{position:relative;width:100%;height:100%;animation:whirl 2s cubic-bezier(.2,.75,.3,1) both}
+@keyframes whirl{0%{transform:rotate(-170deg) scale(.45);opacity:0;filter:blur(8px)}18%{opacity:1;filter:none}55%{transform:rotate(10deg) scale(1.07)}75%{transform:rotate(-3deg) scale(.98)}100%{transform:none}}
+.fly svg{width:100%;height:100%;display:block}
+.fly .grow .pt{animation:spring 1.1s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(150ms + var(--d) * 55ms)}
+@keyframes spring{0%{transform:scale(0) rotate(-90deg);opacity:0}55%{opacity:1}}
+.fly .core{transform-box:view-box;transform-origin:50% 50%;animation:pop .55s .05s cubic-bezier(.34,1.9,.5,1) both}
+@keyframes pop{from{transform:scale(0)}}
+/* Two rings of thread colour ripple out as it opens, with a small spray of sparks */
+.burst,.spark{position:absolute;pointer-events:none;opacity:0}
+.burst{inset:0;border-radius:50%;border:1.5px solid var(--bc);box-shadow:0 0 18px var(--bc),inset 0 0 12px var(--bc);animation:burst 1.2s var(--bd) cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes burst{0%{transform:scale(.3);opacity:.85}100%{transform:scale(2.3);opacity:0}}
+.spark{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--bc);box-shadow:0 0 8px var(--bc);animation:spark 1s var(--sd) cubic-bezier(.12,.75,.3,1) forwards}
+@keyframes spark{0%{transform:rotate(var(--a)) translateX(16px) scale(1.2);opacity:1}100%{transform:rotate(var(--a)) translateX(var(--r)) scale(.2);opacity:0}}
+.fly b{position:absolute;left:-40px;right:-40px;top:calc(100% + 12px);text-align:center;font-size:26px;font-weight:300;animation:kept .8s .95s cubic-bezier(.3,1.5,.5,1) both;transition:opacity .2s}
+@keyframes kept{from{opacity:0;transform:translateY(12px) scale(.9);letter-spacing:.35em;filter:blur(4px)}}
+.fly.go b,.fly.go .burst,.fly.go .spark{opacity:0;animation:none}
 .arriving .d-imp{visibility:hidden}
 .arriving .d-meta,.arriving .dstatus,.arriving .paper,.arriving .pager,.arriving .caption,.arriving .top{animation:arrive .6s .3s ease both}
 

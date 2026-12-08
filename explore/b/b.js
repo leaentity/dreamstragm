@@ -399,8 +399,14 @@
     const fly = document.createElement('div');
     fly.className = 'fly'; fly.setAttribute('role', 'status');
     fly.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px`;
-    fly.innerHTML = `${I.petals(dream, 'imprint grow')}<b>Kept.</b>`;
-    setTimeout(() => document.body.append(fly), 500);
+    /* Rings and sparks take the dream's own thread colours. */
+    const cols = I.threadsOf(dream).map(k => I.THREAD[k].c);
+    if (!cols.length) cols.push(I.NONE.c);
+    const rings = [0, 1].map(i => `<i class="burst" style="--bc:${cols[i % cols.length]};--bd:${.75 + i * .28}s"></i>`).join('');
+    const sparks = Array.from({ length: 12 }, (_, i) => `<i class="spark" style="--a:${i * 30 + (i % 2) * 11}deg;--r:${84 + (i % 3) * 18}px;--bc:${cols[i % cols.length]};--sd:${.72 + (i % 4) * .04}s"></i>`).join('');
+    fly.innerHTML = `${rings}${sparks}<div class="spin">${I.petals(dream, 'imprint grow')}</div><b>Kept.</b>`;
+    setTimeout(() => { document.body.append(fly); field.kick = 1.6; }, 500);
+    setTimeout(() => { field.kick = 1.2; }, 1250);
     setTimeout(() => {
       field.clearThreads(); curId = dream.id; tab = 'gathered';
       app.classList.remove('leaving');
@@ -409,7 +415,7 @@
       fly.classList.add('go');
       fly.style.transform = `translate(${t.left - x0}px,${t.top - y0}px) scale(${t.width / size})`;
       setTimeout(() => { fly.remove(); document.body.classList.remove('arriving'); }, 750);
-    }, 1900);
+    }, 2500);
   }
 
   /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
