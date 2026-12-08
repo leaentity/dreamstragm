@@ -38,7 +38,8 @@
     picture: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16.5l-5-5-8.5 7.5"/>'),
     interpret: svg('<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a2 2 0 0 1-1-1.7z"/><path d="M12 7.5v4M10 9.5h4"/>'),
     share: svg('<path d="M12 14.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 12.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-5.5"/>'),
-    pencil: svg('<path d="M14.5 5.5l4 4L9 19H5v-4z"/>')
+    pencil: svg('<path d="M14.5 5.5l4 4L9 19H5v-4z"/>'),
+    mic: svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/>')
   };
 
   /* ---------- The field: the one core dynamic effect ---------- */
@@ -279,7 +280,7 @@
       <p class="dateline">${long(D.today)}</p>
       <h1 class="q" aria-label="${esc(big)}"><span aria-hidden="true">${letters(big)}</span></h1>
       <p class="sub">${esc(sub)}</p>
-      <div class="cta"><button class="speak" data-a="speak"><span class="ring"></span>Speak</button><button class="write" data-a="write">Write</button></div>
+      ${cta()}
       ${dft && dft.text ? `<button class="resume" data-a="resume"><b>Continue</b> · “${esc(dft.text.slice(0, 42))}…”</button>`
         : held ? `<button class="resume" data-a="resumeHeld:${held.id}"><b>Continue</b> · “${esc(held.pendingDraft.text.slice(0, 42))}…”</button>` : ''}
       <section class="recent">
@@ -289,6 +290,26 @@
       </section>
       ${doors(n, top)}
       <p class="demo">${storeNote()}</p>`;
+  }
+
+  /* Speak / Write. The ink pill is the current design; ?cta=orb | glass | line shows the three candidates
+     (compare them side by side on cta.html). All of them keep both words visible and the same two actions. */
+  const CTA = ['orb', 'glass', 'line'].includes(P.get('cta')) ? P.get('cta') : 'pill';
+  const bars = n => `<span class="wave" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
+  function cta() {
+    /* 1 · Glow orb: Speak is a small piece of the light field you can press; Write is a quiet paper disc. */
+    if (CTA === 'orb') return `<div class="cta-orb">
+        <button class="orbbtn" data-a="speak"><span class="glow" aria-hidden="true"><i></i><i></i><i></i><span class="core">${ICON.mic}</span></span><b>Speak</b></button>
+        <button class="penbtn" data-a="write"><span class="disc" aria-hidden="true">${ICON.pencil}</span><b>Write</b></button></div>`;
+    /* 2 · Glass capsule: one frosted control in the same material as the dock — "how will you tell it?" */
+    if (CTA === 'glass') return `<div class="cta-glass">
+        <button class="g-speak" data-a="speak">${bars(5)}Speak</button>
+        <button class="g-write" data-a="write">${ICON.pencil}Write</button></div>`;
+    /* 3 · Writing line: Speak stays the ink pill; Write looks like the empty line it opens, caret waiting. */
+    if (CTA === 'line') return `<div class="cta-line">
+        <button class="speak" data-a="speak">${bars(3)}Speak</button>
+        <button class="l-write" data-a="write" aria-label="Write"><span class="caret" aria-hidden="true"></span><span class="ph">or write it down</span></button></div>`;
+    return `<div class="cta"><button class="speak" data-a="speak"><span class="ring"></span>Speak</button><button class="write" data-a="write">Write</button></div>`;
   }
 
   /* Where kept dreams live, said plainly. */

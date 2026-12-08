@@ -136,7 +136,7 @@ window.B_ZH = {
   'Post deleted. Your journal is unchanged.': '帖子已删除，你的日志没有变化。', 'The post is still there.': '帖子还在。',
   'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.': 'Hazel、Floyd 和 Diana 是演示用的虚构帖子，他们的回复也是虚构的。',
   'Mentions use sample names; nobody is notified.': '@ 只能选示例用户，不会通知任何人。', 'Start the preview over in Settings to reply to them.': '在设置里重新开始预览后，就可以回复这些帖子。',
-  'Reply': '回复', 'Hide replies': '收起回复', '{n} reply': '{n} 条回复', '{n} replies': '{n} 条回复', 'No replies yet.': '还没有回复。',
+  'or write it down': '或者写下来', 'Reply': '回复', 'Hide replies': '收起回复', '{n} reply': '{n} 条回复', '{n} replies': '{n} 条回复', 'No replies yet.': '还没有回复。',
   'Write a reply': '写一条回复', 'Write a reply first.': '先写一条回复。', '@ Mention': '@ 提到', '@ Mention a neighbour': '@ 提到一位梦友', 'Mention a neighbour': '提到一位梦友',
   'Sample neighbours only. Nobody is notified.': '只有示例用户，不会通知任何人。', 'Reply kept in this browser’s Circle': '回复已保存在这个浏览器的梦圈里',
   'Could not send.': '没能发送。', 'Your reply is still in the box.': '回复还在输入框里。', 'Reply deleted': '回复已删除', 'Comment not found.': '找不到这条回复。',

@@ -46,6 +46,45 @@ body.grey #field{filter:blur(20px) grayscale(1) opacity(.55)}
 .speak{min-height:64px;padding:0 30px 0 22px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:19px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px -12px rgba(143,108,240,.7)}
 .speak .ring{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,var(--coral) 35%,transparent 36%);box-shadow:0 0 0 3px rgba(255,127,102,.35)}
 .write{min-height:48px;font-size:17px;border-bottom:1px solid var(--ink);padding:0 2px}
+/* Speak / Write candidates (?cta=orb | glass | line) */
+.wave{display:inline-flex;align-items:center;gap:3px;height:20px}
+.wave i{width:3px;height:35%;border-radius:2px;background:var(--coral);animation:wv 1.5s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:-.3s;height:70%}.wave i:nth-child(3){animation-delay:-.6s;height:50%}.wave i:nth-child(4){animation-delay:-.9s;height:80%}.wave i:nth-child(5){animation-delay:-1.2s}
+@keyframes wv{50%{height:100%}}
+/* 1 · Glow orb */
+.cta-orb{display:flex;align-items:flex-end;gap:28px;margin-top:18px}
+.cta-orb button{display:grid;justify-items:center;gap:6px}
+.cta-orb b{font-weight:400;font-size:16px}
+.glow{position:relative;width:88px;height:88px;display:grid;place-items:center;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.glow i{position:absolute;border-radius:50%;filter:blur(7px);animation:orbBreathe 6s ease-in-out infinite}
+.glow i:nth-child(1){inset:4px;background:var(--violet);opacity:.75}
+.glow i:nth-child(2){inset:22px 0 2px 24px;background:var(--coral);opacity:.75;animation-duration:7.5s;animation-delay:-2s}
+.glow i:nth-child(3){inset:0 20px 22px 2px;background:#f6b98a;opacity:.7;animation-duration:9s;animation-delay:-4s}
+html.night .glow i{mix-blend-mode:screen}
+.glow::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--violet) 60%,transparent);animation:halo 3.4s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes halo{0%{transform:scale(.75);opacity:0}25%{opacity:.8}100%{transform:scale(1.35);opacity:0}}
+.glow .core{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 62%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.55);color:var(--ink)}
+.glow .core svg{width:22px;height:22px}
+.orbbtn:hover .glow,.orbbtn:active .glow{transform:scale(1.1)}
+.disc{width:52px;height:52px;margin-bottom:18px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 20px -14px rgba(43,24,56,.45);transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
+.disc svg{width:21px;height:21px}
+.penbtn:hover .disc,.penbtn:active .disc{transform:rotate(-12deg) scale(1.06)}
+/* 2 · Glass capsule */
+.cta-glass{display:grid;grid-template-columns:1.4fr 1fr;padding:6px;margin-top:22px;border-radius:999px;background:color-mix(in srgb,var(--paper) 72%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--line);box-shadow:0 12px 30px -14px rgba(43,24,56,.35)}
+.cta-glass button{min-height:58px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;transition:background .25s,transform .2s}
+.g-speak{background:var(--ink);color:var(--paper);box-shadow:0 10px 24px -12px rgba(143,108,240,.7)}
+.g-write svg{width:20px;height:20px}
+.g-write:hover{background:color-mix(in srgb,var(--violet) 12%,transparent)}
+.cta-glass button:active{transform:scale(.97)}
+/* 3 · Writing line */
+.cta-line{display:flex;align-items:center;gap:18px;margin-top:22px}
+.cta-line .speak{padding:0 26px 0 22px;flex:none}
+.l-write{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:6px;border-bottom:1.5px solid var(--line);font-size:17px;color:var(--soft);text-align:left;transition:border-color .3s}
+.l-write .ph{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l-write .caret{flex:none;width:1.5px;height:22px;background:var(--violet);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.l-write:hover,.l-write:focus-visible{border-bottom-color:var(--ink);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.wave i,.glow i,.glow::before,.l-write .caret{animation:none}}
 .resume{margin-top:18px;text-align:left;font-size:14px;color:var(--soft);min-height:44px;display:block}
 .resume b{color:var(--violet);font-weight:600}
 .recent{margin-top:auto;padding-top:26px}
