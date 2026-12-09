@@ -95,12 +95,46 @@
     return Object.fromEntries(found.sort((a, b) => a[2] - b[2]).map(([id, h]) => [id, h]));
   }
 
-  /* The library words a dream mentions, in their listed form ("hotels" → "hotel"), for comparing dreams. */
+  /* One shared key per meaning, so a Chinese dream and an English dream about the same thing can be compared.
+     Each Chinese library word maps to an English key; English variants (mother, fell) map to one form too.
+     A word with no entry here is its own key. */
+  const SAME = {
+    '海水': 'water', '水里': 'water', '水中': 'water', '积水': 'water', '大海': 'sea', 'ocean': 'sea', '海边': 'beach', '沙滩': 'beach',
+    '海浪': 'wave', '潮水': 'tide', '下雨': 'rain', '雨水': 'rain', '游泳': 'swim', '河': 'river', '湖': 'lake', '洪水': 'flood', '船': 'boat', '泳池': 'pool',
+    '房子': 'house', '房间': 'room', '家里': 'home', '公寓': 'apartment', '酒店': 'hotel', '旅馆': 'hotel', '大厅': 'lobby', '图书馆': 'library',
+    '走廊': 'hallway', 'corridor': 'hallway', '地下室': 'basement', '阁楼': 'attic', '厨房': 'kitchen', '灯塔': 'lighthouse',
+    '门口': 'door', '大门': 'door', '房门': 'door', '一扇门': 'door', '开门': 'door', '关门': 'door', '电梯': 'elevator', '窗户': 'window', '窗外': 'window',
+    '楼梯': 'stairs', 'staircase': 'stairs',
+    '学校': 'school', '考试': 'exam', '老师': 'teacher', '上课': 'class', '教室': 'classroom', '作业': 'homework',
+    '火车': 'train', '公交': 'bus', '车站': 'station', '车厢': 'carriage', '马路': 'road', '开车': 'car', '汽车': 'car', '飞机': 'plane', '机场': 'airport', '车票': 'ticket',
+    '妈妈': 'mom', '母亲': 'mom', 'mother': 'mom', '爸爸': 'dad', '父亲': 'dad', 'father': 'dad', '哥哥': 'brother', '弟弟': 'brother', '姐姐': 'sister', '妹妹': 'sister',
+    '奶奶': 'grandma', '外婆': 'grandma', 'grandmother': 'grandma', '爷爷': 'grandpa', '外公': 'grandpa', 'grandfather': 'grandpa', '朋友': 'friend',
+    '飞起来': 'fly', '在飞': 'fly', '飞翔': 'fly', 'flying': 'fly', 'flew': 'fly', '飘起来': 'float', '漂浮': 'float', '浮在空中': 'float', 'floating': 'float',
+    '猫': 'cat', '狗': 'dog', '鸟': 'bird', '鱼': 'fish', '一匹马': 'horse', '马儿': 'horse', '蛇': 'snake', '动物': 'animal',
+    '掉下': 'fall', '往下掉': 'fall', '坠落': 'fall', '摔': 'fall', '跌': 'fall', '失重': 'fall', 'falling': 'fall', 'fell': 'fall', 'drop': 'fall', 'dropped': 'fall', '悬崖': 'cliff',
+    '追赶': 'chase', '被追': 'chase', '追我': 'chase', 'chased': 'chase', 'chasing': 'chase', '逃跑': 'escape', '逃走': 'escape', 'running': 'run',
+    '躲起来': 'hide', '躲': 'hide', 'hiding': 'hide',
+    '牙齿': 'teeth', '掉牙': 'teeth', 'tooth': 'teeth', '头发': 'hair', '双手': 'hands', '身体': 'body', '流血': 'blood', '光着身子': 'naked',
+    '树': 'tree', '森林': 'forest', '花朵': 'flower', '开花': 'flower', '花园': 'garden', '山上': 'mountain', '大山': 'mountain', '草地': 'grass', '田野': 'field',
+    '着火': 'fire', '火焰': 'fire', '大火': 'fire', 'burning': 'fire', '阳光': 'sun', '太阳': 'sun', 'sunlight': 'sun', '蜡烛': 'candle', '灯光': 'lamp',
+    '亮光': 'light', '发光': 'light', 'bright': 'light',
+    '夜里': 'night', '晚上': 'night', '黑暗': 'dark', '漆黑': 'dark', 'darkness': 'dark', '月亮': 'moon', '星星': 'star', '半夜': 'midnight',
+    '手机': 'phone', '钥匙': 'key', 'keys': 'key', '背包': 'bag', '书包': 'bag', '钱包': 'wallet', '戒指': 'ring', '一封信': 'letter',
+    '去世': 'death', '死了': 'death', 'died': 'death', 'dead': 'death', '葬礼': 'funeral', '告别': 'goodbye', '墓地': 'grave', '坟': 'grave'
+  };
+  const sameKey = w => SAME[w] || w;
+  /* How a key is shown: in Chinese, the first Chinese word with that meaning; otherwise the key itself. */
+  const ZH_OF = {}; for (const [w, k] of Object.entries(SAME)) if (/[\u3400-\u9fff]/.test(w) && !ZH_OF[k]) ZH_OF[k] = w;
+  Object.assign(ZH_OF, { water: '水', door: '门', fly: '飞', float: '漂浮', fall: '坠落', horse: '马', mountain: '山', fire: '火', light: '光',
+    sun: '太阳', lamp: '灯', night: '夜晚', death: '死亡', letter: '信', car: '汽车' });
+  const showKey = (k, zh) => zh && ZH_OF[k] || k;
+
+  /* The library meanings a dream mentions, as shared keys ("hotels", "旅馆" → "hotel"), for comparing dreams. */
   function baseWords(text) {
     text = text || ''; const tokens = [...new Set(text.toLowerCase().match(/[a-z']+/g) || [])].map(forms), out = new Set();
     for (const x of FAMILIES) {
-      for (const w of x.words) if (tokens.some(f => f.includes(w))) out.add(w);
-      for (const w of x.zhw) if (text.includes(w)) out.add(w);
+      for (const w of x.words) if (tokens.some(f => f.includes(w))) out.add(sameKey(w));
+      for (const w of x.zhw) if (text.includes(w)) out.add(sameKey(w));
     }
     return out;
   }
@@ -119,7 +153,7 @@
   /* A tag you added: its family id, or the word itself when it falls through to Other. */
   const keyFor = (name, type) => { const r = resolve(name, { type, user: mine }); return r ? (r.fam.is === 'other' ? name : r.fam.id) : ''; };
 
-  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf, baseWords, yours, fileUnder, forget, keyFor };
+  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf, baseWords, showKey, yours, fileUnder, forget, keyFor };
 
   /* In B the library replaces demo.js's 8 keyword themes (demo.js itself is shared with A and C and stays as it is). */
   if (window.DS) {

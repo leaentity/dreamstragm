@@ -431,7 +431,7 @@
       <h1 class="ptitle">Patterns</h1>
       <h2 class="khead">Again and again</h2>
       <p class="sub">Dreams that share at least two of the same words. Only the words are compared; it does not mean they are the same dream.</p>
-      ${again.length ? again.map(g => `<div class="again"><p class="aw" translate="no">${g.words.slice(0, 5).map(esc).join(' · ')}</p>
+      ${again.length ? again.map(g => `<div class="again"><p class="aw" translate="no">${g.words.slice(0, 5).map(w => esc(PetalLibrary.showKey(w, I18n.locale() === 'zh-CN'))).join(' · ')}</p>
         <div class="tdreams">${g.dreams.map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>
         <small>${I18n.t('{n} dreams', { n: g.dreams.length })} · ${D.fmt(g.dreams[0].date, { day: 'numeric', month: 'short' })} – ${D.fmt(g.dreams.at(-1).date, { day: 'numeric', month: 'short' })}</small></div>`).join('')
         : `<p class="note">No two dreams share two words yet.</p>`}
