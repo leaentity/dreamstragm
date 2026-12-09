@@ -423,36 +423,81 @@
     const rows = DTYPES.map(([k, l]) => ({ k, l, per: months.map(m => D.dreams.filter(d => d.types?.includes(k) && d.date.startsWith(m)).length), all: D.dreams.filter(d => d.types?.includes(k)).length })).filter(r => r.all);
     return { months, rows };
   }
-  function patterns() {
-    const again = recurringGroups(), ty = typeRows();
+  /* Patterns is built from the same sections in every layout; ?pl= only changes how they are arranged (preview only). */
+  const PL = ['tabs', 'cards', 'ask'].includes(P.get('pl')) ? P.get('pl') : '';
+  let ptab = 'again';
+  function pSections() {
+    const zh = I18n.locale() === 'zh-CN', again = recurringGroups(), ty = typeRows();
     const all = threadCounts(), rows = all.filter(([k]) => I.THREAD[k]), others = all.filter(([k]) => !I.THREAD[k]), max = rows[0] ? rows[0][1] : 1;
-    return `
-      <header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header>
-      <h1 class="ptitle">Patterns</h1>
-      <h2 class="khead">Again and again</h2>
-      <p class="sub">Dreams that share at least two of the same words. Only the words are compared; it does not mean they are the same dream.</p>
-      ${again.length ? again.map(g => `<div class="again"><p class="aw" translate="no">${g.words.slice(0, 5).map(w => esc(PetalLibrary.showKey(w, I18n.locale() === 'zh-CN'))).join(' · ')}</p>
-        <div class="tdreams">${g.dreams.map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>
-        <small>${I18n.t('{n} dreams', { n: g.dreams.length })} · ${D.fmt(g.dreams[0].date, { day: 'numeric', month: 'short' })} – ${D.fmt(g.dreams.at(-1).date, { day: 'numeric', month: 'short' })}</small></div>`).join('')
-        : `<p class="note">No two dreams share two words yet.</p>`}
-      <h2 class="khead">Kinds of dreams</h2>
-      ${ty.rows.length ? `<p class="sub">Only dreams you marked yourself, last six months. One dot is one dream.</p>
-        <div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'narrow' })}</em>`).join('')}<span></span>
-        ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map(c => `<i aria-label="${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>`
-        : `<p class="sub">When you keep or edit a dream, you can mark it as a nightmare, recurring, vivid or lucid. Those you mark will gather here.</p>`}
-      <h2 class="khead">Threads in your dreams</h2>
-      <p class="sub">Each thread has its own petal and colour. Counts come from the dreams you kept.</p>
-      ${rows.length ? `<div class="trows">${rows.map(([k, c]) => `
-        <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
-        ${pthread === k ? `<div class="tdreams">${D.dreams.filter(d => I.threadsOf(d).includes(k)).map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>` : ''}`).join('')}</div>`
-        : `<p class="empty">Keep a few dreams and their threads will gather here.</p>`}
-      ${others.length ? `<h2 class="khead">Other</h2><p class="sub">Words with no family yet. Each gets a plain oval; its colour comes from the word itself and means nothing. You can file a word under a family when you edit a dream.</p>
-        <div class="chips">${others.map(([k, c]) => `<span class="chip x">${I.swatch(k)}<span translate="no">${esc(k)}</span><small>${c}</small></span>`).join('')}</div>` : ''}
-      <h2 class="khead">Petal key</h2>
-      <p class="sub">Every family has its own shape. A petal says a dream mentions something, not what it means.</p>
-      <div class="pkey">${Object.keys(I.THREAD).map(k => `<span class="${rows.some(r => r[0] === k) ? '' : 'unseen'}">${I.swatch(k)}${k}</span>`).join('')}</div>
-      <p class="note">Faded ones have not appeared in your dreams yet. <a href="petals.html" target="_blank" rel="noopener">See every rule</a></p>`;
+    const total = D.dreams.length, marked = D.dreams.filter(d => d.types?.length).length;
+    const word = w => PetalLibrary.showKey(w, zh), span = g => `${D.fmt(g.dreams[0].date, { day: 'numeric', month: 'short' })} – ${D.fmt(g.dreams.at(-1).date, { day: 'numeric', month: 'short' })}`;
+    /* Name a "most often" only when one is actually ahead; ties are listed together. */
+    const tops = (list, n) => list.filter(x => n(x) === Math.max(...list.map(n)));
+    const topTypes = tops(ty.rows, r => r.all), topThreads = tops(rows, r => r[1]);
+    const join = xs => { xs = xs.map(x => I18n.t(x)); return zh ? xs.join('、') : xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1); };
+    const strip = list => `<div class="tdreams">${list.map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>`;
+    return [
+      { id: 'again', title: 'Again and again', tab: 'Again', ask: 'What keeps coming back?', count: again.length,
+        tile: 'groups of dreams share words',
+        sub: 'Dreams that share at least two of the same words. Only the words are compared; it does not mean they are the same dream.',
+        fact: again.length ? I18n.t('{n} dreams share {w}.', { n: again[0].dreams.length, w: again[0].words.slice(0, 2).map(word).join(zh ? '、' : ' and ') }) : I18n.t('No two dreams share two words yet.'),
+        body: again.length ? again.map(g => `<div class="again"><p class="aw" translate="no">${g.words.slice(0, 5).map(w => esc(word(w))).join(' · ')}</p>
+          ${strip(g.dreams)}<small>${I18n.t('{n} dreams', { n: g.dreams.length })} · ${span(g)}</small></div>`).join('')
+          : `<p class="note">No two dreams share two words yet.</p>` },
+      { id: 'kinds', title: 'Kinds of dreams', tab: 'Kinds', ask: 'What kinds of dreams were they?', count: marked,
+        tile: 'dreams you marked',
+        sub: ty.rows.length ? 'Only dreams you marked yourself, last six months. One dot is one dream.' : 'When you keep or edit a dream, you can mark it as a nightmare, recurring, vivid or lucid. Those you mark will gather here.',
+        fact: marked ? (topTypes.length === 1 ? I18n.t('You marked {n} of {total} dreams. Most often: {t}.', { n: marked, total, t: I18n.t(topTypes[0].l) }) : I18n.t('You marked {n} of {total} dreams.', { n: marked, total })) : I18n.t('You have not marked any dreams yet.'),
+        body: ty.rows.length ? `<div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'narrow' })}</em>`).join('')}<span></span>
+          ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map((c, i) => `<i role="img" aria-label="${esc(D.fmt(ty.months[i] + '-01', { month: 'long' }))}: ${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>` : '' },
+      { id: 'threads', title: 'Threads in your dreams', tab: 'Threads', ask: 'What shows up most?', count: rows.length,
+        tile: 'appear most often', top: topThreads.map(r => r[0]),
+        sub: 'Each thread has its own petal and colour. Counts come from the dreams you kept.',
+        fact: rows.length ? I18n.t(topThreads.length === 1 ? '{k} appears in {c} of {n} dreams.' : '{k} each appear in {c} of {n} dreams.', { k: join(topThreads.slice(0, 3).map(r => r[0])), c: rows[0][1], n: total }) : I18n.t('Keep a few dreams and their threads will gather here.'),
+        body: rows.length ? `<div class="trows">${rows.map(([k, c]) => `
+          <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
+          ${pthread === k ? strip(D.dreams.filter(d => I.threadsOf(d).includes(k))) : ''}`).join('')}</div>`
+          : `<p class="empty">Keep a few dreams and their threads will gather here.</p>` },
+      ...(others.length ? [{ id: 'other', title: 'Other', minor: true,
+        sub: 'Words with no family yet. Each gets a plain oval; its colour comes from the word itself and means nothing. You can file a word under a family when you edit a dream.',
+        body: `<div class="chips">${others.map(([k, c]) => `<span class="chip x">${I.swatch(k)}<span translate="no">${esc(k)}</span><small>${c}</small></span>`).join('')}</div>` }] : []),
+      { id: 'key', title: 'Petal key', tab: 'Key', ask: 'How to read the petals', minor: true,
+        sub: 'Every family has its own shape. A petal says a dream mentions something, not what it means.',
+        body: `<div class="pkey">${Object.keys(I.THREAD).map(k => `<span class="${rows.some(r => r[0] === k) ? '' : 'unseen'}">${I.swatch(k)}${k}</span>`).join('')}</div>
+          <p class="note">Faded ones have not appeared in your dreams yet. <a href="petals.html" target="_blank" rel="noopener">See every rule</a></p>` }
+    ];
   }
+  function patterns() {
+    const S = pSections(), by = Object.fromEntries(S.map(x => [x.id, x])), main = S.filter(x => !x.minor), minor = S.filter(x => x.minor);
+    const head = `<header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header><h1 class="ptitle">Patterns</h1>`;
+    const plain = x => `<h2 class="khead">${x.title}</h2><p class="sub">${x.sub}</p>${x.body}`;
+    /* Option 1 · tabs: one section at a time, so each one has the whole screen. */
+    if (PL === 'tabs') {
+      const cur = by[ptab] ? ptab : 'again', panes = { key: minor };
+      return `${head}<p class="psum">${I18n.t('{n} dreams kept', { n: D.dreams.length })}</p>
+        <div class="ptabs" role="tablist">${[...main, by.key].map(x => `<button role="tab" aria-selected="${cur === x.id}" data-a="ptab:${x.id}">${x.tab}${x.id !== 'key' ? `<small>${x.count}</small>` : ''}</button>`).join('')}</div>
+        <section class="ppane" role="tabpanel" aria-label="${esc(I18n.t(by[cur].title))}">
+          ${(panes[cur] || [by[cur]]).map(x => `${minor.length > 1 && cur === 'key' ? `<h2 class="khead">${x.title}</h2>` : ''}<p class="sub">${x.sub}</p>${x.body}`).join('')}</section>`;
+    }
+    /* Option 2 · overview: three numbers on top that jump to their cards; the key and other words fold away. */
+    if (PL === 'cards') {
+      const t = by.threads;
+      return `${head}<div class="ptiles">
+          ${[by.again, by.kinds].map(x => `<button data-a="pjump:${x.id}"><b>${x.count}</b><span>${x.tile}</span></button>`).join('')}
+          <button data-a="pjump:threads">${t.top.length ? `<span class="sws">${t.top.slice(0, 3).map(k => I.swatch(k)).join('')}</span><b class="tw${t.top.length > 1 ? ' many' : ''}">${t.top.slice(0, 3).map(k => `<span>${k}</span>`).join(' · ')}${t.top.length > 3 ? ` +${t.top.length - 3}` : ''}</b>` : '<b>–</b>'}<span>${t.tile}</span></button></div>
+        ${main.map(x => `<section class="pcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.count}</em></header><p class="sub">${x.sub}</p>${x.body}</section>`).join('')}
+        <details class="pmore"><summary>Petal key and other words</summary>${minor.map(plain).join('')}</details>`;
+    }
+    /* Option 3 · questions: numbered chapters, each opens with a plain count and keeps the method folded. */
+    if (PL === 'ask') {
+      return `${head}<nav class="pindex" aria-label="${esc(I18n.t('Sections'))}">${main.map((x, i) => `<button data-a="pjump:${x.id}"><i>${i + 1}</i>${x.tab}</button>`).join('')}<button data-a="pjump:key">${by.key.tab}</button></nav>
+        ${main.map((x, i) => `<section class="pchap" id="p-${x.id}"><span class="pnum">0${i + 1}</span><h2>${x.ask}</h2><p class="pfact">${esc(x.fact)}</p>
+          ${x.body}<details class="phow"><summary>How this is counted</summary><p>${x.sub}</p></details></section>`).join('')}
+        <section class="pchap appendix" id="p-key"><h2>${by.key.ask}</h2>${minor.map(plain).join('')}</section>`;
+    }
+    return head + S.map(plain).join('');
+  }
+
 
   /* ---------- Circle ----------
      A post is a separate public copy (11.14 addPost). It holds only what you saw in the preview;
@@ -1468,6 +1513,8 @@
       case 'archive': go('archive'); break;
       case 'patterns': go('patterns'); break;
       case 'pthread': pthread = pthread === v ? '' : v; render(); break;
+      case 'ptab': ptab = v; render(); break;
+      case 'pjump': document.getElementById('p-' + v)?.scrollIntoView({ behavior: D.reduced || document.hidden ? 'auto' : 'smooth', block: 'start' }); break;
       case 'circle': go('circle'); break;
       case 'shareFromCircle': startPublish('', 'circle'); break;
       case 'toCircle': closeSheet(); startPublish(curId, 'detail'); break;
@@ -1661,6 +1708,7 @@
   placeField();
   BStore.ready.then(() => {
     /* Preview only (?at=guides): open "Choose a guide" for the latest dream, for the avatar comparison page. */
+    if (P.get('at') === 'patterns') { view = 'patterns'; placeField(); }
     if (P.get('at') === 'guides' && D.dreams[0]) { curId = D.dreams[0].id; view = 'guides'; placeField(); }
     render(); if (BStore.problem) toast('Local storage unavailable — dreams reset on refresh'); });
 })();

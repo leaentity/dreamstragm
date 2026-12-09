@@ -9,7 +9,7 @@ for(const name of ['door','profile','mic','voice-oval','write-underline','journa
 for(const weight of ['Light','Regular'])files[`assets/fonts/Gaegu-${weight}.ttf`]='font/ttf';
 // B 探索（explore/b）的运行文件，同样逐个列出，使它能同源调用 /api/*；探索目录里的其他页面、草稿和文档不提供。
 // B 只读写自己的预览库 dreamstragm-b-preview，不碰本应用的 dreamstragm-local。
-for(const name of ['index.html','cta.html','avatars.html','petals.html'])files[`explore/b/${name}`]='text/html';
+for(const name of ['index.html','cta.html','avatars.html','petals.html','patterns-layouts.html'])files[`explore/b/${name}`]='text/html';
 files['explore/b/b.css']='text/css';
 for(const name of ['i18n.zh.js','i18n.js','imprint.js','sound.js','ai.js','avatars.js','petal-library.js','store.js','b.js'])files[`explore/b/${name}`]='text/javascript';
 for(const name of ['demo.js','1114/ids.js','1114/storage.js','1114/tidy.js'])files[`explore/shared/${name}`]='text/javascript';

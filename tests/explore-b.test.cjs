@@ -11,7 +11,7 @@ async function withServer(run) {
 
 test('B 探索页面及其引用的每个文件都能从同一服务器打开', async () => {
   await withServer(async url => {
-    for (const pagePath of ['/explore/b/', '/explore/b/cta.html', '/explore/b/avatars.html', '/explore/b/petals.html']) {
+    for (const pagePath of ['/explore/b/', '/explore/b/cta.html', '/explore/b/avatars.html', '/explore/b/petals.html', '/explore/b/patterns-layouts.html']) {
       const page = await fetch(url + pagePath);
       assert.equal(page.status, 200, pagePath);
       assert.match(page.headers.get('content-type'), /text\/html/);
