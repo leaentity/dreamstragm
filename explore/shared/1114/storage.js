@@ -12,6 +12,8 @@
   /* B change: 'reading' is optional here (11.14 requires it), so a card can be kept without an interpretation. */
   const cardFields = ['detail','question','fortune'];
   const extraCardFields = ['title','association','reading','basis'];
+  /* B change: an optional list of dream types the person chose (11.14 ignores unknown fields, so its restore keeps them). */
+  const DREAM_TYPES = ['nightmare','recurring','vivid','lucid'];
   const cardTextValid = value => typeof value === 'string' && value.trim() && value.length <= 400;
   function checkCardFields(card) {
     if (card.fields === undefined) return;
@@ -52,6 +54,7 @@
       check(typeof d.transcriptText === 'string' && validDate(d.dreamDate) && timestamp(d.createdAt) && timestamp(d.updatedAt) && typeof d.isDemo === 'boolean');
       check(Number.isSafeInteger(d.contentVersion) && d.contentVersion > 0 && Array.isArray(d.versions) && d.versions.length === d.contentVersion);
       check(d.versions.every((v,i) => v && v.number === i+1 && typeof v.text === 'string' && timestamp(v.createdAt)));
+      if(d.dreamTypes!==undefined)check(Array.isArray(d.dreamTypes)&&d.dreamTypes.every(t=>DREAM_TYPES.includes(t)));
       if(d.pendingDraft){const p=d.pendingDraft;check(typeof p.text==='string'&&typeof p.title==='string'&&validDate(p.date)&&Array.isArray(p.tags)&&p.tags.every(t=>typeof t==='string')&&typeof p.transcriptText==='string'&&timestamp(p.savedAt)&&p.baseVersion===d.contentVersion);}
     }
     for (const t of s.tags) check(typeof t.name === 'string' && ['person','place','theme','event','unknown'].includes(t.type));
@@ -144,7 +147,9 @@
         if(!d){d={id:uid(),originalText:input.raw,createdAt:now(),contentVersion:0,versions:[],isDemo:false};s.dreams.unshift(d);}
         const text=input.confirmedText ?? input.raw;
         d.title=input.title.trim()||'Untitled dream';d.dreamDate=input.date;d.confirmedText=input.id?text:(input.confirmedText??null);d.transcriptText=input.transcriptText??d.transcriptText??'';
-        d.updatedAt=now();d.contentVersion++;d.versions.push({number:d.contentVersion,text,createdAt:now(),source:input.source==='openai'?'openai':'manual'});delete d.pendingDraft;tagsFor(s,d.id,input.tags||[],input.tagTypes||{});return d.id;
+        d.updatedAt=now();d.contentVersion++;d.versions.push({number:d.contentVersion,text,createdAt:now(),source:input.source==='openai'?'openai':'manual'});delete d.pendingDraft;tagsFor(s,d.id,input.tags||[],input.tagTypes||{});
+        if(Array.isArray(input.dreamTypes)){const t=DREAM_TYPES.filter(x=>input.dreamTypes.includes(x));if(t.length)d.dreamTypes=t;else delete d.dreamTypes;}
+        return d.id;
       });
     }
     async function saveForTidy(input){

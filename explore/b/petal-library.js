@@ -95,6 +95,16 @@
     return Object.fromEntries(found.sort((a, b) => a[2] - b[2]).map(([id, h]) => [id, h]));
   }
 
+  /* The library words a dream mentions, in their listed form ("hotels" → "hotel"), for comparing dreams. */
+  function baseWords(text) {
+    text = text || ''; const tokens = [...new Set(text.toLowerCase().match(/[a-z']+/g) || [])].map(forms), out = new Set();
+    for (const x of FAMILIES) {
+      for (const w of x.words) if (tokens.some(f => f.includes(w))) out.add(w);
+      for (const w of x.zhw) if (text.includes(w)) out.add(w);
+    }
+    return out;
+  }
+
   /* Step 1: your own choices ("piano → Objects"), kept in this browser only, under B's own key. */
   const KEY = 'dreamstragm-b.petals.v1';
   let mine = {};
@@ -109,7 +119,7 @@
   /* A tag you added: its family id, or the word itself when it falls through to Other. */
   const keyFor = (name, type) => { const r = resolve(name, { type, user: mine }); return r ? (r.fam.is === 'other' ? name : r.fam.id) : ''; };
 
-  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf, yours, fileUnder, forget, keyFor };
+  window.PetalLibrary = { FAMILIES, BY, BY_TYPE, other, resolve, hitsOf, baseWords, yours, fileUnder, forget, keyFor };
 
   /* In B the library replaces demo.js's 8 keyword themes (demo.js itself is shared with A and C and stays as it is). */
   if (window.DS) {

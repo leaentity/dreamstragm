@@ -401,11 +401,46 @@
         <div class="grid">${m.ds.map(d => `<button data-a="open:${d.id}">${I.art(d)}<b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${short(d.date)}</span></button>`).join('')}</div></section>`).join('') : `<p class="empty">Nothing kept yet.</p>`}`;
   }
 
+  /* Dreams that share at least two of the same words (library words, or people, places and things you added).
+     Only words are compared; it never says two dreams are "the same dream". */
+  function recurringGroups() {
+    const ds = D.dreams.filter(d => !d.unfinished);
+    const W = new Map(ds.map(d => [d.id, new Set([...PetalLibrary.baseWords(d.original), ...d.tags.filter(t => !D.THEMES[t]).map(t => t.toLowerCase())])]));
+    const up = new Map(ds.map(d => [d.id, d.id])), find = x => up.get(x) === x ? x : (up.set(x, find(up.get(x))), up.get(x));
+    for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
+      const a = W.get(ds[i].id), n = [...W.get(ds[j].id)].filter(w => a.has(w)).length;
+      if (n >= 2) up.set(find(ds[i].id), find(ds[j].id));
+    }
+    const groups = new Map(); ds.forEach(d => { const r = find(d.id); groups.set(r, [...(groups.get(r) || []), d]); });
+    return [...groups.values()].filter(g => g.length > 1).map(g => {
+      const c = {}; g.forEach(d => W.get(d.id).forEach(w => c[w] = (c[w] || 0) + 1));
+      return { dreams: g.sort((a, b) => a.date.localeCompare(b.date)), words: Object.keys(c).filter(w => c[w] > 1).sort((a, b) => c[b] - c[a]) };
+    }).sort((a, b) => b.dreams.length - a.dreams.length || b.dreams.at(-1).date.localeCompare(a.dreams.at(-1).date));
+  }
+  /* The last six months of the types you marked: one dot per dream. */
+  function typeRows() {
+    const now = new Date(D.today + 'T12:00:00'), months = Array.from({ length: 6 }, (_, i) => { const m = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; });
+    const rows = DTYPES.map(([k, l]) => ({ k, l, per: months.map(m => D.dreams.filter(d => d.types?.includes(k) && d.date.startsWith(m)).length), all: D.dreams.filter(d => d.types?.includes(k)).length })).filter(r => r.all);
+    return { months, rows };
+  }
   function patterns() {
+    const again = recurringGroups(), ty = typeRows();
     const all = threadCounts(), rows = all.filter(([k]) => I.THREAD[k]), others = all.filter(([k]) => !I.THREAD[k]), max = rows[0] ? rows[0][1] : 1;
     return `
       <header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header>
-      <h1 class="ptitle">Threads in your dreams</h1>
+      <h1 class="ptitle">Patterns</h1>
+      <h2 class="khead">Again and again</h2>
+      <p class="sub">Dreams that share at least two of the same words. Only the words are compared; it does not mean they are the same dream.</p>
+      ${again.length ? again.map(g => `<div class="again"><p class="aw" translate="no">${g.words.slice(0, 5).map(esc).join(' · ')}</p>
+        <div class="tdreams">${g.dreams.map(d => `<button data-a="open:${d.id}" aria-label="${esc(d.title || I18n.t('Untitled'))}, ${long(d.date)}">${I.art(d)}<span>${short(d.date)}</span></button>`).join('')}</div>
+        <small>${I18n.t('{n} dreams', { n: g.dreams.length })} · ${D.fmt(g.dreams[0].date, { day: 'numeric', month: 'short' })} – ${D.fmt(g.dreams.at(-1).date, { day: 'numeric', month: 'short' })}</small></div>`).join('')
+        : `<p class="note">No two dreams share two words yet.</p>`}
+      <h2 class="khead">Kinds of dreams</h2>
+      ${ty.rows.length ? `<p class="sub">Only dreams you marked yourself, last six months. One dot is one dream.</p>
+        <div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'narrow' })}</em>`).join('')}<span></span>
+        ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map(c => `<i aria-label="${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>`
+        : `<p class="sub">When you keep or edit a dream, you can mark it as a nightmare, recurring, vivid or lucid. Those you mark will gather here.</p>`}
+      <h2 class="khead">Threads in your dreams</h2>
       <p class="sub">Each thread has its own petal and colour. Counts come from the dreams you kept.</p>
       ${rows.length ? `<div class="trows">${rows.map(([k, c]) => `
         <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
@@ -603,6 +638,11 @@
 
   /* Seeded by the dream's first words, like every kept dream, so this is the flower you will keep. */
   const preview = d => I.petals({ original: d.heldOriginal || d.text.trim(), tags: [...d.chosen, ...(d.extra || []).map(e => e.name)], kinds: Object.fromEntries((d.extra || []).map(e => [e.name, e.type])) }, 'pv grow');
+  /* Dream types you mark yourself (optional). Stored ids stay English; only the labels translate. */
+  const DTYPES = [['nightmare', 'Nightmare'], ['recurring', 'Recurring'], ['vivid', 'Vivid'], ['lucid', 'Lucid']];
+  const DTYPE_LABEL = Object.fromEntries(DTYPES);
+  const typeBlock = d => `<span class="lbl">What kind of dream? <small>optional · only you choose this</small></span>
+    <div class="chips dtypes" role="group" aria-label="${esc(I18n.t('What kind of dream?'))}">${DTYPES.map(([k, l]) => `<button class="chip" aria-pressed="${(d.types || []).includes(k)}" data-a="dtype:${k}">${l}</button>`).join('')}</div>`;
   /* People, places and things you add yourself; kept as tags with their kind. Each gets a petal by the
      library's rules, and you can file a word under a family (kept in this browser, used for every dream). */
   const KINDS = ['person', 'place', 'thing'];
@@ -682,6 +722,7 @@
           <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
           <div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div>
         </div>
+        <div class="extra" id="dtypes">${typeBlock(d)}</div>
         <div class="extra" id="extra">${extraBlock(d)}</div>
         <div class="row"><button class="pill big" data-a="save">Keep this dream</button><button class="tlink" data-a="keepRaw">Keep my words only</button></div>
         <p class="note">${BAI.live ? 'Tidied by AI. It can change a detail — compare it with your words before keeping. Your words are always kept.' : 'Stand-in tidy-up: rules in this browser, nothing sent — filler words removed, capitals fixed. Your words are always kept.'}</p>
@@ -713,6 +754,7 @@
         <div class="reading" translate="no">${reading}</div>
         ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
         ${threadChips(d.tags, d.kinds)}
+        ${d.types?.length ? `<p class="dtypes-line">${d.types.map(t => `<span>${DTYPE_LABEL[t]}</span>`).join('')}<small>marked by you</small></p>` : ''}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.pictures.length ? 'New picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
       ${d.unfinished ? '' : `<nav class="dtools" aria-label="This dream"><button data-a="editDream">Edit</button><button data-a="sheet:history">History · ${d.versions.length} ${d.versions.length === 1 ? 'version' : 'versions'}</button><button data-a="sheet:export">Export</button><button data-a="sheet:delete" class="danger">Delete</button></nav>`}
@@ -729,11 +771,11 @@
      Through the 11.14 store: your first words never change; the text you save becomes a new version,
      and earlier versions stay in History. Nothing is written until you tap Save. */
   let ed = null, edFrom = '';
-  const edSnap = e => JSON.stringify([e.text.trim(), e.title.trim(), e.date, [...e.chosen].sort(), e.extra.map(x => x.name + ':' + x.type).sort()]);
+  const edSnap = e => JSON.stringify([e.text.trim(), e.title.trim(), e.date, [...e.chosen].sort(), e.extra.map(x => x.name + ':' + x.type).sort(), [...(e.types || [])].sort()]);
   function startEdit() {
     const d = D.byId(curId); if (!d) return;
     ed = { id: d.id, text: d.body, title: d.title, date: d.date, heldOriginal: d.original,
-      chosen: d.tags.filter(t => D.THEMES[t]), extra: d.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: kindOf(d.kinds[name]) })), xtype: 'person', saving: false };
+      chosen: d.tags.filter(t => D.THEMES[t]), extra: d.tags.filter(t => !D.THEMES[t]).map(name => ({ name, type: kindOf(d.kinds[name]) })), types: (d.types || []).slice(), xtype: 'person', saving: false };
     edFrom = edSnap(ed); go('edit'); document.querySelector('[data-e="text"]')?.focus({ preventScroll: true });
   }
   const edChanged = () => ed && edSnap(ed) !== edFrom;
@@ -762,6 +804,7 @@
           <div class="th-head"><span id="pv">${preview(ed)}</span><p>Threads · words that matched.<br>Your petals change as you choose.</p></div>
           <div class="chips" id="edchips">${edThreads()}</div>
         </div>
+        <div class="extra" id="dtypes">${typeBlock(ed)}</div>
         <div class="extra" id="extra">${extraBlock(ed)}</div>
         <div class="row"><button class="pill big" id="edSave" data-a="editSave" disabled>Save changes</button><button class="tlink" data-a="editCancel">Cancel</button></div>
         <p class="note" id="edMsg" role="status"></p>
@@ -1489,6 +1532,12 @@
       case 'resumeHeld': resumeHeld(v); break;
       case 'xtype': if (tgt()) { tgt().xtype = v; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); } break;
       case 'addextra': addExtra(); break;
+      case 'dtype': {
+        const t = tgt(); if (!t) break; t.types = t.types || [];
+        const k = t.types.indexOf(v); k < 0 ? t.types.push(v) : t.types.splice(k, 1);
+        const el = document.getElementById('dtypes'); if (el) el.innerHTML = typeBlock(t);
+        document.querySelector(`[data-a="dtype:${v}"]`)?.focus(); edDirty(); break;
+      }
       case 'sugAdd': {
         const t = S.draft, s = t?.suggested?.[Number(v)]; if (!s) break;
         t.extra = t.extra || [];

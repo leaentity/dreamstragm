@@ -76,7 +76,7 @@
     id: x.id, date: x.date, title: x.title === UNTITLED ? '' : x.title,
     original: x.raw, body: x.body, gathered: x.confirmedText && x.confirmedText !== x.raw ? x.confirmedText : '',
     transcript: x.transcriptText || '', tags: x.tags, kinds: Object.fromEntries(x.tags.map(t => [t, kinds[t] || 'unknown'])),
-    picture: x.image, pendingDraft: x.pendingDraft || null,
+    picture: x.image, pendingDraft: x.pendingDraft || null, types: x.dreamTypes || [],
     /* Every kept text, oldest first. Your first words (original) are kept apart and never change. */
     versions: x.versions.map(v => ({ n: v.number, text: v.text, at: v.createdAt })),
     pictures: x.images.map(a => ({ id: a.id, style: a.style, scene: a.description || '', from: a.sourceVersion, isDemo: a.isDemo, at: a.createdAt })),
@@ -93,7 +93,7 @@
     raw: draft.text.trim(), title: draft.title || '', date: draft.date,
     tags: [...draft.chosen, ...(draft.extra || []).map(e => e.name)],
     tagTypes: Object.fromEntries((draft.extra || []).map(e => [e.name, e.type === 'thing' ? 'unknown' : e.type])),
-    transcriptText: draft.transcript || ''
+    transcriptText: draft.transcript || '', dreamTypes: draft.types || []
   });
 
   /* Fictional Circle neighbours — names match the current app's sample users. Like 11.14's sample posts,
@@ -155,7 +155,7 @@
       const x = store.get(id); if (!x) throw new Error('This dream no longer exists. Your changes have not been saved.');
       await store.saveDream({
         id, raw: x.raw, confirmedText: e.text.trim(), title: e.title, date: e.date,
-        tags: [...e.chosen, ...e.extra.map(t => t.name)], tagTypes: Object.fromEntries(e.extra.map(t => [t.name, t.type === 'thing' ? 'unknown' : t.type])),
+        tags: [...e.chosen, ...e.extra.map(t => t.name)], tagTypes: Object.fromEntries(e.extra.map(t => [t.name, t.type === 'thing' ? 'unknown' : t.type])), dreamTypes: e.types || [],
         transcriptText: x.transcriptText, source: 'manual'
       });
       refresh(); return D.byId(id);

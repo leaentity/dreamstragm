@@ -219,6 +219,12 @@ window.B_ZH = {
   'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': '每个都会按公开规则得到一片花瓣。给一个词选一个家族，以后所有梦里它都用这个家族；这个选择只存在这个浏览器里。',
   '{name} is now filed under {family}': '{name} 已归到{family}', '{name} uses the automatic petal again': '{name} 恢复自动花瓣',
   'Words with no family yet. Each gets a plain oval; its colour comes from the word itself and means nothing. You can file a word under a family when you edit a dream.': '还没有家族的词。每个都用一片朴素的椭圆花瓣，颜色由词本身算出，不代表任何意思。编辑梦的时候可以把词归到某个家族。',
+  'Again and again': '又一次', 'Dreams that share at least two of the same words. Only the words are compared; it does not mean they are the same dream.': '至少有两个相同词语的梦。这里只比较词语，不代表它们是同一个梦。',
+  'No two dreams share two words yet.': '还没有两个梦共有两个相同的词。', 'Kinds of dreams': '梦的类型',
+  'Only dreams you marked yourself, last six months. One dot is one dream.': '只统计你自己标记过的梦，最近六个月。一个点是一个梦。',
+  'When you keep or edit a dream, you can mark it as a nightmare, recurring, vivid or lucid. Those you mark will gather here.': '保存或编辑梦的时候，可以把它标记为噩梦、重复的梦、特别清晰的梦或清醒梦。标记过的会汇集在这里。',
+  'What kind of dream?': '这是什么样的梦？', 'optional · only you choose this': '选填 · 只由你决定',
+  'Nightmare': '噩梦', 'Recurring': '重复的梦', 'Vivid': '特别清晰', 'Lucid': '清醒梦', 'marked by you': '你标记的',
   'Petal key': '花瓣图例', 'Every family has its own shape. A petal says a dream mentions something, not what it means.': '每个家族有自己的形状。花瓣只说明梦里提到了什么，不说明它是什么意思。',
   'Faded ones have not appeared in your dreams yet.': '颜色淡的还没在你的梦里出现过。', 'See every rule': '查看全部规则',
 
