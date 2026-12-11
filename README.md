@@ -1,41 +1,73 @@
-# Dreamstragm 可点击前端原型
+# Dreamstragm
 
-## 预览
+English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScript with IndexedDB. A small Node server calls the OpenAI Responses API for tidy-up and the Images API for illustrations; there is no frontend framework.
 
-在此目录运行 `python3 -m http.server 5173 --bind 0.0.0.0`，然后访问 http://localhost:5173 。手机与电脑处于同一局域网时，可用电脑的局域网 IP 替代 localhost。不是公网部署。
+## Which version is which
 
-无需安装依赖。index.html、style.css 和 app.js 是全部运行代码；没有远程字体、素材请求、后端、数据库或外部 API。
+- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated; add `?ai=live` to use the AI tidy-up through the server.
+- `/classic/` — the earlier version, kept with all of its features. It uses its own IndexedDB `dreamstragm-local`; most of this README below describes it.
+- `/explore/b/cta.html`, `avatars.html`, `patterns-layouts.html` — design comparison pages from the exploration.
 
-## 数据与边界
+## Local preview
 
-数据仅保存在内存中，刷新或关闭页面后恢复固定示例。不要把真实梦境当成长期存档。
-语音不访问麦克风；整理仅规范空白；解梦为固定话术；图像为同一本地 SVG 占位插画；关系图为固定关系。三种风格是选择状态演示，不改变占位图。使用系统中文字体替代参考中的手写字体，以 CSS 纸片、描边和拼贴补足手工感。
+Use Node 24+: run `pnpm install --frozen-lockfile`, then `pnpm start` and open http://localhost:5174/ . Stop the old Python preview first. The Node service serves an explicit frontend whitelist and the tidy-up, illustration and dream chat endpoints on this computer only. Environment files, server code and Git metadata are not served. No production deployment has been made.
 
-## 页面检查清单
+## What works now
 
-- [ ] 日志：新建 → 输入文字/日期 → 模拟整理 → 选择标签 → 确认 → 列表/详情。
-- [ ] 语音：新建 → 语音演示 → 开始 → 停止 → 修改转写 → 使用文字。
-- [ ] 详情：原文展开、编辑、导出弹层、删除确认；空标题可保存。
-- [ ] 导出：正文/原文、全部/当前、附原文与解读文字 → 下载 Markdown。
-- [ ] 整理：等待时点击失败示例 → 重试/返回修改；原输入保留。
-- [ ] 解梦：探索 → 选梦 → 三位向导 → 发送文字 → 解读卡 → 保存 → 相同日志详情查看。
-- [ ] 民俗：卡片及分享带文化娱乐示例标识；无真实预测。
-- [ ] 图像：探索 → 选梦 → 描述/风格 → 模拟等待/失败 → 结果 → 保存/下载/重新生成/分享。
-- [ ] 统计：周/月/年 → 人物/主题/事件 → 点击条目 → 来源记录。
-- [ ] 关系：点击标签或梦节点 → 对应示例记录。
-- [ ] 梦圈：发布 → 自由文字/引用梦 → 全文/关键词 → 附件/@示例用户 → 预览 → 发布。
-- [ ] 关键词预览与帖子不包含私人正文；帖子内容与日志独立。
-- [ ] 帖子详情：评论 → 本地显示 → 删除自己的评论/帖子。
-- [ ] 设置：数据管理、隐私说明、原型说明。
-- [ ] 首页：空状态示例、清除搜索、三项底部导航。
+Dreams are saved in IndexedDB on this browser and address. Refreshing and reopening keeps saved originals, confirmed text, tags, text history, image files and reflection cards. Each dream has one stable ID; attachments keep their dream and source text version. Editing the current entry preserves the first original. Saving another image or card keeps the earlier ones.
 
-## 已做验证
+Local Circle posts and comments also persist as independent snapshots. They are not sent to a server or other people. Tags-only posts do not include private dream text. Deleting a private dream does not remove its separately shared snapshot.
 
-JavaScript 语法检查通过；HTTP 200。浏览器实际走通新建整理保存、解梦卡保存、图像保存并在同一梦境查看、关键词预览发布、评论、关系节点查看。首页 360/390/430px 下文档宽度与视口一致，无横向溢出。电脑端居中保持 390px，手机填充可用宽度。
+Tidy-up now calls a real server endpoint that uses the official OpenAI SDK. Without server credentials it reports a configuration error, with no demo fallback. Voice recording/transcription and relationship analysis remain demonstrations. White noise is real browser-synthesised audio. Weather is manually chosen. There is no account authentication, cloud archive or real community. Live gpt-6-luna verification passed on November 7, 2026: two fictional English/Chinese requests and one complete browser tidy-up/save/reload flow. Broader quality evaluation and physical-phone testing remain pending.
 
-## 本轮简化与未做部分
+## Data management
 
-- 未连接 GitHub、认证、真实 AI、录音、后端或部署；这是本轮要求的本地演示。
-- 批量导出为一个 Markdown 文件的多个章节，暂未生成 ZIP 或图片附件包。
-- 没有真实解读来源检索、真实图片风格变换、持久存储或自动关系分析。
-- 没有临摹参考中的原有角色或原字体；插画是简化的本地占位图。
+Settings → Data & reset provides a full JSON backup, restore and confirmed deletion. Backups include private writing and attachment files; keep them private. Restore replaces this browser’s archive only after confirmation and validation (maximum 30 MB). Deleting all data stays empty after refresh; examples are seeded once only.
+
+Markdown exports remain available for Obsidian or manual import elsewhere. Use the JSON backup for complete text history and images. Data is bound to the browser profile and origin: different ports or domains do not share an archive. Clearing browser data, closing an incognito session or device loss may remove it. Unsaved drafts and chat messages are not automatically persisted; edited records warn before leaving.
+
+## UI
+
+The local English Figma handoff supplies the Gaegu typography, SVG icons, door and stairs, hand-drawn voice action and Journal / Explore / Circle navigation. The pixel assistant and voice bubble are retained. Fonts are bundled locally with their SIL Open Font License. The original app’s functionality is preserved; no Claude backend was imported.
+
+## Verification
+
+- `node --test tests/storage.test.cjs tests/ambient.test.cjs`
+- `tests/storage-browser.cjs`: actual IndexedDB persistence, refresh/reopen, immutable original, versioned attachments, local snapshots, backups, quota errors and protected startup errors.
+- `tests/ui-smoke.cjs`: existing main flows and navigation.
+- `tests/handoff-layout.cjs`: homepage fonts, SVGs, geometry and history scrolling.
+
+Browser scripts require Playwright and Chromium in the test environment. `PLAYWRIGHT_MODULE` and `CHROME_PATH` can point to existing installations; these are not App runtime dependencies. Start the preview server first. Tests use fictional records in isolated browser contexts.
+
+Implementation and limits: [Local storage](docs/LOCAL_STORAGE.md). Design measurements: [English handoff](docs/design/home-en-handoff.json).
+
+## Interface language
+
+Settings → Interface language switches between English and 简体中文 immediately. English remains the default; the choice is remembered locally per browser/origin. If saving the preference is blocked, switching still works for the current tab with a notice. English retains the bundled Gaegu font; Chinese uses system Chinese fonts, whose appearance varies by device.
+
+Only explicit interface copy, accessible labels, prompts, known errors, date displays and Markdown headings are localized. User writing, stored sample entries, tag names, saved cards, posts, chat messages, IDs and backup contents stay unchanged. Language preferences are separate from the IndexedDB archive and are not included in its backup or cleared with dream data. AI output language and automatic translation are not part of this iteration.
+
+New UI copy should use `I18n.t` / `L` and a corresponding Chinese entry in `i18n.js`; never pass arbitrary user text through the dictionary. New business values must remain stable, with a separately translated display label.
+
+Tests: `node --test tests/i18n.test.cjs`; `tests/language-browser.cjs` checks switching/reload, unchanged database snapshot, preserved user markup/text and chat, Chinese errors and preference-write failure.
+
+## AI tidy-up
+
+Before a request, input is saved locally as an unfinished draft tied to the same dream ID. Review and edit the proposed text, explicitly choose tags, then confirm a new text version. The original is never overwritten. An unfinished input can be resumed from dream details after a failure or refresh. Unconfirmed model output is not automatically persisted.
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the server environment or a Git-ignored `.env`, following the placeholder `.env.example`. Current candidate: `gpt-6-luna`, Standard service tier with reasoning effort set to none. See [configuration, costs, limitations and verification](docs/AI_TIDY.md). The server is local-only; deploying a paid API endpoint requires a separately reviewed hosting/access plan.
+
+`pnpm test` does not call OpenAI. Browser tests use explicit test fixtures for successful AI output. Running `pnpm test:live` makes two real tidy-up requests with fictional notes.
+
+
+## AI illustrations
+
+From a saved dream, open **Explore this dream → Illustrate your dream**. The scene starts with the original dream text. Edit it, choose a style, then create one image. The selected description and style are sent to OpenAI when you generate. Save the result to attach the JPEG with its original-text version reference to the dream in IndexedDB. The result page offers JPEG download, system sharing where file sharing is supported, and a separate local Circle post preview.
+
+The server uses `OPENAI_API_KEY` and defaults to `gpt-image-2.5-flare`. Set `OPENAI_IMAGE_MODEL` in the server environment to override it. Image requests use square medium-quality JPEGs. The local endpoint allows one generation at a time and six attempts in ten minutes. The [OpenAI image generation guide](https://developers.openai.com/api/docs/guides/image-generation) describes project access requirements.
+
+## Dream conversations
+
+Open a dream, select **Explore this dream → Explore your dream → Freud, Jung or Folklore**, and send a message. The app sends the selected original dream and current conversation to OpenAI using the existing server-side key and text model. For originals above 8,000 characters, paste the excerpt you want to discuss. Each message supports up to 1,500 characters. A conversation supports 12 replies and can be reset with **Start again**.
+
+Chat lives in the open page, and reopening a guide or refreshing starts a new session. The fixed server prompt guides exploratory reflection and accepts the user's corrections. After at least one reply, choose **Generate reflection card** to review and edit a titled card with a dream detail, personal associations, a possible reading, its basis, a question and a dated fortune for cultural entertainment. Each guide has its own card design. Save the card to the dream or preview it as a local Circle post.

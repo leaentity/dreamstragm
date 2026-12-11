@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · Speak / Write 方案对比</title>
+<style>
+  body{margin:0;padding:24px 28px 40px;background:#f6efe4;color:#2b1838;font-family:"Seravek","Gill Sans","Trebuchet MS",system-ui,sans-serif}
+  body.night{background:#15101d;color:#f2ebf7}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;margin-bottom:18px}
+  h1{font-weight:300;font-size:30px;margin:0}
+  p.lead{margin:0;color:#6e5a7e;font-size:15px;max-width:60ch}
+  body.night p.lead,body.night .col p{color:#b3a4c4}
+  .bar{display:flex;gap:8px;margin-left:auto}
+  .bar button{font:inherit;font-size:14px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(43,24,56,.15);background:transparent;color:inherit;cursor:pointer}
+  body.night .bar button{border-color:rgba(255,255,255,.15)}
+  .bar button[aria-pressed="true"]{background:#2b1838;color:#fffaf3}
+  body.night .bar button[aria-pressed="true"]{background:#f2ebf7;color:#15101d}
+  .grid{display:flex;flex-wrap:wrap;gap:28px;transform-origin:0 0}
+  .col{width:390px}
+  .col h2{font-size:17px;font-weight:600;margin:0 0 4px}
+  .col p{margin:0 0 10px;font-size:14px;line-height:1.4;color:#6e5a7e;min-height:3.9em}
+  iframe{width:390px;height:844px;border:0;border-radius:28px;box-shadow:0 20px 50px -30px rgba(43,24,56,.6);background:#f6efe4}
+</style>
+</head>
+<body>
+<header>
+  <h1>Speak / Write · 三个方案</h1>
+  <p class="lead">每一格都是真实的 B 首页（手机尺寸），只换了这两个按钮，可以直接点。已采用方案 1 · 光团，第一格是之前的样子。</p>
+  <div class="bar" role="group" aria-label="显示">
+    <button data-theme="day" aria-pressed="true">白天</button><button data-theme="night" aria-pressed="false">夜间</button>
+    <button data-lang="en" aria-pressed="true">English</button><button data-lang="zh-CN" aria-pressed="false">简体中文</button>
+    <button data-fit="1" aria-pressed="true">缩小到一排</button>
+  </div>
+</header>
+<div class="grid">
+  <div class="col"><h2>之前 · 墨色胶囊</h2><p>Speak 是深色胶囊加珊瑚色圆点，Write 是带下划线的文字。</p><iframe data-cta="pill" title="之前的版本"></iframe></div>
+  <div class="col"><h2>方案 1 · 光团（已采用）</h2><p>Speak 是从首页光场里取出的一小团光，会缓慢呼吸，按下时胀大；Write 是一枚安静的纸色圆片。两者大小不同，说出来是主要入口。</p><iframe data-cta="" title="方案 1 光团，已采用"></iframe></div>
+  <div class="col"><h2>方案 2 · 毛玻璃胶囊</h2><p>两个入口合成一个控件，材质和底部导航一致。Speak 那一半是墨色，带一组轻轻起伏的声波；Write 用铅笔图标。</p><iframe data-cta="glass" title="方案 2 毛玻璃胶囊"></iframe></div>
+  <div class="col"><h2>方案 3 · 一行字</h2><p>Speak 保留墨色胶囊，圆点换成声波；Write 直接画成它要打开的那一行：一条横线、一个闪烁的光标和“or write it down”。</p><iframe data-cta="line" title="方案 3 一行字"></iframe></div>
+</div>
+<script>
+  /* Display choices only; each frame is the real B page with ?cta=. Nothing here is saved. */
+  const state = { theme: 'day', lang: 'en' };
+  function load() {
+    document.body.classList.toggle('night', state.theme === 'night');
+    document.querySelectorAll('iframe').forEach(f => {
+      const q = new URLSearchParams({ r: '86', theme: state.theme, lang: state.lang });
+      if (f.dataset.cta) q.set('cta', f.dataset.cta);
+      f.src = './?' + q;
+    });
+    document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === state.theme));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
+  }
+  document.querySelector('.bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fit) { fit = !fit; b.setAttribute('aria-pressed', fit); size(); return; }
+    if (b.dataset.theme) state.theme = b.dataset.theme; else state.lang = b.dataset.lang;
+    load();
+  });
+  /* Fit all four phones on one row by scaling the grid (the pages inside keep their real phone size). */
+  let fit = true;
+  function size() {
+    const g = document.querySelector('.grid'), full = 4 * 390 + 3 * 28, k = fit ? Math.min(1, (innerWidth - 56) / full) : 1;
+    g.style.width = fit ? full + 'px' : ''; g.style.transform = k < 1 ? `scale(${k})` : '';
+    g.style.marginBottom = k < 1 ? `${-(1 - k) * g.scrollHeight}px` : '';
+  }
+  addEventListener('resize', size);
+  load(); size();
+</script>
+</body>
+</html>

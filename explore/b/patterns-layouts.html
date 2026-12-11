@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · 规律页排版 方案对比</title>
+<style>
+  body{margin:0;padding:24px 28px 40px;background:#f6efe4;color:#2b1838;font-family:"Seravek","Gill Sans","Trebuchet MS",system-ui,sans-serif}
+  body.night{background:#15101d;color:#f2ebf7}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 24px;margin-bottom:18px}
+  h1{font-weight:300;font-size:30px;margin:0}
+  p.lead{margin:0;color:#6e5a7e;font-size:15px;max-width:60ch}
+  body.night p.lead,body.night .col p{color:#b3a4c4}
+  .bar{display:flex;gap:8px;margin-left:auto}
+  .bar button{font:inherit;font-size:14px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(43,24,56,.15);background:transparent;color:inherit;cursor:pointer}
+  body.night .bar button{border-color:rgba(255,255,255,.15)}
+  .bar button[aria-pressed="true"]{background:#2b1838;color:#fffaf3}
+  body.night .bar button[aria-pressed="true"]{background:#f2ebf7;color:#15101d}
+  .grid{display:flex;flex-wrap:wrap;gap:28px;transform-origin:0 0}
+  .col{width:390px}
+  .col h2{font-size:17px;font-weight:600;margin:0 0 4px}
+  .col p{margin:0 0 10px;font-size:14px;line-height:1.4;color:#6e5a7e;min-height:3.9em}
+  .col p b{color:inherit;font-weight:600}
+  iframe{width:390px;height:844px;border:0;border-radius:28px;box-shadow:0 20px 50px -30px rgba(43,24,56,.6);background:#f6efe4}
+</style>
+</head>
+<body>
+<header>
+  <h1>规律页排版 · 三个方案</h1>
+  <p class="lead">每一格都是真实的 B 规律页（手机尺寸），用的是同一份预览数据，内容完全一样，只换了排版和分区。可以直接在里面点、滚动、展开。已采用方案 2 · 总览 + 卡片；第一格是之前的样子。</p>
+  <div class="bar" role="group" aria-label="显示">
+    <button data-theme="day" aria-pressed="true">白天</button><button data-theme="night" aria-pressed="false">夜间</button>
+    <button data-lang="en" aria-pressed="true">English</button><button data-lang="zh-CN" aria-pressed="false">简体中文</button>
+    <button data-fit="1" aria-pressed="true">缩小到一排</button>
+  </div>
+</header>
+<div class="grid">
+  <div class="col"><h2>之前 · 一条长页</h2><p>五个部分从上到下排开，标题样式都一样。内容多了以后，后面的部分要滚很久才看到，也分不清哪部分更重要。</p><iframe data-pl="long" title="之前的规律页"></iframe></div>
+  <div class="col"><h2>方案 1 · 分页</h2><p>顶部一排分段按钮：共同点 · 类型 · 标签 · 图例，数字是每部分有几项。<b>一次只看一部分</b>，最不拥挤；代价是看不到全貌，要自己点过去。</p><iframe data-pl="tabs" title="方案 1 分页"></iframe></div>
+  <div class="col"><h2>方案 2 · 总览 + 卡片（已采用）</h2><p>最上面三个数字：几组梦有共同点、几个梦标了类型、最常见的标签，点一下跳到对应卡片。每部分是一张卡片，<b>图例和其他词收进最下面的折叠区</b>。一眼看到全貌，最像一份小报告。</p><iframe data-pl="" title="方案 2 总览加卡片，已采用"></iframe></div>
+  <div class="col"><h2>方案 3 · 按问题分章</h2><p>每部分是一个问题（什么又出现了？是什么样的梦？），先用一句话给出<b>只含计数的事实</b>，再放图，“这是怎么算的”默认折叠。顶部目录滚动时一直停在上面。最好读，也最像在讲故事。</p><iframe data-pl="ask" title="方案 3 按问题分章"></iframe></div>
+</div>
+<script>
+  /* Display choices only; each frame is the real B Patterns page (?at=patterns) with ?pl=. Nothing here is saved. */
+  const state = { theme: 'day', lang: 'en' };
+  function load() {
+    document.body.classList.toggle('night', state.theme === 'night');
+    document.querySelectorAll('iframe').forEach(f => {
+      const q = new URLSearchParams({ r: '86', at: 'patterns', theme: state.theme, lang: state.lang });
+      if (f.dataset.pl) q.set('pl', f.dataset.pl);
+      f.src = './?' + q;
+    });
+    document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === state.theme));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
+  }
+  document.querySelector('.bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fit) { fit = !fit; b.setAttribute('aria-pressed', fit); size(); return; }
+    if (b.dataset.theme) state.theme = b.dataset.theme; else state.lang = b.dataset.lang;
+    load();
+  });
+  /* Fit all four phones on one row by scaling the grid (the pages inside keep their real phone size). */
+  let fit = true;
+  function size() {
+    const g = document.querySelector('.grid'), full = 4 * 390 + 3 * 28, k = fit ? Math.min(1, (innerWidth - 56) / full) : 1;
+    g.style.width = fit ? full + 'px' : ''; g.style.transform = k < 1 ? `scale(${k})` : '';
+    g.style.marginBottom = k < 1 ? `${-(1 - k) * g.scrollHeight}px` : '';
+  }
+  addEventListener('resize', size);
+  load(); size();
+</script>
+</body>
+</html>
