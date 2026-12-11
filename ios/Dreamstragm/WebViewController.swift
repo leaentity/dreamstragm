@@ -5,8 +5,10 @@ import WebKit
 /// - Edge to edge: the page itself keeps clear of the notch and home bar with CSS safe-area insets.
 /// - Backups the page downloads open the share sheet, so they can be saved to Files or sent.
 /// - Links to other sites open in Safari; the petal rules page opens in place.
+/// - Speak turns speech into text with Apple's speech recognition (SpeechBridge).
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private let schemeHandler = AppSchemeHandler()
+    private let speech = SpeechBridge()
     private var webView: WKWebView!
     private var downloads: [ObjectIdentifier: URL] = [:]
 
@@ -18,10 +20,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         // The page words a few things differently inside the app ("on this iPhone", not "in this browser").
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
         config.applicationNameForUserAgent = "Mobile/15E148 Dreamstragm-iOS/\(version)"
+        config.userContentController.add(speech, name: SpeechBridge.name)
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        speech.webView = webView
         webView.isOpaque = false
         webView.backgroundColor = UIColor(named: "LaunchBackground")
         webView.scrollView.backgroundColor = UIColor(named: "LaunchBackground")

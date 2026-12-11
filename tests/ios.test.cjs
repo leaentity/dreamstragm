@@ -62,7 +62,9 @@ test('app wording replaces real website lines, in both languages, without "brows
     }
   }
   // Every website line that names the browser has an app version.
-  for (const key of Object.keys(zh).filter(k => /\bbrowser\b/.test(k) && !/another tab/.test(k))) {
+  // Voice lines that only show where the browser does the listening; the app shows its own (voice.js kind 'native').
+  const webOnly = /^(Your browser turns your voice|Voice: when you speak, your browser)/;
+  for (const key of Object.keys(zh).filter(k => /\bbrowser\b/.test(k) && !/another tab/.test(k) && !webOnly.test(k))) {
     assert.ok(Object.hasOwn(app.en, key), `no app wording for: ${key}`);
   }
 });

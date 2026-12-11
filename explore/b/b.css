@@ -158,6 +158,9 @@ body.v-home:has(.doors-dock) .toast{bottom:calc(92px + env(safe-area-inset-botto
 .transcript .w{animation:arrive .5s ease both}
 @keyframes arrive{from{opacity:0;filter:blur(4px)}}
 .transcript .wait{color:var(--faint);font-style:italic}
+.transcript .interim{color:var(--soft)}
+.note.warn{color:var(--ink)}
+.notice span{display:block;margin-top:6px;font-size:15px;color:var(--soft)}
 textarea{border:0;resize:none;background:transparent}
 textarea:focus{outline:none}
 textarea::placeholder{color:var(--faint)}

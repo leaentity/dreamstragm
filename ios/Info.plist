@@ -3,6 +3,10 @@
 <plist version="1.0">
 <dict>
 	<!-- Where AI requests (/api/…) go. The rest of the app is bundled and works offline. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dreamstragm listens while you tell a dream, so your words can be written down. Audio is not recorded.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your spoken dream is turned into text, on this iPhone when it can be. Audio is not kept.</string>
 	<key>DSServerURL</key>
 	<string>https://dreamstragm.onrender.com</string>
 	<key>UILaunchScreen</key>

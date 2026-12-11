@@ -294,7 +294,32 @@ window.B_ZH = {
   'To keep it, fill in: {list}.': '保存前请填写：{list}。',
   'Mentions {names} — you added this name to the dream. Remove it here if you’d rather not share.': '提到了 {names}——这是你给这个梦加过的名字。不想分享的话，可以在这里删掉。',
   'Mentions {names} — you added these names to the dream. Remove them here if you’d rather not share.': '提到了 {names}——这些是你给这个梦加过的名字。不想分享的话，可以在这里删掉。',
-  'Kept · {where}': '已保留 · {where}'
+  'Kept · {where}': '已保留 · {where}',
+  /* Real voice (voice.js). */
+  'Demo — pictures are simulated; tidy-up and the guides use AI through this app’s server.': '演示——插画是模拟的；整理和向导会经本应用的服务器使用 AI。',
+  'Demo — tidy-up and pictures are simulated.': '演示——整理和插画都是模拟的。',
+  'Allow Microphone and Speech Recognition for Dreamstragm in the Settings app, or write instead.': '请在“设置”应用里允许 Dreamstragm 使用麦克风和语音识别，或者改为书写。',
+  'Allow the microphone for this site, or write instead.': '请允许这个网站使用麦克风，或者改为书写。',
+  'Speech recognition is turned off on this device. Write instead, or use the simulated voice.': '这台设备关闭了语音识别。可以改为书写，或使用模拟语音。',
+  'Speech recognition needs a connection right now. Try again, or write instead.': '语音识别现在需要联网。请再试一次，或者改为书写。',
+  'No microphone was found. Write instead, or use the simulated voice.': '没有找到麦克风。可以改为书写，或使用模拟语音。',
+  'Speech recognition isn’t available for this language here. Write instead, or use the simulated voice.': '这里的语音识别不支持这种语言。可以改为书写，或使用模拟语音。',
+  'Speech recognition isn’t available right now. Try again, or write instead.': '语音识别暂时不可用。请再试一次，或者改为书写。',
+  'Listening stopped. Try again, or write instead.': '聆听停止了。请再试一次，或者改为书写。',
+  'Use real voice': '使用真实语音',
+  'Couldn’t listen.': '没能开始聆听。',
+  'I’m done': '说完了', 'Speak again': '再说一次', 'Start speaking': '开始说', 'Nothing came through.': '什么都没听到。',
+  'Use simulated voice': '使用模拟语音',
+  'Apple’s speech service turns your voice into text. Dreamstragm doesn’t keep the audio.': 'Apple 的语音服务把你的声音转成文字。Dreamstragm 不保留音频。',
+  'Your voice becomes text on this iPhone. The audio isn’t recorded or sent.': '你的声音在这台 iPhone 上转成文字，不录音，也不发送音频。',
+  'Your browser turns your voice into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm doesn’t keep the audio.': '你的浏览器把声音转成文字，可能会把音频发给它的语音服务（Chrome 是 Google，Safari 是 Apple）。Dreamstragm 不保留音频。',
+  'Listens for Chinese, the app language.': '按应用语言识别中文。',
+  'Listens for English, the app language.': '按应用语言识别英文。',
+  'What speech recognition heard, before any edits.': '语音识别听到的原话，未经任何修改。',
+  'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Pictures are simulated here. Circle is local too; nobody else sees your posts.': '只有在你要求时，文字才会经本应用的服务器发给 OpenAI：点“整理”时发送你的记录，和向导对话或制作卡片时发送这个梦和你的回答。不会发送其他内容。插画在这里是模拟的。梦圈也只在本地，别人看不到你的帖子。',
+  'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.': '本应用的服务器不会收到任何内容：整理、插画和向导在这里都是模拟的。梦圈也只在本地，别人看不到你的帖子。',
+  'Voice: when you speak, Apple’s speech recognition turns it into text, on this iPhone when it can. The audio is never recorded or kept.': '语音：你说话时，Apple 的语音识别会把它转成文字，能在这台 iPhone 上完成时就在本机完成。音频从不录下或保留。',
+  'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.': '语音：你说话时，浏览器会把它转成文字，可能会把音频发给它的语音服务（Chrome 是 Google，Safari 是 Apple）。Dreamstragm 从不录下或保留音频。'
 };
 
 /* Strings with a number or a name in them. f(match, T) — T translates a part. */
