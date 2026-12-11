@@ -236,7 +236,6 @@ window.B_ZH = {
   'Save a few dreams and their tags will gather here.': '保存几个梦后，它们的标签会汇集在这里。',
   'Unsorted tags': '还没归类的标签', 'Tags that are not in any petal family yet. Each gets a plain oval coloured from the word itself; the colour means nothing. You can sort one into a family when you edit a dream.': '还不属于任何花瓣家族的标签。每个都是一片普通的椭圆，颜色由词本身决定，没有含义。编辑梦时可以把它归到某个家族。',
   'Each tag family has its own petal shape. A petal only shows that a dream has that tag, not what it means.': '每个标签家族都有自己的花瓣形状。花瓣只表示梦里有这个标签，不代表它有什么含义。',
-  'What the petals mean': '花瓣代表什么',
   'What your saved dreams have in common, counted from what you wrote. Nothing here interprets them.': '你保存的梦有哪些共同点，只按你写下的内容来数，不做任何解读。',
   
   

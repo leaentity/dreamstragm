@@ -311,14 +311,16 @@ del{color:var(--coral);text-decoration-thickness:1px}
 /* Patterns */
 .ptitle{font-size:32px;font-weight:300;line-height:1.1;margin-top:8px}
 .trows{display:grid;gap:2px;margin-top:16px}
-.trow{display:grid;grid-template-columns:36px 74px 1fr 26px 12px;align-items:center;gap:8px;min-height:50px;padding:0 10px;border-radius:14px;text-align:left}
-.trow[aria-expanded=true],.trow:hover{background:color-mix(in srgb,var(--paper) 85%,transparent)}
+.trow{width:100%;display:grid;grid-template-columns:36px 74px 1fr 26px 12px;align-items:center;gap:8px;min-height:50px;padding:0 10px;border-radius:14px;text-align:left}
+.tgroup{border-radius:14px}
+.tgroup.open{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+@media (hover:hover){.tgroup:not(.open) .trow:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}}
 .trow .sw{width:36px;height:28px}
 .trow b{font-size:16px;font-weight:600}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px}
 .trow em{font-style:normal;font-size:15px;color:var(--soft);text-align:right}
-.tdreams{display:flex;gap:6px;overflow-x:auto;padding:4px 6px 12px}
+.tdreams{display:flex;gap:6px;overflow-x:auto;padding:0 10px 12px 54px}
 .tdreams button{flex:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--soft);min-height:44px}
 .tdreams svg{width:60px;height:60px}
 
@@ -572,7 +574,13 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .patcard header em{font-style:normal;font-size:13px;color:var(--soft)}
 .patcard .sub,.ppane .sub{font-size:14px}
 .patcard .again{background:transparent;padding:10px 0 0;box-shadow:none;border-top:1px solid var(--line);border-radius:0}
-.pmore{margin:18px 0 20px}
+.pmore{margin:14px 0 20px;padding:0 14px;border-radius:22px;background:color-mix(in srgb,var(--paper) 85%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.pmore[open]{padding-bottom:16px}
+.pmore summary{list-style:none;justify-content:space-between;font-size:19px!important}
+.pmore summary::-webkit-details-marker{display:none}
+.pmore .chev{display:grid;place-items:center;color:var(--soft);transition:transform .2s}
+.pmore[open] .chev{transform:rotate(180deg)}
+.pmore>.sub{margin-top:0}
 .pmore summary,.phow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--ink)}
 /* Option 3 · question chapters */
 .pindex{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;margin:12px -22px 0;padding:8px 22px;background:color-mix(in srgb,var(--bg,var(--paper)) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none}

@@ -447,9 +447,9 @@
         badge: pl(rows.length, '1 tag', '{n} tags'), tile: 'most common tags', top: topThreads.map(r => r[0]),
         sub: '',
         fact: rows.length ? I18n.t(topThreads.length === 1 ? '{k} appears in {c} of {n} dreams.' : '{k} each appear in {c} of {n} dreams.', { k: join(topThreads.slice(0, 3).map(r => r[0])), c: rows[0][1], n: total }) : I18n.t('Save a few dreams and their tags will gather here.'),
-        body: rows.length ? `<div class="trows"><div class="trhead" aria-hidden="true"><em>Dreams</em></div>${rows.map(([k, c]) => `
+        body: rows.length ? `<div class="trows"><div class="trhead" aria-hidden="true"><em>Dreams</em></div>${rows.map(([k, c]) => `<div class="tgroup${pthread === k ? ' open' : ''}">
           <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}" aria-label="${esc(I18n.t(k))}, ${esc(pl(c, '1 dream', '{n} dreams'))}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em><span class="chev" aria-hidden="true">${CHEV}</span></button>
-          ${pthread === k ? strip(D.dreams.filter(d => I.threadsOf(d).includes(k))) : ''}`).join('')}</div>`
+          ${pthread === k ? strip(D.dreams.filter(d => I.threadsOf(d).includes(k))) : ''}</div>`).join('')}</div>`
           : `<p class="empty">Save a few dreams and their tags will gather here.</p>` },
       ...(others.length ? [{ id: 'other', title: 'Unsorted tags', minor: true,
         sub: '',
@@ -480,7 +480,7 @@
           ${[by.again, by.kinds].map(x => `<button data-a="pjump:${x.id}"><b>${x.count}</b><span>${x.tile}</span></button>`).join('')}
           <button data-a="pjump:threads">${t.top.length ? `<span class="sws">${t.top.slice(0, 3).map(k => I.swatch(k)).join('')}</span><b class="tw${t.top.length > 1 ? ' many' : ''}">${t.top.slice(0, 3).map(k => `<span>${k}</span>`).join(' · ')}${t.top.length > 3 ? ` +${t.top.length - 3}` : ''}</b>` : '<b>–</b>'}<span>${t.tile}</span></button></div>
         ${main.map(x => `<section class="patcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.badge}</em></header>${sub(x)}${x.body}</section>`).join('')}
-        <details class="pmore"><summary>What the petals mean</summary>${minor.map(plain).join('')}</details>`;
+        <details class="pmore"><summary><span>Petal key</span><span class="chev" aria-hidden="true">${CHEV}</span></summary>${sub(by.key)}${by.key.body}${minor.filter(x => x.id !== 'key').map(plain).join('')}</details>`;
     }
     /* Option 3 · questions: numbered chapters, each opens with a plain count and keeps the method folded. */
     if (PL === 'ask') {
