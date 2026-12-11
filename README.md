@@ -4,7 +4,7 @@ English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScr
 
 ## Which version is which
 
-- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated; add `?ai=live` to use the AI tidy-up through the server.
+- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated. Add `?ai=live` to use AI through the server for the tidy-up, the guide conversations and the reflection cards (each reply or card is one billed OpenAI call; the server needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env`). Without it a stand-in answers in the same shape and nothing is sent; `?fail=CODE` (or `?fail=card:CODE` for the card only, `?fail=1` for one failure) shows the error states.
 - `/classic/` — the earlier version, kept with all of its features. It uses its own IndexedDB `dreamstragm-local`; most of this README below describes it.
 - `/explore/b/cta.html`, `avatars.html`, `patterns-layouts.html` — design comparison pages from the exploration.
 

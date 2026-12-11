@@ -11,7 +11,7 @@ for(const weight of ['Light','Regular'])files[`assets/fonts/Gaegu-${weight}.ttf`
 // B 只读写自己的库 dreamstragm-b-preview，旧版仍用 dreamstragm-local，两者互不影响。
 const routes=new Map(Object.entries(files).map(([name,type])=>[`classic/${name}`,[name,type]]));
 const bFiles={'index.html':'text/html','petals.html':'text/html','b.css':'text/css'};
-for(const name of ['i18n.zh.js','i18n.js','imprint.js','sound.js','ai.js','avatars.js','petal-library.js','store.js','b.js'])bFiles[name]='text/javascript';
+for(const name of ['i18n.zh.js','i18n.js','imprint.js','sound.js','ai.js','guide-ai.js','avatars.js','petal-library.js','store.js','b.js'])bFiles[name]='text/javascript';
 for(const [name,type] of Object.entries(bFiles)){routes.set(name,[`explore/b/${name}`,type]);routes.set(`explore/b/${name}`,[`explore/b/${name}`,type]);}
 // 方案对比页只在原来的探索地址下提供。
 for(const name of ['cta.html','avatars.html','patterns-layouts.html'])routes.set(`explore/b/${name}`,[`explore/b/${name}`,'text/html']);
