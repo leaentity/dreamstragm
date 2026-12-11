@@ -423,8 +423,9 @@
     const rows = DTYPES.map(([k, l]) => ({ k, l, per: months.map(m => D.dreams.filter(d => d.types?.includes(k) && d.date.startsWith(m)).length), all: D.dreams.filter(d => d.types?.includes(k)).length })).filter(r => r.all);
     return { months, rows };
   }
-  /* Patterns is built from the same sections in every layout; ?pl= only changes how they are arranged (preview only). */
-  const PL = ['tabs', 'cards', 'ask'].includes(P.get('pl')) ? P.get('pl') : '';
+  /* Patterns is built from the same sections in every layout. The overview with cards is the chosen default;
+     ?pl=long|tabs|ask shows the earlier page and the other two options (preview only, for the comparison page). */
+  const PL = ['long', 'tabs', 'ask'].includes(P.get('pl')) ? P.get('pl') : 'cards';
   let ptab = 'again';
   function pSections() {
     const zh = I18n.locale() === 'zh-CN', again = recurringGroups(), ty = typeRows();
@@ -479,7 +480,7 @@
         <section class="ppane" role="tabpanel" aria-label="${esc(I18n.t(by[cur].title))}">
           ${(panes[cur] || [by[cur]]).map(x => `${minor.length > 1 && cur === 'key' ? `<h2 class="khead">${x.title}</h2>` : ''}<p class="sub">${x.sub}</p>${x.body}`).join('')}</section>`;
     }
-    /* Option 2 · overview: three numbers on top that jump to their cards; the key and other words fold away. */
+    /* Option 2 · overview (default): three numbers on top that jump to their cards; the key and other words fold away. */
     if (PL === 'cards') {
       const t = by.threads;
       return `${head}<div class="ptiles">
