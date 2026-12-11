@@ -46,7 +46,7 @@
   function load() {
     document.body.classList.toggle('night', state.theme === 'night');
     document.querySelectorAll('iframe').forEach(f => {
-      const q = new URLSearchParams({ r: '75', at: 'patterns', theme: state.theme, lang: state.lang });
+      const q = new URLSearchParams({ r: '78', at: 'patterns', theme: state.theme, lang: state.lang });
       if (f.dataset.pl) q.set('pl', f.dataset.pl);
       f.src = './?' + q;
     });

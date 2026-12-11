@@ -7,7 +7,7 @@ A standalone, clickable prototype of one redesign direction. It does not replace
 - The microphone is optional and only reads the input level to move the light; audio is never recorded.
 - Petals are drawn by public rules from a dream's threads and are not interpretations. Each thread has a fixed petal shape and colour.
 - "Make a picture" develops a hand-drawn demo scene inside the imprint — the same scene for every dream. The real app would use its image result.
-- Sleep sounds (rain, ocean, wind, brown noise, soft pad) are generated live with Web Audio; no audio files.
+- Sleep sounds (rain, ocean, wind, brown noise) are generated live with Web Audio; no audio files.
 
 ## Run
 

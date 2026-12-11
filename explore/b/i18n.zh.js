@@ -25,7 +25,7 @@ window.B_ZH = {
   'Write a little dream fragment first.': '先写一点梦的片段吧。',
 
   /* ---- Home, top bar, doors ---- */
-  'Settings': '设置', 'Sleep sound': '助眠声音', 'Switch to night': '切换到夜间', 'Switch to day': '切换到白天',
+  'Settings': '设置', 'Sleep sound': '助眠声音', 'Sleep sound, playing': '助眠声音，正在播放', 'Switch to night': '切换到夜间', 'Switch to day': '切换到白天',
   'Welcome back.': '欢迎回来。', 'Where did you go last night?': '昨晚去了哪里？', 'Hello again.': '又见面了。', 'Anything left from last night?': '昨晚还留下了什么吗？',
   'Evening.': '晚上好。', 'Put on a sound and let the day go.': '放一点声音，把今天放下。', 'Sleep well.': '睡个好觉。', 'If a dream wakes you, tell it here.': '如果被梦叫醒，就在这里说给我听。',
   'Speak': '说出来', 'Write': '写下来', 'Recent imprints': '最近的印记', 'Archive': '档案', 'Patterns': '规律', 'More': '更多', 'Continue': '继续',
@@ -205,7 +205,7 @@ window.B_ZH = {
   'Dreams changed in another tab. Reload this page to see them.': '梦已在另一个标签页中改动，请刷新本页查看。', 'Same as the current app': '和现有应用一样',
   'Made live in your browser — no recordings, nothing downloaded.': '在浏览器里实时生成——没有录音，不下载任何东西。', 'Turn off after': '定时关闭', 'Never': '不关闭', 'Play': '播放',
   'Fades out gently at the end. Not yet tested with a phone screen locked.': '结束时会慢慢淡出。还没在手机锁屏时测试过。', 'Sound could not start in this browser': '这个浏览器无法播放声音',
-  'Rain': '雨声', 'Ocean': '海浪', 'Wind': '风声', 'Brown noise': '棕噪音', 'Soft pad': '柔和长音',
+  'Rain': '雨声', 'Ocean': '海浪', 'Wind': '风声', 'Brown noise': '棕噪音',
 
   /* ---- Patterns, archive ---- */
   'Threads in your dreams': '你梦里的线索', 'Each thread has its own petal and colour. Counts come from the dreams you kept.': '每条线索都有自己的花瓣和颜色。次数来自你保留的梦。',

@@ -293,7 +293,7 @@
     const s = Sound.state();
     return `<header class="top home-top">
       <div class="tl"><button class="ic" data-a="sheet:settings" aria-label="Settings">${ICON.settings}</button><span class="brand">dreamstragm</span></div>
-      <div class="tr"><button class="ic ${s.on ? 'on' : ''}" id="soundBtn" data-a="sound" aria-pressed="${s.on}" aria-label="Sleep sound">${ICON.note}</button><button class="ic" id="themeBtn" data-a="theme" aria-label="${night ? 'Switch to day' : 'Switch to night'}">${night ? ICON.sun : ICON.moon}</button></div>
+      <div class="tr"><button class="ic ${s.on ? 'on' : ''}" id="soundBtn" data-a="sheet:sound" aria-haspopup="dialog" aria-label="${s.on ? 'Sleep sound, playing' : 'Sleep sound'}">${ICON.note}</button><button class="ic" id="themeBtn" data-a="theme" aria-label="${night ? 'Switch to day' : 'Switch to night'}">${night ? ICON.sun : ICON.moon}</button></div>
     </header>`;
   }
 
@@ -1364,7 +1364,7 @@
     document.body.append(c); clearTimeout(chipTimer); chipTimer = setTimeout(() => c.remove(), 5000);
   }
   Sound.onChange(s => {
-    const b = document.getElementById('soundBtn'); if (b) { b.classList.toggle('on', s.on); b.setAttribute('aria-pressed', s.on); }
+    const b = document.getElementById('soundBtn'); if (b) { b.classList.toggle('on', s.on); b.setAttribute('aria-label', I18n.t(s.on ? 'Sleep sound, playing' : 'Sleep sound')); }
     if (!s.on) document.querySelector('.sndchip')?.remove();
     if (sheetKind === 'sound' && !sheetEl.hidden) openSheet('sound');
   });
@@ -1397,7 +1397,6 @@
         <span class="lbl">Another night</span><input type="date" class="datepick${other ? ' on' : ''}" data-f="when" value="${other ? dd : ''}" max="${D.today}" aria-label="Pick another night">`;
     }
     if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
-        <button class="pill light" data-a="sheet:sound">Sleep sounds</button>
         <button class="pill light" data-a="sheet:lang">Language · ${I18n.locale() === 'zh-CN' ? '简体中文' : 'English'}</button>
         <button class="pill light" data-a="sheet:backup">Backup &amp; restore</button>
         <button class="pill light" data-a="sheet:privacy">Privacy</button>
