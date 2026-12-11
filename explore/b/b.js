@@ -486,7 +486,7 @@
       return `${head}<div class="ptiles">
           ${[by.again, by.kinds].map(x => `<button data-a="pjump:${x.id}"><b>${x.count}</b><span>${x.tile}</span></button>`).join('')}
           <button data-a="pjump:threads">${t.top.length ? `<span class="sws">${t.top.slice(0, 3).map(k => I.swatch(k)).join('')}</span><b class="tw${t.top.length > 1 ? ' many' : ''}">${t.top.slice(0, 3).map(k => `<span>${k}</span>`).join(' · ')}${t.top.length > 3 ? ` +${t.top.length - 3}` : ''}</b>` : '<b>–</b>'}<span>${t.tile}</span></button></div>
-        ${main.map(x => `<section class="pcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.count}</em></header><p class="sub">${x.sub}</p>${x.body}</section>`).join('')}
+        ${main.map(x => `<section class="patcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.count}</em></header><p class="sub">${x.sub}</p>${x.body}</section>`).join('')}
         <details class="pmore"><summary>Petal key and other words</summary>${minor.map(plain).join('')}</details>`;
     }
     /* Option 3 · questions: numbered chapters, each opens with a plain count and keeps the method folded. */

@@ -416,7 +416,7 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .say{display:flex;gap:8px;align-items:flex-end;margin-top:14px;padding:6px 6px 6px 14px;border-radius:22px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 .say textarea{min-height:44px;max-height:30vh;margin:0;font-size:17px;padding:10px 0;flex:1}
 .say .pill{flex:none}
-.rcard{margin-top:6px;border-radius:24px;overflow:hidden;background:var(--paper);box-shadow:0 24px 50px -30px rgba(43,24,56,.4),inset 0 0 0 1px var(--line)}
+.rcard{margin-top:6px;border-radius:24px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 24px 50px -30px rgba(43,24,56,.4)}
 .rcard header{position:relative;padding:20px 18px 16px 18px;background:linear-gradient(160deg,color-mix(in srgb,var(--gc) 34%,var(--paper)),var(--paper) 80%)}
 .rcard header small{font-size:12px;color:var(--soft);display:block}
 .rcard h3{font-size:24px;font-weight:400;line-height:1.2;margin-top:4px;padding-right:64px}
@@ -443,7 +443,7 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .rmini b{display:block;font-weight:500;font-size:16px;margin-top:2px}
 .rmini span{display:block;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cardsheet{clear:both;padding-top:10px}
-.cardsheet .rcard{margin-top:0;box-shadow:inset 0 0 0 1px var(--line)}
+.cardsheet .rcard{margin-top:0;box-shadow:none}
 
 /* ---------- Dream page as a full record: Edit · History · Export · Delete ---------- */
 .dtools{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;margin-top:10px}
@@ -494,7 +494,7 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .post .dim{color:var(--soft);font-style:italic;font-size:15px}
 .post .ppic{width:100%;max-width:200px;aspect-ratio:1;display:block;margin-top:10px}
 .post .pcard{margin-top:10px}
-.post .pcard .rcard{margin-top:0;box-shadow:inset 0 0 0 1px var(--line)}
+.post .pcard .rcard{margin-top:0;box-shadow:none}
 .post .pcard .rcard h3{font-size:20px}
 .post.own{box-shadow:inset 0 0 0 1.5px rgba(143,108,240,.45),0 14px 30px -24px rgba(43,24,56,.4)}
 .post.fresh{animation:msgIn .6s cubic-bezier(.2,.8,.2,1) both}
@@ -566,12 +566,12 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .ptiles b.tw{font-size:17px;font-weight:500}
 .ptiles .sw{width:28px;height:24px}
 .ptiles span{font-size:12px;line-height:1.25;color:var(--soft)}
-.pcard{margin-top:14px;padding:14px 14px 16px;border-radius:22px;background:color-mix(in srgb,var(--paper) 85%,transparent);box-shadow:inset 0 0 0 1px var(--line);scroll-margin-top:12px}
-.pcard header{display:flex;justify-content:space-between;align-items:baseline}
-.pcard h2{font-size:19px;font-weight:400}
-.pcard header em{font-style:normal;font-size:13px;color:var(--soft)}
-.pcard .sub,.ppane .sub{font-size:14px}
-.pcard .again{background:transparent;padding:10px 0 0;box-shadow:none;border-top:1px solid var(--line);border-radius:0}
+.patcard{margin-top:14px;padding:14px 14px 16px;border-radius:22px;background:color-mix(in srgb,var(--paper) 85%,transparent);box-shadow:inset 0 0 0 1px var(--line);scroll-margin-top:12px}
+.patcard header{display:flex;justify-content:space-between;align-items:baseline}
+.patcard h2{font-size:19px;font-weight:400}
+.patcard header em{font-style:normal;font-size:13px;color:var(--soft)}
+.patcard .sub,.ppane .sub{font-size:14px}
+.patcard .again{background:transparent;padding:10px 0 0;box-shadow:none;border-top:1px solid var(--line);border-radius:0}
 .pmore{margin:18px 0 20px}
 .pmore summary,.phow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--ink)}
 /* Option 3 · question chapters */
@@ -590,3 +590,4 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .ptiles .sws{display:flex;gap:2px}
 .ptiles b.tw.many{font-size:13px;line-height:1.25}
 .ptiles b.tw span{font-size:inherit;color:inherit}
+.rcard header small,.rcard header time{padding-right:64px}
