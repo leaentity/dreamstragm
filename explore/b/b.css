@@ -591,3 +591,5 @@ textarea.reading.edit:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--viol
 .ptiles b.tw.many{font-size:13px;line-height:1.25}
 .ptiles b.tw span{font-size:inherit;color:inherit}
 .rcard header small,.rcard header time{padding-right:64px}
+.pintro{font-size:15px;margin-top:6px}
+.again .aw small{font-size:12px;font-weight:400;color:var(--soft);margin-right:4px}
