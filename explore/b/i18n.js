@@ -70,7 +70,7 @@
   }
   function apply() {
     document.documentElement.lang = locale;
-    document.title = locale === 'zh-CN' ? 'B · 余晖 — Dreamstragm 探索' : 'B · Afterglow — Dreamstragm exploration';
+    document.title = 'Dreamstragm';
     if (locale === 'zh-CN') watch(); else if (watching) { mo.disconnect(); watching = false; }
   }
   /* Switching back to English: the page is rendered again from its English source by the caller. */

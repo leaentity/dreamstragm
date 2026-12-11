@@ -2,6 +2,12 @@
 
 English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScript with IndexedDB. A small Node server calls the OpenAI Responses API for tidy-up and the Images API for illustrations; there is no frontend framework.
 
+## Which version is which
+
+- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated; add `?ai=live` to use the AI tidy-up through the server.
+- `/classic/` — the earlier version, kept with all of its features. It uses its own IndexedDB `dreamstragm-local`; most of this README below describes it.
+- `/explore/b/cta.html`, `avatars.html`, `patterns-layouts.html` — design comparison pages from the exploration.
+
 ## Local preview
 
 Use Node 24+: run `pnpm install --frozen-lockfile`, then `pnpm start` and open http://localhost:5174/ . Stop the old Python preview first. The Node service serves an explicit frontend whitelist and the tidy-up, illustration and dream chat endpoints on this computer only. Environment files, server code and Git metadata are not served. No production deployment has been made.

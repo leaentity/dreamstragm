@@ -342,9 +342,8 @@
   /* Where kept dreams live, said plainly. */
   function storeNote() {
     const base = BAI.live ? 'Demo — voice and pictures are simulated; tidy-up uses AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.';
-    if (P.get('empty') === '1') return `${base} Empty-archive demo: nothing is kept.`;
-    if (!BStore.persistent) return `${base} This browser blocked local storage, so dreams reset on refresh.`;
-    return `${base} Dreams you keep stay in this browser’s preview storage, apart from the app’s own.`;
+    /* Each sentence is translated on its own, so every combination reads in both languages. */
+    return sentences(base, P.get('empty') === '1' ? 'Empty-archive demo: nothing is kept.' : !BStore.persistent ? 'This browser blocked local storage, so dreams reset on refresh.' : 'Dreams you keep stay in this browser.');
   }
 
   /* Home doors: the floating dock is the chosen design; ?doors=orbs | keepsakes | text keeps the other candidates to compare.
@@ -550,7 +549,7 @@
       <p class="c-intro">A little of last night, shared today.</p>
       <div class="posts">${mine.map(p => postCard(p, { own: true, fresh: p.id === freshPost })).join('')}${others.map(p => postCard(p)).join('')}</div>
       <div class="row"><button class="pill big" data-a="shareFromCircle">Share one of yours</button></div>
-      <p class="note">${sentences(mine.length && 'Your posts are kept in this browser only — nobody else sees them in this demo.', 'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.', !kept.length && 'Start the preview over in Settings to reply to them.')}</p>`;
+      <p class="note">${sentences(mine.length && 'Your posts are kept in this browser only — nobody else sees them in this demo.', 'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.', !kept.length && 'Start over in Settings to reply to them.')}</p>`;
   }
 
   /* Sharing: choose what goes in → see exactly what others will see → share. Nothing is posted before that. */
@@ -891,7 +890,7 @@
     const b = sheetEl.querySelector('[data-a="backupNow"]'); if (b) { b.disabled = true; b.textContent = 'Preparing…'; }
     try {
       const url = URL.createObjectURL(new Blob([await BStore.backup()], { type: 'application/json' }));
-      const a = document.createElement('a'); a.href = url; a.download = `dreamstragm-b-preview-${D.today}.json`;
+      const a = document.createElement('a'); a.href = url; a.download = `dreamstragm-backup-${D.today}.json`;
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast('Backup file ready in your downloads');
     } catch (e) { toast(e.message || 'Could not make a backup.'); }
@@ -947,7 +946,7 @@
       });
       L.push('', '_The guide replies were demo questions and the fortune is a demo line, for fun._');
     }
-    L.push('', '---', '_Exported from the Dreamstragm B preview._', '');
+    L.push('', '---', '_Exported from Dreamstragm._', '');
     return L.join('\n');
   }
   function exportMd() {
@@ -1388,7 +1387,7 @@
         <button class="pill light" data-a="sheet:lang">Language · ${I18n.locale() === 'zh-CN' ? '简体中文' : 'English'}</button>
         <button class="pill light" data-a="sheet:backup">Backup &amp; restore</button>
         <button class="pill light" data-a="sheet:privacy">Privacy</button>
-        <button class="pill light" data-a="sheet:reset">Reset preview data</button></div>`;
+        <button class="pill light" data-a="sheet:reset">Start over with sample dreams</button></div>`;
     if (kind === 'lang') body = `<h3>Language</h3><div class="opts">
         <button aria-pressed="${I18n.locale() === 'en'}" data-a="setLang:en" lang="en">English</button>
         <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
@@ -1399,12 +1398,12 @@
       <span class="lbl">Restore from a backup</span>
       <label class="pill light filepick"><input type="file" id="restoreFile" accept="application/json,.json"><span>Choose a backup file</span></label>`;
     if (kind === 'restore' && restorePending) { const r = restorePending.info; body = `<h3>Replace with this backup?</h3>
-      <p>${I18n.t('“{file}” holds {what}. Everything now in this preview will be replaced. This can’t be undone — download a backup first if you want to keep it.', { file: esc(restorePending.name), what: listOf([plural(r.dreams, 'dream', 'dreams'), r.posts && plural(r.posts, 'Circle post', 'Circle posts')].filter(Boolean)) })}</p>
+      <p>${I18n.t('“{file}” holds {what}. Everything now in this browser will be replaced. This can’t be undone — download a backup first if you want to keep it.', { file: esc(restorePending.name), what: listOf([plural(r.dreams, 'dream', 'dreams'), r.posts && plural(r.posts, 'Circle post', 'Circle posts')].filter(Boolean)) })}</p>
       <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
     if (kind === 'privacy') body = `<h3>Privacy</h3>
-      <p>Everything in this preview — dreams, pictures, reflection cards and Circle posts — is stored only in this browser, on this device. There is no account and no sync.</p>
+      <p>Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.</p>
       <p>${BAI.live ? 'When you tap Gather it, that note goes to OpenAI through this app’s server to be tidied; nothing else is sent. Voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.'}</p>
-      <p class="note">Clearing this browser’s data removes the preview. Download a backup if you want to keep it.</p>`;
+      <p class="note">Clearing this browser’s data removes them. Download a backup if you want to keep them.</p>`;
     if (kind === 'history' && d) {
       const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
       body = `<h3>History</h3>
@@ -1439,8 +1438,8 @@
     if (kind === 'discard') body = `<h3>Let go of this dream?</h3>
       <p>${S.draft?.dreamId ? 'Your words, and the copy saved before gathering, will be deleted from this browser.' : 'Your words won’t be kept.'}</p>
       <div class="list"><button class="pill" data-a="letgo">Let it go</button><button class="pill light" data-a="close">Keep writing</button></div>`;
-    if (kind === 'reset') body = `<h3>Start the preview over?</h3>
-      <p>This deletes the dreams kept in this preview, on this browser only, and brings back the sample dreams. The app’s own dreams are stored separately and are not touched.</p>
+    if (kind === 'reset') body = `<h3>Start over?</h3>
+      <p>This deletes every dream kept in this browser and brings back the sample dreams. It can’t be undone.</p>
       <div class="list"><button class="pill" data-a="resetPreview">Delete and start over</button><button class="pill light" data-a="sheet:settings">Cancel</button></div>`;
     if (kind === 'sound') {
       const s = Sound.state();

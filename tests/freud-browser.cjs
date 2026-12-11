@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
       }
       await route.fulfill({json:{reply:'你补充的细节让我想到另一种理解。'}});
     });
-    await page.goto('http://localhost:5174/');
+    await page.goto('http://localhost:5174/classic/');
     await action('detail:1').click();
     await action('exploreCurrent').click();
     await action('start:interpret').click();

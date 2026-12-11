@@ -10,7 +10,7 @@ require('node:fs').mkdirSync('outputs', {recursive:true});
  await require('./fixtures/tidy.cjs')(p);
  await require('./fixtures/image.cjs')(p);
  await require('./fixtures/freud.cjs')(p);
- await p.goto('http://localhost:5174/?v=20261106-storage1');await p.waitForSelector('nav');
+ await p.goto('http://localhost:5174/classic/?v=20261106-storage1');await p.waitForSelector('nav');
  const idle=()=>p.waitForFunction(()=>!document.querySelector('.saving-status'));
  p.on('dialog',d=>d.accept());
  for(const width of [360,390,430]){
@@ -50,7 +50,7 @@ require('node:fs').mkdirSync('outputs', {recursive:true});
  await a('nav:explore').click();assert.equal(await p.locator('.context-card').count(),0);await a('start:interpret').click();assert.equal(await a('detail:1').count(),1);
  await a('nav:explore').click();await a('start:stats').click();await a('period:Year').click();await a('stat:Lin').click();assert.equal(await a('detail:1').count(),1);
  assert.deepEqual(errors,[]);
- for(const path of ['/','/.env','/.git/config','/ambient.js']){const r=await p.request.get('http://localhost:5174'+path);assert.equal(r.status(),path==='/'||path==='/ambient.js'?200:404);}
+ for(const path of ['/','/classic/','/.env','/.git/config','/classic/ambient.js']){const r=await p.request.get('http://localhost:5174'+path);assert.equal(r.status(),path==='/'||path==='/classic/'||path==='/classic/ambient.js'?200:404);}
  console.log('PASS: 360/390/430 no overflow; voice-first + draft + organize/save; manual weather; real WebAudio toggle; dream context/reselection/isolation; image/card save; keyword privacy/publish/comment; statistics; no JS errors; preview whitelist.');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

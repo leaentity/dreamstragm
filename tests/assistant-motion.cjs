@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{const b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),headless:true});try{
 const p=await b.newPage({viewport:{width:390,height:844}}),errors=[],api=[];
 p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().includes('/api/'))api.push(r.url())});
-await p.clock.install();await p.goto('http://localhost:5174/?v=20261107-motion2');await p.waitForSelector('.motion-ready');await p.evaluate(()=>document.fonts.ready);
+await p.clock.install();await p.goto('http://localhost:5174/classic/?v=20261107-motion2');await p.waitForSelector('.motion-ready');await p.evaluate(()=>document.fonts.ready);
 fs.mkdirSync('outputs/assistant-motion',{recursive:true});
 const state=()=>p.locator('.assistant-actor').getAttribute('style');
 await p.addStyleTag({content:'.assistant-actor{transition:none!important}'});
@@ -18,6 +18,6 @@ await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('[data-a=q
 await p.locator('[data-a="nav:explore"]').click();await p.locator('[data-a="nav:journal"]').click();await p.waitForSelector('.motion-ready');await p.locator('.assistant-pause').click();await p.locator('[data-a="nav:circle"]').click();await p.locator('[data-a="nav:journal"]').click();assert.equal(await p.locator('.assistant-stage').getAttribute('data-motion-paused'),'true');
 await p.setViewportSize({width:390,height:844});
 await p.locator('.assistant-pause').click();assert.equal(await p.locator('.assistant-stage').getAttribute('data-motion-paused'),'false');await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await p.clock.runFor(500);assert.equal(await p.locator('.assistant-stage').getAttribute('data-motion-paused'),'true');
-const fallback=await b.newPage({viewport:{width:390,height:844}});await fallback.route('**/assets/assistant-motion-v1.png',route=>route.abort());await fallback.goto('http://localhost:5174/');await fallback.waitForSelector('.assistant-full-body');assert.equal(await fallback.locator('.motion-ready').count(),0);assert.equal(await fallback.locator('.assistant-full-body').isVisible(),true);await fallback.close();
+const fallback=await b.newPage({viewport:{width:390,height:844}});await fallback.route('**/assets/assistant-motion-v1.png',route=>route.abort());await fallback.goto('http://localhost:5174/classic/');await fallback.waitForSelector('.assistant-full-body');assert.equal(await fallback.locator('.motion-ready').count(),0);assert.equal(await fallback.locator('.assistant-full-body').isVisible(),true);await fallback.close();
 assert.deepEqual(errors,[]);assert.deepEqual(api,[]);console.log('PASS motion cycle; doodles; pause/resume and persistence across navigation; reduced motion; 360/390/430 bounds; voice and navigation; no JS errors or API calls.');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
