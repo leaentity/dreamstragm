@@ -4,6 +4,17 @@
   let locale='en';
   try { const saved=localStorage.getItem(KEY);if(['en','zh-CN'].includes(saved))locale=saved; } catch {}
   const zh={
+  "Write": "书写",
+  "Speak": "口述",
+  "Patterns": "关联",
+  "Stats": "统计",
+  "Dream Book": "梦之书",
+  "Previous month": "上个月",
+  "Next month": "下个月",
+  "Add another dream": "再记一个梦",
+  "Dreams recorded: {count}": "已记录 {count} 个梦",
+  "Not yet": "还没到",
+  "No dream yet. Add one": "还没有梦，点击记录",
   "Card title": "卡片标题",
   "Personal associations": "个人联想",
   "What supports this reading": "读法依据",

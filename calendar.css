@@ -1,0 +1,37 @@
+/* 日历首页：一屏放下，不上下滚动。颜色取自 Figma 稿。 */
+#app[data-page=journal].cal-home{--cal-paper:#fcf8d6;--cal-ink:#3a3c3a;--cal-blue:#6d8ea8;--cal-wash:#d1e0d3;--cal-duck:#c4d9d0;position:fixed;inset:0;margin:0 auto;max-width:430px;width:100%;height:100vh;height:100dvh;min-height:0;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--cal-paper);color:var(--cal-ink)}
+.cal-home .banner{order:2;flex:none;background:none;border:0;padding:2px 8px calc(6px + env(safe-area-inset-bottom));font-size:10px;text-align:center}
+.cal{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 0 0}
+.cal button{font:inherit;color:inherit;background:none;border:0;border-radius:12px;padding:0;margin:0;min-width:0;box-shadow:none;cursor:pointer}
+.cal button:focus-visible{outline:2px dashed var(--cal-blue);outline-offset:1px}
+.cal-top{display:flex;justify-content:space-between;align-items:flex-start;padding:0 7px 0 9px;font-family:Optima,'Gill Sans','Cormorant Garamond',serif;font-weight:600;font-size:34px;line-height:.9;letter-spacing:.14em}
+.cal-month{display:flex;align-items:center}.cal-month span{margin-right:2px}
+.cal .cal-month button{width:36px;height:44px;margin-top:-7px;font:300 22px/1 Optima,serif;color:var(--cal-blue);opacity:.75}
+.cal .cal-date{display:flex;flex-direction:column;align-items:flex-end;min-height:48px;font:inherit;letter-spacing:inherit}
+.cal .cal-date span{margin-right:-.14em}
+.cal-art{flex:0 1 auto;display:flex;justify-content:center;min-height:0;margin-top:2px}
+.cal-art-box{position:relative;width:min(100%,calc((100vh - 380px)*698/546));width:min(100%,calc((100dvh - 380px)*698/546));aspect-ratio:698/546}
+.cal-art-box>svg{width:100%;height:100%;display:block}
+.cal-paper-fill{fill:var(--cal-paper)}.cal-wash-fill{fill:var(--cal-wash)}.cal-duck-fill{fill:var(--cal-duck)}
+.cal .sheep{position:absolute;transition:transform .15s;border-radius:40%}
+.sheep svg{display:block;width:100%;height:100%;border-radius:40%;opacity:0}
+.sheep text{font:400 24px Gaegu,cursive;fill:#46657d;text-anchor:middle}
+html:lang(zh-CN) .sheep svg{opacity:1}
+/* 平时露出底图；指到或按下时，这只羊从底图上轻轻浮起。 */
+.cal .sheep:hover svg,.cal .sheep:focus-visible svg,.cal .sheep:active svg{opacity:1}
+.cal .sheep:hover{transform:translateY(-3px) rotate(-1.5deg);filter:drop-shadow(0 4px 3px #46657d33)}
+.cal .sheep:active{transform:scale(.95)}
+.cal-weekart{display:block;width:97.43%;margin:12px .66% 0 1.91%;aspect-ratio:682/24}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-week{margin-top:12px;font-size:11px;text-align:center;color:#56595a}
+.cal-grid{grid-auto-rows:clamp(42px,5.8dvh,50px);padding:2px .66% 0 1.91%}
+.cal .duck{position:relative;display:flex;align-items:center;justify-content:center;height:100%;container-type:inline-size}
+.duck svg{display:block;width:100%;aspect-ratio:97.4/66}
+.duck b{position:absolute;left:26%;top:calc(50% + 11cqw);transform:translate(-50%,-50%);font:400 clamp(14px,31cqw,19px)/1 Gaegu,cursive;color:#3d403f}
+.duck-today b{text-decoration:underline;text-decoration-color:var(--cal-blue);text-decoration-thickness:2px;text-underline-offset:3px}
+.cal .duck:disabled{cursor:default;opacity:1}
+.cal .duck:not(:disabled):hover{transform:translateY(-2px)}.cal .duck:not(:disabled):active{transform:scale(.9)}
+.duck-empty{display:flex;align-items:center}
+@media (max-height:700px){.cal-grid{grid-auto-rows:38px}.cal-art-box{width:min(100%,calc((100dvh - 330px)*698/546))}.cal-top{font-size:28px}.cal-weekart,.cal-week{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){.cal .sheep{transition:none}}
+html:lang(zh-CN) .sheep svg{border-radius:0}

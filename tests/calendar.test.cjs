@@ -1,0 +1,4 @@
+const test=require('node:test');const assert=require('node:assert/strict');const C=require('../calendar.js');
+test('月历周一开头并补齐整周',()=>{const dec=C.cells('2026-12');assert.equal(dec.length,35);assert.equal(dec[0],null);assert.deepEqual(dec[1],{day:1,date:'2026-12-01'});assert.equal(dec.filter(Boolean).length,31);assert.equal(C.cells('2026-11').length,42);assert.equal(C.cells('2027-02').length,28);});
+test('翻月可跨年',()=>{assert.equal(C.shift('2026-12',1),'2027-01');assert.equal(C.shift('2026-01',-1),'2025-12');});
+test('有梦的日期填色，未来空白日期不可点',()=>{const html=C.view({month:'2026-12',today:'2026-12-04',dreams:[{date:'2026-12-02'}],L:k=>k,esc:s=>s,locale:'en'});assert.match(html,/duck duck-filled" data-a="calDay:2026-12-02"/);assert.match(html,/data-a="calDay:2026-12-05"[^>]*disabled/);assert.doesNotMatch(html,/data-a="calDay:2026-12-03"[^>]*disabled/);});
