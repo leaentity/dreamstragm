@@ -1006,8 +1006,8 @@
     Jung: { c: '#8f6cf0', line: 'Symbols and your own associations', intro: 'Inspired by Jung. Explore your own associations with the images.',
       opener: 'Which image stands out, and what does it bring to mind?', sub: 'Symbolic reflection',
       asks: ['If “{i}” could speak, what might it say to you?', 'Where else in your life has something like “{i}” appeared?', 'What comes up for you with “{f}”?', 'If you met this image again tonight, what would you ask it?'] },
-    Folklore: { c: '#ffb08a', line: 'Traditional imagery and sayings', intro: 'Folklore and imagery, for reflection and fun.',
-      opener: 'Which image would you like to explore through folklore?', sub: 'Cultural entertainment',
+    Folklore: { c: '#ffb08a', line: 'Chinese folk imagery and sayings', intro: 'Chinese folklore and imagery, for reflection and fun.',
+      opener: 'Which image would you like to explore through Chinese folklore?', sub: 'Cultural entertainment',
       asks: ['Is there a story you grew up with that has “{i}” in it?', 'What does “{i}” bring to mind from festivals, sayings or old tales you know?', 'Would you like “{i}” to be a good sign or a warning — and why?', 'Is there a saying in your family that fits this dream?'] }
   };
   /* Fixed lines for the card's fortune, picked by date. Shown as a demo, for fun. */
