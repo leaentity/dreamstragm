@@ -41,7 +41,8 @@
         if (fail === '1' && !failedOnce) { failedOnce = true; return resolve(answer(503, { error: { code: 'UNAVAILABLE' } })); }
         if (fail && STATUS[fail]) return resolve(answer(STATUS[fail], { error: { code: fail } }));
         if (text.length > MAX) return resolve(answer(413, { error: { code: 'INPUT_TOO_LONG' } }));
-        resolve(answer(200, { organizedText: D.tidy(text).text, suggestedTags: suggest(text) }));
+        /* The shared rule-based tidy can leave "think,." when a sentence ends on a comma; drop the stray comma. */
+        resolve(answer(200, { organizedText: D.tidy(text).text.replace(/[,;:]+(?=[.!?](?:\s|$))/g, ''), suggestedTags: suggest(text) }));
       }, 2400);
       signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); });
     });
