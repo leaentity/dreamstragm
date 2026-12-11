@@ -1,0 +1,22 @@
+# Render deploy (Blueprint). Data lives in each visitor's browser, so the service needs no disk or database.
+# Secrets are entered in Render's dashboard, never committed: OPENAI_API_KEY, OPENAI_MODEL, ACCESS_CODE.
+# Without ACCESS_CODE the app still works, in demo mode, and every AI endpoint stays off.
+services:
+  - type: web
+    name: dreamstragm
+    runtime: node
+    plan: free  # Free sleeps after 15 idle minutes (about a minute to wake). Starter does not sleep.
+    buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile --prod
+    startCommand: node server/dev.cjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: ACCESS_CODE
+        sync: false

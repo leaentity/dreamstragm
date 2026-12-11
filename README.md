@@ -4,7 +4,9 @@ English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScr
 
 ## Which version is which
 
-- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated; add `?ai=live` to use the AI tidy-up through the server.
+- `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Voice and pictures are still simulated. Add `?ai=live` to use AI through the server for the tidy-up, the guide conversations and the reflection cards (each reply or card is one billed OpenAI call; the server needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env`). Without it a stand-in answers in the same shape and nothing is sent; `?fail=CODE` (or `?fail=card:CODE` for the card only, `?fail=1` for one failure) shows the error states.
+  On a public host, real AI is turned on per browser in **Settings → Real AI** with an access code: the server checks it against `ACCESS_CODE` (no AI call), and every AI endpoint refuses requests without it. With `HOST` set to a public address and no `ACCESS_CODE`, the AI endpoints stay off.
+  The app can be added to a phone's home screen (manifest, icons) and opens offline after one visit (`sw.js`, network first, never caches `/api/` or `/classic/`).
 - `/classic/` — the earlier version, kept with all of its features. It uses its own IndexedDB `dreamstragm-local`; most of this README below describes it.
 - `/explore/b/cta.html`, `avatars.html`, `patterns-layouts.html` — design comparison pages from the exploration.
 
@@ -71,3 +73,14 @@ The server uses `OPENAI_API_KEY` and defaults to `gpt-image-2.5-flare`. Set `OPE
 Open a dream, select **Explore this dream → Explore your dream → Freud, Jung or Folklore**, and send a message. The app sends the selected original dream and current conversation to OpenAI using the existing server-side key and text model. For originals above 8,000 characters, paste the excerpt you want to discuss. Each message supports up to 1,500 characters. A conversation supports 12 replies and can be reset with **Start again**.
 
 Chat lives in the open page, and reopening a guide or refreshing starts a new session. The fixed server prompt guides exploratory reflection and accepts the user's corrections. After at least one reply, choose **Generate reflection card** to review and edit a titled card with a dream detail, personal associations, a possible reading, its basis, a question and a dated fortune for cultural entertainment. Each guide has its own card design. Save the card to the dream or preview it as a local Circle post.
+
+## Deploying (Render)
+
+`render.yaml` describes the service. In Render: **New → Blueprint**, pick this repository, then fill in the three secrets when asked:
+
+- `OPENAI_API_KEY`: a separate key for the deployment, with a monthly budget limit set in OpenAI's settings
+- `OPENAI_MODEL`: e.g. `gpt-6-luna`
+- `ACCESS_CODE`: the code you give interviewers for Settings → Real AI (leave empty to keep the site demo-only)
+
+Render provides `PORT` and HTTPS. The free plan sleeps after 15 idle minutes; switch to a paid instance before sharing the link if the first open must be fast.
+

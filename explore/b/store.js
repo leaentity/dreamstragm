@@ -165,8 +165,8 @@
     async remove(id) { await store.deleteDream(id); refresh(); },
 
     /* A reflection card, kept under the dream (the 11.14 card shape: guide, date and fields). */
-    async addCard(id, guide, fields, date) {
-      await store.addCard(id, { god: guide, text: fields.reading || '', fields, date, isDemo: true });
+    async addCard(id, guide, fields, date, isDemo = true) {
+      await store.addCard(id, { god: guide, text: fields.reading || '', fields, date, isDemo });
       refresh(); return D.byId(id);
     },
 

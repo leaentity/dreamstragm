@@ -341,7 +341,7 @@
 
   /* Where kept dreams live, said plainly. */
   function storeNote() {
-    const base = BAI.live ? 'Demo — voice and pictures are simulated; tidy-up uses AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.';
+    const base = BAI.live ? 'Demo — voice and pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.';
     /* Each sentence is translated on its own, so every combination reads in both languages. */
     return sentences(base, P.get('empty') === '1' ? 'Empty-archive demo: nothing is kept.' : !BStore.persistent ? 'This browser blocked local storage, so dreams reset on refresh.' : 'Dreams you keep stay in this browser.');
   }
@@ -877,7 +877,7 @@
     const btn = sheetEl.querySelector('[data-a="deleteYes"]'); if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
     try {
       await BStore.remove(id);
-      closeSheet(); chat = null; cardDraft = null; picDrafts.delete(id); curId = null; go('archive'); toast('Deleted from this browser');
+      closeSheet(); dropChat(); picDrafts.delete(id); curId = null; go('archive'); toast('Deleted from this browser');
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = 'Delete'; }
       toast([e.message || 'Could not delete.', 'Nothing was removed.']);
@@ -886,6 +886,16 @@
 
   /* Backup and restore (11.14 format). The file is made in the browser; restoring asks first. */
   let restorePending = null;
+  /* Real AI sheet: checking a code, and what went wrong last time. */
+  let aiBusy = false, aiNote = '';
+  const AI_CODE_ERR = { ACCESS_REQUIRED: 'That code didn’t work. Check it and try again.', RATE_LIMITED: 'Too many tries. Wait a few minutes, then try again.',
+    MISSING_CONFIG: 'Real AI isn’t available on this server.', UNAVAILABLE: 'Couldn’t reach the server. Check your connection and try again.' };
+  async function aiOn() {
+    if (aiBusy) return; const v = document.getElementById('aiCode')?.value || '';
+    aiBusy = true; aiNote = ''; openSheet('ai');
+    try { await BAI.useCode(v); aiBusy = false; closeSheet(); render(); toast('Real AI is on'); }
+    catch (e) { aiBusy = false; aiNote = AI_CODE_ERR[e.code] || AI_CODE_ERR.UNAVAILABLE; openSheet('ai'); const box = document.getElementById('aiCode'); if (box) { box.value = v; box.focus(); } }
+  }
   async function backupNow() {
     const b = sheetEl.querySelector('[data-a="backupNow"]'); if (b) { b.disabled = true; b.textContent = 'Preparing…'; }
     try {
@@ -916,7 +926,7 @@
     const b = sheetEl.querySelector('[data-a="restoreYes"]'); if (b) { b.disabled = true; b.textContent = 'Restoring…'; }
     try {
       await BStore.restore(restorePending.text);
-      restorePending = null; closeSheet(); ed = null; pub = null; chat = null; cardDraft = null; picDrafts.clear(); curId = null;
+      restorePending = null; closeSheet(); ed = null; pub = null; dropChat(); picDrafts.clear(); curId = null;
       go('home'); toast(I18n.t('Restored {what} from the backup', { what: plural(D.dreams.length, 'dream', 'dreams') }));
     } catch (e) {
       if (b && b.isConnected) { b.disabled = false; b.textContent = 'Replace'; }
@@ -974,8 +984,23 @@
   };
   /* Fixed lines for the card's fortune, picked by date. Shown as a demo, for fun. */
   const FORTUNES = ['A small door opens where you did not expect one.', 'Keep a little light on for someone today.', 'Something you set down will be easy to pick up again.', 'Go slowly near water; listen more than you speak.', 'An old friend’s name may come up — answer it kindly.'];
-  const CHAT_LIMIT = 12;
+  const CHAT_LIMIT = GuideAI.MAX_TURNS;
   let chat = null, cardDraft = null;
+  /* Live (?ai=live) asks the server's guides; otherwise the stand-in below answers in the same shape. */
+  const GAI = GuideAI.create({ live: () => BAI.live, fetcher: BAI.fetch, fail: P.get('fail') || '', wait: D.reduced ? 300 : 1100 });
+  const dreamText = d => (d.body || d.original || '').trim();
+  /* What went wrong, in words; codes that need a server change share one line. */
+  const SETUP = 'The AI guide isn’t set up on this server yet.';
+  const CHAT_ERR = { TIMEOUT: 'The guide took too long to answer.', RATE_LIMITED: 'The guide is busy. Wait a moment, then try again.',
+    INPUT_TOO_LONG: 'Keep each answer within 1,500 characters.', DREAM_TOO_LONG: 'This dream is too long for the guide: 8,000 characters at most.',
+    CHAT_LIMIT: 'This conversation has reached 12 answers. Make a card, or start again.', REFUSED: 'The guide can’t answer this. Change your words and send again.',
+    BILLING_REQUIRED: 'The AI account needs more credit.', ACCESS_REQUIRED: 'Real AI needs a valid access code. Check it in Settings.', MISSING_CONFIG: SETUP, AUTH_FAILED: SETUP, MODEL_UNAVAILABLE: SETUP, CONFIG_INVALID: SETUP };
+  const chatError = code => CHAT_ERR[code] || 'The guide didn’t answer.';
+  /* Leaving the dream or starting over stops anything still on its way. */
+  function dropChat() { chat?.ctrl?.abort(); cardDraft?.ctrl?.abort(); chat = null; cardDraft = null; }
+  const newChat = (dreamId, guide) => ({ dreamId, guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[guide].opener) }], typing: '' });
+  /* Answers that got a reply (a failed or waiting one does not count yet). */
+  const answered = c => c.msgs.filter(m => m.who === 'you' && !m.failed).length - (c.waiting ? 1 : 0);
 
   /* A short piece of your own reply, and an image word from it (or from the dream), for the next question. */
   function shortBit(text) {
@@ -999,32 +1024,35 @@
       <h1 class="g-h">Choose a guide</h1>
       <div class="guides">${Object.entries(GUIDES).map(([k, g]) => `
         <button class="gcard" data-a="guide:${k}" style="--gc:${g.c}">${AV === 'orb' ? '<span class="orb" aria-hidden="true"></span>' : `<span class="av av-${AV}">${GuideArt.draw(AV, k, g.c)}</span>`}<span><b>${k}</b><span>${g.line}</span></span></button>`).join('')}</div>
-      <p class="note">Perspectives inspired by these traditions, not the people themselves. Demo: replies are questions built from your own words; nothing is sent anywhere.</p>`;
+      <p class="note">${GAI.live ? 'Perspectives inspired by these traditions, not the people themselves. Replies are written by AI (OpenAI) from this dream and your answers, sent through this app’s server.' : 'Perspectives inspired by these traditions, not the people themselves. Demo: replies are questions built from your own words; nothing is sent anywhere.'}</p>`;
   }
 
   function room() {
-    const c = chat, g = GUIDES[c.guide], d = D.byId(c.dreamId), replies = c.msgs.filter(m => m.who === 'you').length, full = replies >= CHAT_LIMIT;
+    const c = chat, g = GUIDES[c.guide], d = D.byId(c.dreamId), replies = answered(c), full = replies >= CHAT_LIMIT && !c.failed;
     return `
       <header class="top"><button data-a="back:guides">‹ Guides</button><span>${c.guide}</span><button data-a="restart">Start again</button></header>
       <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
-      <p class="r-intro">${g.intro} <span>Demo · stays on this page and is cleared when you leave the dream.</span></p>
+      <p class="r-intro">${g.intro} <span>${GAI.live ? 'AI replies through this app’s server · cleared when you leave the dream.' : 'Demo · stays on this page and is cleared when you leave the dream.'}</span></p>
       <details class="r-dream"><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary><p translate="no">${esc(d.body || d.original)}</p></details>
-      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}<p translate="no">${esc(m.text)}</p></div>`).join('')}
+      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}${m.failed ? ' failed' : ''}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}<p translate="no">${esc(m.text)}</p>${m.failed ? '<small class="unsent">Not sent</small>' : ''}</div>`).join('')}
         ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
-      ${full ? `<p class="note">This conversation has reached ${CHAT_LIMIT} replies. Start again to continue.</p>` : `
+      ${c.failed ? `<div class="chaterr" role="alert"><p>${esc(I18n.t(chatError(c.failed.code)))}</p><div class="row">${c.failed.retry ? '<button class="pill" data-a="retryReply">Try again</button>' : ''}<button class="${c.failed.retry ? 'tlink' : 'pill'}" data-a="editFailed">Edit your answer</button></div></div>`
+        : full ? `<p class="note">${esc(I18n.t(chatError('CHAT_LIMIT')))}</p>` : `
+      ${c.note ? `<p class="note" role="alert">${esc(I18n.t(c.note))}</p>` : ''}
       <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
         ${c.waiting ? `<button class="tlink" data-a="cancelReply">Cancel</button>` : `<button class="pill" data-a="send">Send</button>`}</div>`}
-      ${replies ? `<div class="row"><button class="pill big" data-a="makeCard" ${c.waiting ? 'disabled' : ''}>Make a reflection card</button></div>` : ''}`;
+      ${replies > 0 ? `<div class="row"><button class="pill big" data-a="makeCard" ${c.waiting ? 'disabled' : ''}>Make a reflection card</button></div>` : ''}`;
   }
 
   /* The card face: guide colour, the dream's petals as a stamp, and only the parts that are filled in. */
   const CARD_PARTS = [['detail', 'Dream detail'], ['association', 'Your associations'], ['reading', 'One possible reading'], ['basis', 'What supports it'], ['question', 'A question to keep']];
   function cardFace(card, d) {
-    const g = GUIDES[card.guide] || GUIDES.Freud, f = card.fields;
+    const g = GUIDES[card.guide] || GUIDES.Freud, f = card.fields, ai = card.ai ?? card.isDemo === false;
     return `<article class="rcard" style="--gc:${g.c}">
       <header><span class="stamp" aria-hidden="true">${I.petals(d)}</span><small>${card.guide} · ${g.sub}</small><h3${f.title ? ' translate="no"' : ''}>${esc(f.title || 'Reflection')}</h3><time>${long(card.date)}</time></header>
       ${CARD_PARTS.filter(([k]) => (f[k] || '').trim()).map(([k, l]) => `<section><h4>${l}</h4><p translate="no">${esc(f[k])}</p></section>`).join('')}
-      ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>for fun · demo line</small></h4><p translate="no">${esc(f.fortune)}</p></section>` : ''}
+      ${(f.fortune || '').trim() ? `<section class="fortune"><h4>Today’s fortune <small>${ai ? 'for fun' : 'for fun · demo line'}</small></h4><p translate="no">${esc(f.fortune)}</p></section>` : ''}
+      ${ai ? '<footer class="rsrc">Drafted with AI</footer>' : ''}
     </article>`;
   }
   /* What a card needs before it can be kept; the reading is optional. */
@@ -1042,53 +1070,92 @@
     updateCard('reading', ta.value);
   }
   function cardV() {
-    const c = cardDraft, d = D.byId(c.dreamId), f = c.fields, missing = cardMissing(f);
+    const c = cardDraft, d = D.byId(c.dreamId);
+    const head = `<header class="top"><button data-a="leaveCard">‹ Conversation</button><span>Reflection card</span></header><div class="stage short" id="stage"></div>`;
+    if (!c.fields && !c.error) return `${head}
+      <section class="paper"><div class="drafting" role="status"><b>Drafting your card…</b><span>${GAI.live ? 'AI · from this conversation, through this app’s server' : 'Stand-in · from your own words, nothing sent'}</span></div>
+        <div class="row"><button class="tlink" data-a="leaveCard">Cancel</button></div></section>`;
+    if (!c.fields) return `${head}
+      <section class="paper"><p class="notice" role="alert"><b>${esc(I18n.t(chatError(c.error.code)))}</b>Your conversation is still here.</p>
+        <div class="row">${c.error.retry ? '<button class="pill big" data-a="retryCard">Try again</button>' : ''}<button class="${c.error.retry ? 'tlink' : 'pill big'}" data-a="rulesCard">Fill it in from my words</button><button class="tlink" data-a="leaveCard">Back to the conversation</button></div></section>`;
+    const f = c.fields, missing = cardMissing(f);
     const field = (k, label, ph, hint, after = '') => `<label class="cf"><span>${label}${hint ? ` <small>${hint}</small>` : ''}</span><textarea data-c="${k}" rows="${k === 'title' ? 1 : 3}" maxlength="${k === 'title' ? 80 : 400}" placeholder="${ph}">${esc(f[k] || '')}</textarea></label>${after}`;
     const starters = `<div class="chips starters" role="group" aria-label="${I18n.t('Start the reading with')}">${READ_STARTERS.map((s, i) => `<button class="chip x" data-a="starter:${i}">${s}</button>`).join('')}</div>`;
     return `
-      <header class="top"><button data-a="back:room">‹ Conversation</button><span>Reflection card</span></header>
-      <div class="stage short" id="stage"></div>
+      ${head}
       <div id="cardface">${cardFace(c, d)}</div>
       <section class="paper cedit">
+        ${c.ai ? '<p class="note" style="margin-top:0">Drafted by AI from this conversation. Change anything before you keep it.</p>' : ''}
         ${field('title', 'Card title', 'A name for this card')}
         ${field('detail', 'Dream detail', 'A moment or image from the dream')}
         ${field('association', 'Your associations', 'What it brings to mind')}
         ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'optional', starters)}
         ${field('basis', 'What supports it', 'What in the dream or your answers points there', 'optional')}
         ${field('question', 'A question to keep', 'Something to carry into today')}
-        ${field('fortune', 'Today’s fortune', 'A line for fun', 'demo line, for fun')}
+        ${field('fortune', 'Today’s fortune', 'A line for fun', c.ai ? 'for fun' : 'demo line, for fun')}
         <div class="row"><button class="pill big" data-a="keepCard" id="keepCard" ${missing.length ? 'disabled' : ''}>Keep with this dream</button><button class="tlink" data-a="toCircle">Share to Circle</button></div>
         <p class="note" id="cardMissing">${missingText(missing)}</p>
       </section>`;
   }
   function startCard() {
-    const c = chat, d = D.byId(c.dreamId), yours = c.msgs.filter(m => m.who === 'you').map(m => m.text.trim());
+    const c = chat; if (!c || c.waiting || answered(c) < 1) return;
+    cardDraft = { dreamId: c.dreamId, guide: c.guide, date: D.today, ai: GAI.live, fields: null, error: null };
+    go('card'); draftCard();
+  }
+  async function draftCard() {
+    const k = cardDraft, c = chat; if (!k || !c || k.ctrl) return;
+    const d = D.byId(k.dreamId), ctrl = k.ctrl = new AbortController(); k.error = null; if (view === 'card') render();
+    try {
+      const f = await GAI.card({ guide: k.guide, dream: dreamText(d), msgs: c.msgs, signal: ctrl.signal, standIn: () => rulesCard(c, d) });
+      if (cardDraft !== k || k.ctrl !== ctrl) return;
+      k.fields = f; k.date = D.today;
+    } catch (e) {
+      if (cardDraft !== k || k.ctrl !== ctrl || GuideAI.isCancel(e)) return;
+      k.error = { code: e.code || 'UNAVAILABLE', retry: !!e.retry };
+    } finally {
+      if (cardDraft === k && k.ctrl === ctrl) { k.ctrl = null; if (view === 'card') render(); }
+    }
+  }
+  /* The stand-in's card: your own words and the dream's, placed by rule; the reading is left for you. */
+  function rulesCard(c, d) {
+    const yours = c.msgs.filter(m => m.who === 'you' && !m.failed).map(m => m.text.trim());
     const asked = c.msgs.filter(m => m.who === 'guide').map(m => m.text), text = d.body || d.original;
     /* Detail: the dream's own sentence that holds the image you talked about. */
     const img = imageWord(yours[0] || '', text).toLowerCase(), sentences = D.tidy(text).sentences;
     const detail = sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
-    cardDraft = { dreamId: c.dreamId, guide: c.guide, date: D.today, fields: {
-      title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
-      question: (asked[asked.length - 1] || '').slice(0, 400), fortune: I18n.t(FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length]) } };
-    go('card');
+    return { title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
+      question: (asked[asked.length - 1] || '').slice(0, 400), fortune: I18n.t(FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length]) };
   }
   async function keepCard() {
     const c = cardDraft; if (!c) return;
     const fields = {}; for (const [k, v] of Object.entries(c.fields)) { const t = v.trim(); if (t) fields[k] = t; }
-    try { await BStore.addCard(c.dreamId, c.guide, fields, c.date); }
+    try { await BStore.addCard(c.dreamId, c.guide, fields, c.date, !c.ai); }
     catch (e) { toast(e.message || 'The card could not be kept.'); return; }
     cardDraft = null; chat = null; field.clearThreads(); curId = c.dreamId; go('detail');
     toast('Kept with this dream'); document.getElementById('reflections')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
   }
   function sendReply() {
-    const c = chat, box = document.getElementById('say'), text = (box?.value || '').trim(); if (!c || !text || c.waiting) return;
-    c.msgs.push({ who: 'you', text }); c.typing = ''; c.waiting = true; field.kick = .8; renderRoom();
-    /* A short pause, so it reads as a turn; a cancelled reply simply never arrives. */
-    const my = c.turn = (c.turn || 0) + 1;
-    setTimeout(() => {
-      if (chat !== c || c.turn !== my || !c.waiting) return;
-      c.waiting = false; c.msgs.push({ who: 'guide', text: demoReply(c, text), demo: true }); field.kick = 1; if (view === 'room') renderRoom(true);
-    }, D.reduced ? 300 : 1100);
+    const c = chat, box = document.getElementById('say'), raw = box?.value || '', text = raw.trim(); if (!c || !text || c.waiting || c.failed) return;
+    /* Too long never leaves the page: the words stay in the box to shorten. */
+    if (text.length > GuideAI.MAX_MESSAGE) { c.typing = raw; c.note = chatError('INPUT_TOO_LONG'); renderRoom(true); return; }
+    c.msgs.push({ who: 'you', text }); c.typing = ''; c.note = '';
+    ask(c, text);
+  }
+  /* Sends the last answer and waits. Only a reply that arrives adds anything; a failed answer stays, marked, to retry or edit. */
+  async function ask(c, text) {
+    const ctrl = c.ctrl = new AbortController();
+    c.waiting = true; field.kick = .8; renderRoom();
+    try {
+      const reply = await GAI.reply({ guide: c.guide, dream: dreamText(D.byId(c.dreamId)), msgs: c.msgs, signal: ctrl.signal, standIn: () => demoReply(c, text) });
+      if (chat !== c || c.ctrl !== ctrl) return;
+      c.msgs.push({ who: 'guide', text: reply, demo: !GAI.live }); field.kick = 1;
+    } catch (e) {
+      if (chat !== c || c.ctrl !== ctrl || GuideAI.isCancel(e)) return;
+      const last = c.msgs[c.msgs.length - 1]; if (last?.who === 'you') last.failed = true;
+      c.failed = { code: e.code || 'UNAVAILABLE', retry: !!e.retry };
+    } finally {
+      if (chat === c && c.ctrl === ctrl) { c.ctrl = null; c.waiting = false; if (view === 'room') renderRoom(true); }
+    }
   }
   function renderRoom(focus) {
     render(); const m = document.getElementById('msgs');
@@ -1385,6 +1452,7 @@
     }
     if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
         <button class="pill light" data-a="sheet:lang">Language · ${I18n.locale() === 'zh-CN' ? '简体中文' : 'English'}</button>
+        <button class="pill light" data-a="sheet:ai">${BAI.live ? 'Real AI · On' : 'Real AI · Off'}</button>
         <button class="pill light" data-a="sheet:backup">Backup &amp; restore</button>
         <button class="pill light" data-a="sheet:privacy">Privacy</button>
         <button class="pill light" data-a="sheet:reset">Start over with sample dreams</button></div>`;
@@ -1392,6 +1460,15 @@
         <button aria-pressed="${I18n.locale() === 'en'}" data-a="setLang:en" lang="en">English</button>
         <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
+    /* Real AI: a code from the app's owner turns it on in this browser; the server checks it without any AI call. */
+    if (kind === 'ai') body = BAI.hasCode() ? `<h3>Real AI</h3>
+      <p>Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
+      <div class="list"><button class="pill light" data-a="aiOff">Turn off real AI</button></div>`
+      : BAI.live ? `<h3>Real AI</h3><p>Real AI is on for this visit (?ai=live).</p>` : `<h3>Real AI</h3>
+      <p>Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.</p>
+      <span class="lbl">Access code</span><input class="datepick" id="aiCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Access code">
+      <div class="row"><button class="pill big" data-a="aiOn" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Checking…' : 'Turn on'}</button></div>
+      ${aiNote ? `<p class="note" role="alert">${esc(I18n.t(aiNote))}</p>` : ''}`;
     if (kind === 'backup') body = `<h3>Backup &amp; restore</h3>
       <p>Keep the file private: it contains your dreams.</p>
       <div class="row"><button class="pill big" data-a="backupNow">Download backup</button></div>
@@ -1402,7 +1479,7 @@
       <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
     if (kind === 'privacy') body = `<h3>Privacy</h3>
       <p>Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.</p>
-      <p>${BAI.live ? 'When you tap Gather it, that note goes to OpenAI through this app’s server to be tidied; nothing else is sent. Voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.'}</p>
+      <p>${BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Voice and pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.'}</p>
       <p class="note">Clearing this browser’s data removes them. Download a backup if you want to keep them.</p>`;
     if (kind === 'history' && d) {
       const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
@@ -1599,24 +1676,31 @@
       case 'paint': paint(curId); break;
       case 'sheet': openSheet(v); break;
       case 'when': setWhen(v); break;
-      case 'interpret': chat = null; cardDraft = null; go('guides'); break;
+      case 'interpret': dropChat(); go('guides'); break;
       case 'guide': {
-        if (!chat || chat.guide !== v || chat.dreamId !== curId) { chat = { dreamId: curId, guide: v, msgs: [{ who: 'guide', text: I18n.t(GUIDES[v].opener) }], typing: '' }; }
+        if (!chat || chat.guide !== v || chat.dreamId !== curId) { dropChat(); chat = newChat(curId, v); }
         field.clearThreads(); field.addThread(GUIDES[v].c); go('room'); break;
       }
       case 'send': sendReply(); break;
-      case 'cancelReply': if (chat) { chat.waiting = false; chat.turn++; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
+      case 'cancelReply': if (chat?.waiting) { chat.ctrl?.abort(); chat.ctrl = null; chat.waiting = false; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
+      case 'retryReply': if (chat?.failed) { const last = chat.msgs[chat.msgs.length - 1]; chat.failed = null; last.failed = false; ask(chat, last.text); } break;
+      case 'editFailed': if (chat?.failed) { const last = chat.msgs.pop(); chat.failed = null; chat.typing = last?.text || ''; renderRoom(true); } break;
       case 'restart': if (chat && chat.msgs.length > 1) openSheet('restart'); break;
-      case 'restartYes': closeSheet(); chat = { dreamId: chat.dreamId, guide: chat.guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[chat.guide].opener) }], typing: '' }; renderRoom(); break;
+      case 'restartYes': { closeSheet(); const { dreamId, guide } = chat; dropChat(); chat = newChat(dreamId, guide); renderRoom(); break; }
       case 'makeCard': startCard(); break;
+      case 'retryCard': draftCard(); break;
+      case 'rulesCard': if (cardDraft && !cardDraft.ctrl && chat) { cardDraft.fields = rulesCard(chat, D.byId(cardDraft.dreamId)); cardDraft.ai = false; cardDraft.error = null; render(); } break;
+      case 'leaveCard': if (cardDraft?.ctrl) { cardDraft.ctrl.abort(); cardDraft = null; } go('room'); break;
       case 'keepCard': keepCard(); break;
       case 'starter': addStarter(v); break;
       case 'viewCard': openSheet('card', v); break;
-      case 'back': if (v === 'detail') { chat = null; cardDraft = null; field.clearThreads(); } go(v); break;
+      case 'back': if (v === 'detail') { dropChat(); field.clearThreads(); } go(v); break;
       case 'shared': closeSheet(); toast('Demo — nothing was sent'); break;
       case 'soon': toast('Same as the current app'); break;
       case 'setLang': I18n.set(v); closeSheet(); render(); openSheet('lang'); break;
       case 'backupNow': backupNow(); break;
+      case 'aiOn': aiOn(); break;
+      case 'aiOff': BAI.forgetCode(); aiNote = ''; closeSheet(); render(); toast('Real AI is off'); break;
       case 'restoreYes': restoreNow(); break;
       case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
       case 'close': closeSheet(); break;
@@ -1671,6 +1755,7 @@
     if (e.key === 'Escape') closeSheet();
     if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'xname' && e.key === 'Enter') { e.preventDefault(); addExtra(); }
+    if (e.target.id === 'aiCode' && e.key === 'Enter') { e.preventDefault(); aiOn(); }
     if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendReply(); }
     if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
   });
