@@ -44,15 +44,17 @@
     if (messages.some(m => m.content.length > (m.role === 'user' ? MAX_MESSAGE : MAX_REPLY))) throw failure('INPUT_TOO_LONG');
   }
 
-  function create({ live = false, fetcher = (...a) => root.fetch(...a), fail = '', wait = 1100, timeout = TIMEOUT_MS } = {}) {
+  function create({ live: liveOpt = false, fetcher = (...a) => root.fetch(...a), fail = '', wait = 1100, timeout = TIMEOUT_MS } = {}) {
     let failedOnce = false;
+    /* live may be a function, so turning real AI on in Settings takes effect without reloading. */
+    const isLive = typeof liveOpt === 'function' ? liveOpt : () => liveOpt;
     const pause = (ms, signal) => new Promise((resolve, reject) => {
       const t = setTimeout(resolve, ms);
       signal?.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Cancelled', 'AbortError')); }, { once: true });
     });
 
     async function call(path, body, signal, standIn) {
-      if (!live) {
+      if (!isLive()) {
         await pause(wait, signal);
         const forCard = path.endsWith('/card'), code = fail.startsWith('card:') ? (forCard ? fail.slice(5) : '') : fail;
         if (code === '1' && !failedOnce) { failedOnce = true; throw failure('UNAVAILABLE'); }
@@ -78,7 +80,7 @@
     }
 
     return {
-      live,
+      get live() { return isLive(); },
       /* One guide reply. standIn() returns the stand-in's line. */
       async reply({ guide, dream, msgs, signal, standIn }) {
         const req = { guide, dream, messages: history(msgs) };

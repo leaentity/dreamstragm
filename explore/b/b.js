@@ -886,6 +886,16 @@
 
   /* Backup and restore (11.14 format). The file is made in the browser; restoring asks first. */
   let restorePending = null;
+  /* Real AI sheet: checking a code, and what went wrong last time. */
+  let aiBusy = false, aiNote = '';
+  const AI_CODE_ERR = { ACCESS_REQUIRED: 'That code didn’t work. Check it and try again.', RATE_LIMITED: 'Too many tries. Wait a few minutes, then try again.',
+    MISSING_CONFIG: 'Real AI isn’t available on this server.', UNAVAILABLE: 'Couldn’t reach the server. Check your connection and try again.' };
+  async function aiOn() {
+    if (aiBusy) return; const v = document.getElementById('aiCode')?.value || '';
+    aiBusy = true; aiNote = ''; openSheet('ai');
+    try { await BAI.useCode(v); aiBusy = false; closeSheet(); render(); toast('Real AI is on'); }
+    catch (e) { aiBusy = false; aiNote = AI_CODE_ERR[e.code] || AI_CODE_ERR.UNAVAILABLE; openSheet('ai'); const box = document.getElementById('aiCode'); if (box) { box.value = v; box.focus(); } }
+  }
   async function backupNow() {
     const b = sheetEl.querySelector('[data-a="backupNow"]'); if (b) { b.disabled = true; b.textContent = 'Preparing…'; }
     try {
@@ -977,14 +987,14 @@
   const CHAT_LIMIT = GuideAI.MAX_TURNS;
   let chat = null, cardDraft = null;
   /* Live (?ai=live) asks the server's guides; otherwise the stand-in below answers in the same shape. */
-  const GAI = GuideAI.create({ live: BAI.live, fail: P.get('fail') || '', wait: D.reduced ? 300 : 1100 });
+  const GAI = GuideAI.create({ live: () => BAI.live, fetcher: BAI.fetch, fail: P.get('fail') || '', wait: D.reduced ? 300 : 1100 });
   const dreamText = d => (d.body || d.original || '').trim();
   /* What went wrong, in words; codes that need a server change share one line. */
   const SETUP = 'The AI guide isn’t set up on this server yet.';
   const CHAT_ERR = { TIMEOUT: 'The guide took too long to answer.', RATE_LIMITED: 'The guide is busy. Wait a moment, then try again.',
     INPUT_TOO_LONG: 'Keep each answer within 1,500 characters.', DREAM_TOO_LONG: 'This dream is too long for the guide: 8,000 characters at most.',
     CHAT_LIMIT: 'This conversation has reached 12 answers. Make a card, or start again.', REFUSED: 'The guide can’t answer this. Change your words and send again.',
-    BILLING_REQUIRED: 'The AI account needs more credit.', MISSING_CONFIG: SETUP, AUTH_FAILED: SETUP, MODEL_UNAVAILABLE: SETUP, CONFIG_INVALID: SETUP };
+    BILLING_REQUIRED: 'The AI account needs more credit.', ACCESS_REQUIRED: 'Real AI needs a valid access code. Check it in Settings.', MISSING_CONFIG: SETUP, AUTH_FAILED: SETUP, MODEL_UNAVAILABLE: SETUP, CONFIG_INVALID: SETUP };
   const chatError = code => CHAT_ERR[code] || 'The guide didn’t answer.';
   /* Leaving the dream or starting over stops anything still on its way. */
   function dropChat() { chat?.ctrl?.abort(); cardDraft?.ctrl?.abort(); chat = null; cardDraft = null; }
@@ -1442,6 +1452,7 @@
     }
     if (kind === 'settings') body = `<h3>Settings</h3><div class="list">
         <button class="pill light" data-a="sheet:lang">Language · ${I18n.locale() === 'zh-CN' ? '简体中文' : 'English'}</button>
+        <button class="pill light" data-a="sheet:ai">${BAI.live ? 'Real AI · On' : 'Real AI · Off'}</button>
         <button class="pill light" data-a="sheet:backup">Backup &amp; restore</button>
         <button class="pill light" data-a="sheet:privacy">Privacy</button>
         <button class="pill light" data-a="sheet:reset">Start over with sample dreams</button></div>`;
@@ -1449,6 +1460,15 @@
         <button aria-pressed="${I18n.locale() === 'en'}" data-a="setLang:en" lang="en">English</button>
         <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
+    /* Real AI: a code from the app's owner turns it on in this browser; the server checks it without any AI call. */
+    if (kind === 'ai') body = BAI.hasCode() ? `<h3>Real AI</h3>
+      <p>Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
+      <div class="list"><button class="pill light" data-a="aiOff">Turn off real AI</button></div>`
+      : BAI.live ? `<h3>Real AI</h3><p>Real AI is on for this visit (?ai=live).</p>` : `<h3>Real AI</h3>
+      <p>Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.</p>
+      <span class="lbl">Access code</span><input class="datepick" id="aiCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Access code">
+      <div class="row"><button class="pill big" data-a="aiOn" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Checking…' : 'Turn on'}</button></div>
+      ${aiNote ? `<p class="note" role="alert">${esc(I18n.t(aiNote))}</p>` : ''}`;
     if (kind === 'backup') body = `<h3>Backup &amp; restore</h3>
       <p>Keep the file private: it contains your dreams.</p>
       <div class="row"><button class="pill big" data-a="backupNow">Download backup</button></div>
@@ -1679,6 +1699,8 @@
       case 'soon': toast('Same as the current app'); break;
       case 'setLang': I18n.set(v); closeSheet(); render(); openSheet('lang'); break;
       case 'backupNow': backupNow(); break;
+      case 'aiOn': aiOn(); break;
+      case 'aiOff': BAI.forgetCode(); aiNote = ''; closeSheet(); render(); toast('Real AI is off'); break;
       case 'restoreYes': restoreNow(); break;
       case 'resetPreview': BStore.reset().catch(e => toast(e.message || 'Could not reset.')); break;
       case 'close': closeSheet(); break;
@@ -1733,6 +1755,7 @@
     if (e.key === 'Escape') closeSheet();
     if (e.target.id === 'dtitle' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'xname' && e.key === 'Enter') { e.preventDefault(); addExtra(); }
+    if (e.target.id === 'aiCode' && e.key === 'Enter') { e.preventDefault(); aiOn(); }
     if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendReply(); }
     if (e.target.id === 'dimp' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zoom(D.byId(curId)); }
   });
