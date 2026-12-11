@@ -36,8 +36,8 @@
 </header>
 <div class="grid">
   <div class="col"><h2>之前 · 一条长页</h2><p>五个部分从上到下排开，标题样式都一样。内容多了以后，后面的部分要滚很久才看到，也分不清哪部分更重要。</p><iframe data-pl="long" title="之前的规律页"></iframe></div>
-  <div class="col"><h2>方案 1 · 分页</h2><p>顶部一排分段按钮：又一次 · 类型 · 线索 · 图例，数字是每部分有几项。<b>一次只看一部分</b>，最不拥挤；代价是看不到全貌，要自己点过去。</p><iframe data-pl="tabs" title="方案 1 分页"></iframe></div>
-  <div class="col"><h2>方案 2 · 总览 + 卡片（已采用）</h2><p>最上面三个数字：几组梦有相同的词、标记了几个梦、出现最多的线索，点一下跳到对应卡片。每部分是一张卡片，<b>图例和其他词收进最下面的折叠区</b>。一眼看到全貌，最像一份小报告。</p><iframe data-pl="" title="方案 2 总览加卡片，已采用"></iframe></div>
+  <div class="col"><h2>方案 1 · 分页</h2><p>顶部一排分段按钮：共同点 · 类型 · 标签 · 图例，数字是每部分有几项。<b>一次只看一部分</b>，最不拥挤；代价是看不到全貌，要自己点过去。</p><iframe data-pl="tabs" title="方案 1 分页"></iframe></div>
+  <div class="col"><h2>方案 2 · 总览 + 卡片（已采用）</h2><p>最上面三个数字：几组梦有共同点、几个梦标了类型、最常见的标签，点一下跳到对应卡片。每部分是一张卡片，<b>图例和其他词收进最下面的折叠区</b>。一眼看到全貌，最像一份小报告。</p><iframe data-pl="" title="方案 2 总览加卡片，已采用"></iframe></div>
   <div class="col"><h2>方案 3 · 按问题分章</h2><p>每部分是一个问题（什么又出现了？是什么样的梦？），先用一句话给出<b>只含计数的事实</b>，再放图，“这是怎么算的”默认折叠。顶部目录滚动时一直停在上面。最好读，也最像在讲故事。</p><iframe data-pl="ask" title="方案 3 按问题分章"></iframe></div>
 </div>
 <script>
@@ -46,7 +46,7 @@
   function load() {
     document.body.classList.toggle('night', state.theme === 'night');
     document.querySelectorAll('iframe').forEach(f => {
-      const q = new URLSearchParams({ r: '80', at: 'patterns', theme: state.theme, lang: state.lang });
+      const q = new URLSearchParams({ r: '81', at: 'patterns', theme: state.theme, lang: state.lang });
       if (f.dataset.pl) q.set('pl', f.dataset.pl);
       f.src = './?' + q;
     });

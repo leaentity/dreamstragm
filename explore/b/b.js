@@ -452,19 +452,19 @@
         fact: marked ? (topTypes.length === 1 ? I18n.t('You marked {n} of {total} dreams. Most often: {t}.', { n: marked, total, t: I18n.t(topTypes[0].l) }) : I18n.t('You marked {n} of {total} dreams.', { n: marked, total })) : I18n.t('You have not marked any dreams yet.'),
         body: ty.rows.length ? `<div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'short' })}</em>`).join('')}<em>All</em>
           ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map((c, i) => `<i role="img" aria-label="${esc(D.fmt(ty.months[i] + '-01', { month: 'long' }))}: ${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>` : '' },
-      { id: 'threads', title: 'What comes up most', tab: 'Most common', ask: 'What comes up most?', count: rows.length,
-        badge: pl(rows.length, '1 kind', '{n} kinds'), tile: 'come up most', top: topThreads.map(r => r[0]),
-        sub: 'Each row is one kind of thing your dreams mention. The number is how many dreams mention it. Tap a row to see them.',
-        fact: rows.length ? I18n.t(topThreads.length === 1 ? '{k} appears in {c} of {n} dreams.' : '{k} each appear in {c} of {n} dreams.', { k: join(topThreads.slice(0, 3).map(r => r[0])), c: rows[0][1], n: total }) : I18n.t('Save a few dreams and what they mention will gather here.'),
+      { id: 'threads', title: 'Most common tags', tab: 'Tags', ask: 'Which tags come up most?', count: rows.length,
+        badge: pl(rows.length, '1 tag', '{n} tags'), tile: 'most common tags', top: topThreads.map(r => r[0]),
+        sub: 'Each row is a tag, with its own petal. The number is how many dreams have that tag. Tap a row to see them.',
+        fact: rows.length ? I18n.t(topThreads.length === 1 ? '{k} appears in {c} of {n} dreams.' : '{k} each appear in {c} of {n} dreams.', { k: join(topThreads.slice(0, 3).map(r => r[0])), c: rows[0][1], n: total }) : I18n.t('Save a few dreams and their tags will gather here.'),
         body: rows.length ? `<div class="trows">${rows.map(([k, c]) => `
           <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
           ${pthread === k ? strip(D.dreams.filter(d => I.threadsOf(d).includes(k))) : ''}`).join('')}</div>`
-          : `<p class="empty">Save a few dreams and what they mention will gather here.</p>` },
-      ...(others.length ? [{ id: 'other', title: 'Not sorted yet', minor: true,
-        sub: 'Things your dreams mention that are not in any petal family. Each gets a plain oval coloured from the word itself; the colour means nothing. You can sort one into a family when you edit a dream.',
+          : `<p class="empty">Save a few dreams and their tags will gather here.</p>` },
+      ...(others.length ? [{ id: 'other', title: 'Unsorted tags', minor: true,
+        sub: 'Tags that are not in any petal family yet. Each gets a plain oval coloured from the word itself; the colour means nothing. You can sort one into a family when you edit a dream.',
         body: `<div class="chips">${others.map(([k, c]) => `<span class="chip x">${I.swatch(k)}<span translate="no">${esc(k)}</span><small>${c}</small></span>`).join('')}</div>` }] : []),
       { id: 'key', title: 'Petal key', tab: 'Key', ask: 'How to read the petals', minor: true,
-        sub: 'Each kind of thing has its own petal shape. A petal only shows that a dream mentions it, not what it means.',
+        sub: 'Each tag family has its own petal shape. A petal only shows that a dream has that tag, not what it means.',
         body: `<div class="pkey">${Object.keys(I.THREAD).map(k => `<span class="${rows.some(r => r[0] === k) ? '' : 'unseen'}">${I.swatch(k)}${k}</span>`).join('')}</div>
           <p class="note">Faded ones have not appeared in your dreams yet. <a href="petals.html" target="_blank" rel="noopener">See every rule</a></p>` }
     ];
@@ -511,7 +511,7 @@
     const src = postSeed(p), img = p.imageId ? BStore.pictureUrl(p.imageId) : p.imgUrl || '';
     return `<article class="post${own ? ' own' : ''}${fresh ? ' fresh' : ''}">${I.petals(src)}<div>
       <p class="who"><b>${own ? 'You' : esc(p.name)}</b> · ${preview ? 'now' : own ? ago(p.at) : esc(p.when)}</p>
-      ${p.text ? `<p translate="no">${atify(esc(p.text))}</p>` : '<p class="dim">Shared threads only.</p>'}
+      ${p.text ? `<p translate="no">${atify(esc(p.text))}</p>` : '<p class="dim">Shared tags only.</p>'}
       ${threadChips(p.tags)}
       ${img ? `<img class="ppic" src="${img}" alt="Picture shared with this post">` : ''}
       ${p.card ? `<div class="pcard">${cardFace(p.card, src)}</div>` : ''}
@@ -595,20 +595,20 @@
           <button aria-pressed="${!pub.from}" data-a="pubSrc:"><span class="free" aria-hidden="true">✎</span><small>Free writing</small></button>
           ${D.dreams.filter(x => !x.unfinished).map(x => `<button aria-pressed="${pub.from === x.id}" data-a="pubSrc:${x.id}" aria-label="${esc(x.title || I18n.t('Untitled'))}, ${long(x.date)}">${I.art(x)}<small${x.title ? ' translate="no"' : ''}>${esc(x.title || 'Untitled')}</small></button>`).join('')}
         </div>
-        ${d ? `<span class="lbl">What to share</span><div class="seg"><button aria-pressed="${pub.mode === 'words'}" data-a="pubMode:words">Words</button><button aria-pressed="${pub.mode === 'threads'}" data-a="pubMode:threads">Threads only</button></div>` : ''}
+        ${d ? `<span class="lbl">What to share</span><div class="seg"><button aria-pressed="${pub.mode === 'words'}" data-a="pubMode:words">Words</button><button aria-pressed="${pub.mode === 'threads'}" data-a="pubMode:threads">Tags only</button></div>` : ''}
         ${pub.mode === 'words' ? `<span class="lbl">Public words · check for names and private details</span>
           <textarea class="reading edit" data-p="text" maxlength="2000" aria-label="Public words" placeholder="${d ? '' : 'Write what you would like to share.'}">${esc(pub.text)}</textarea>
           <div class="row" style="margin-top:4px"><button class="tlink" data-a="mention:pub">@ Mention a neighbour</button></div>
           <p class="note" id="pubNames">${namesNote(names.map(esc), d)}</p>`
-        : '<p class="note">Only the threads below are shared — none of your words.</p>'}
-        <span class="lbl">Threads to show</span>
+        : '<p class="note">Only the tags below are shared — none of your words.</p>'}
+        <span class="lbl">Tags to show</span>
         <div class="chips" id="pubThreads">${themes.length ? themes.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'}</div>
-        ${d && d.tags.some(t => !D.THEMES[t]) ? '<p class="note">People and places you added are never shared as threads.</p>' : ''}
+        ${d && d.tags.some(t => !D.THEMES[t]) ? '<p class="note">People and places you added are never shared as tags.</p>' : ''}
         ${d && d.pictures.length ? `<span class="lbl">Add a picture</span><div class="pickrow">${[{ id: '' }, ...d.pictures.slice().reverse()].map(p => p.id ? `<button aria-pressed="${pub.picId === p.id}" data-a="pubPic:${p.id}" aria-label="${p.style} picture"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}</small></button>` : `<button aria-pressed="${!pub.picId}" data-a="pubPic:"><span class="none">None</span></button>`).join('')}</div>` : ''}
         ${d && d.cards.length ? `<span class="lbl">Add a reflection card</span><div class="list">${[{ id: '' }, ...d.cards].map(c => c.id ? `<button class="pill light pickcard" aria-pressed="${pub.cardId === c.id}" data-a="pubCard:${c.id}">${c.guide} · ${esc(c.fields.title || 'Reflection')}</button>` : `<button class="pill light pickcard" aria-pressed="${!pub.cardId}" data-a="pubCard:">No card</button>`).join('')}</div>
           ${pub.cardId ? '<p class="note">The card goes as it is, including the dream detail and your associations. Check it in the preview.</p>' : ''}` : ''}
         <div class="row"><button class="pill big" data-a="pubPreview" id="pubGo" ${pubReady() ? '' : 'disabled'}>Preview what others see</button></div>
-        <p class="note" id="pubMsg">${pubReady() ? '' : pub.mode === 'words' ? 'Write a few words, or add a picture or card.' : 'Choose at least one thread, or add a picture or card.'}</p>
+        <p class="note" id="pubMsg">${pubReady() ? '' : pub.mode === 'words' ? 'Write a few words, or add a picture or card.' : 'Choose at least one tag, or add a picture or card.'}</p>
       </section>`;
   }
   function pubPreviewV() {
@@ -766,7 +766,7 @@
         : `<div class="reading" translate="no">${r.removed.length ? D.markFillers(d.text) : esc(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
         <div class="threads">
-          <div class="th-head"><span id="pv">${preview(d)}</span><p>Threads to keep · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="th-head"><span id="pv">${preview(d)}</span><p>Tags to keep · words that matched.<br>Your petals change as you choose.</p></div>
           <div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div>
         </div>
         <div class="extra" id="dtypes">${typeBlock(d)}</div>
@@ -810,7 +810,7 @@
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b${c.fields.title ? ' translate="no"' : ''}>${esc(c.fields.title || 'Reflection')}</b><span translate="no">${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s threads — not an interpretation.'}</p>`;
+      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
   }
 
 
@@ -848,7 +848,7 @@
         <textarea class="reading edit" data-e="text" aria-label="Dream text">${esc(ed.text)}</textarea>
         <p class="note">Saving keeps this as version ${next}. Your first words stay as you wrote them, and earlier versions stay in History.</p>
         <div class="threads">
-          <div class="th-head"><span id="pv">${preview(ed)}</span><p>Threads · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="th-head"><span id="pv">${preview(ed)}</span><p>Tags · words that matched.<br>Your petals change as you choose.</p></div>
           <div class="chips" id="edchips">${edThreads()}</div>
         </div>
         <div class="extra" id="dtypes">${typeBlock(ed)}</div>
@@ -943,7 +943,7 @@
   const stamp = iso => new Date(iso).toLocaleString(I18n.intl(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function markdown(d) {
     const L = [`# ${d.title || 'Untitled dream'}`, '', `Night of ${D.fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`];
-    if (d.tags.length) L.push(`Threads: ${d.tags.map(t => d.kinds[t] === 'person' || d.kinds[t] === 'place' ? `${t} (${d.kinds[t]})` : t).join(', ')}`);
+    if (d.tags.length) L.push(`Tags: ${d.tags.map(t => d.kinds[t] === 'person' || d.kinds[t] === 'place' ? `${t} (${d.kinds[t]})` : t).join(', ')}`);
     L.push('', `## The dream · version ${d.versions.length}`, '', d.body);
     if (xopt.original && d.original !== d.body) L.push('', '## Your first words', '', d.original);
     if (xopt.versions && earlier(d).length) {
@@ -1192,7 +1192,7 @@
     const from = document.getElementById('dimp').getBoundingClientRect();
     const z = document.createElement('div');
     z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture || picDrafts.has(d.id) ? 'Picture' : 'Imprint');
-    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s threads.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s tags.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
     document.body.append(z);
     const art = z.querySelector('svg'), to = art.getBoundingClientRect();
     const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
@@ -1407,7 +1407,7 @@
         <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
     if (kind === 'backup') body = `<h3>Backup &amp; restore</h3>
-      <p>A backup holds this preview’s dreams with their first words, every version, threads, pictures, reflection cards and your Circle posts. Keep the file private.</p>
+      <p>A backup holds this preview’s dreams with their first words, every version, tags, pictures, reflection cards and your Circle posts. Keep the file private.</p>
       <div class="row"><button class="pill big" data-a="backupNow">Download backup</button></div>
       <span class="lbl">Restore from a backup</span>
       <label class="pill light filepick"><input type="file" id="restoreFile" accept="application/json,.json"><span>Choose a backup file</span></label>
@@ -1425,7 +1425,7 @@
         <div class="hist">${d.versions.slice().reverse().map((v, i, all) => {
           const prev = all[i + 1], same = prev && prev.text === v.text, made = mark(v.n);
           return `<details${i === 0 ? ' open' : ''}><summary><b>Version ${v.n}</b>${i === 0 ? '<em>current</em>' : ''}<small>${stamp(v.at)}</small></summary>
-            ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or threads changed.</p>` : `<div class="htext" translate="no">${esc(v.text)}</div>`}
+            ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or tags changed.</p>` : `<div class="htext" translate="no">${esc(v.text)}</div>`}
             ${made.length ? `<p class="note">${I18n.t('Made from this version: {list}.', { list: made.join(I18n.t(', ')) })}</p>` : ''}</details>`; }).join('')}
           <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : 'as you wrote them'}</small></summary><div class="htext" translate="no">${esc(d.original)}</div></details></div>
         ${d.isDemo ? '<p class="note">Sample dream: version 1 is its rule-based gathered text.</p>' : ''}`;
