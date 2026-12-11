@@ -301,7 +301,7 @@
     const dft = S.draft, [big, sub] = greeting(), n = D.dreams.length, top = threadCounts()[0], held = D.dreams.find(d => d.unfinished);
     return `
       ${topBar()}
-      <div class="stage" id="stage">${showHint() ? '<p class="hint">touch the light — it moves with you</p>' : ''}</div>
+      <div class="stage" id="stage"></div>
       <p class="dateline">${long(D.today)}</p>
       <h1 class="q" aria-label="${esc(big)}"><span aria-hidden="true">${letters(big)}</span></h1>
       <p class="sub">${esc(sub)}</p>
@@ -379,15 +379,6 @@
         <button data-a="circle"><b>Circle</b><span>${cL}</span></button></nav>`;
   }
 
-  /* The "touch the light" hint is for the first visit only; remembered on this browser (not dream data). */
-  let hintDone = false;
-  function showHint() {
-    if (hintDone) return false;
-    hintDone = true;
-    let seen = false; try { seen = localStorage.getItem('ds-b-hint') === '1'; localStorage.setItem('ds-b-hint', '1'); } catch (e) { /* storage blocked: show once per load */ }
-    return P.get('hint') === '1' || !seen;
-  }
-
   /* 3b. Archive grouped by month, newest first. */
   function archive() {
     const months = [];
@@ -441,45 +432,46 @@
     return [
       { id: 'again', title: 'Dreams with things in common', tab: 'In common', ask: 'Which dreams have things in common?', count: again.length,
         badge: pl(again.length, '1 group', '{n} groups'), tile: again.length === 1 ? 'group with things in common' : 'groups with things in common',
-        sub: 'Dreams that mention at least two of the same things, such as a room and a door. Tap a dream to open it.',
+        sub: '',
         fact: again.length ? I18n.t('{n} dreams mention {w}.', { n: again[0].dreams.length, w: again[0].words.slice(0, 2).map(word).join(zh ? '、' : ' and ') }) : I18n.t('None yet. When two dreams mention two of the same things, they appear here.'),
         body: again.length ? again.map(g => `<div class="again"><p class="aw"><small>In common</small> <span translate="no">${g.words.slice(0, 5).map(w => esc(word(w))).join(' · ')}</span></p>
           ${strip(g.dreams)}<small>${I18n.t('{n} dreams', { n: g.dreams.length })} · ${span(g)}</small></div>`).join('')
           : `<p class="note">None yet. When two dreams mention two of the same things, they appear here.</p>` },
       { id: 'kinds', title: 'Dream types', tab: 'Types', ask: 'What kinds of dreams were they?', count: marked,
         badge: pl(marked, '1 marked', '{n} marked'), tile: marked === 1 ? 'dream marked with a type' : 'dreams marked with a type',
-        sub: ty.rows.length ? 'Only the types you chose yourself when saving or editing a dream, over the last six months. Each dot is one dream.' : 'No dreams marked yet. Open a dream, tap Edit, and choose under “What kind of dream?”.',
+        sub: ty.rows.length ? '' : 'No dreams marked yet. Open a dream, tap Edit, and choose under “What kind of dream?”.',
         fact: marked ? (topTypes.length === 1 ? I18n.t('You marked {n} of {total} dreams. Most often: {t}.', { n: marked, total, t: I18n.t(topTypes[0].l) }) : I18n.t('You marked {n} of {total} dreams.', { n: marked, total })) : I18n.t('You have not marked any dreams yet.'),
         body: ty.rows.length ? `<div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'short' })}</em>`).join('')}<em>All</em>
           ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map((c, i) => `<i role="img" aria-label="${esc(D.fmt(ty.months[i] + '-01', { month: 'long' }))}: ${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>` : '' },
       { id: 'threads', title: 'Most common tags', tab: 'Tags', ask: 'Which tags come up most?', count: rows.length,
         badge: pl(rows.length, '1 tag', '{n} tags'), tile: 'most common tags', top: topThreads.map(r => r[0]),
-        sub: 'Each row is a tag, with its own petal. The number is how many dreams have that tag. Tap a row to see them.',
+        sub: '',
         fact: rows.length ? I18n.t(topThreads.length === 1 ? '{k} appears in {c} of {n} dreams.' : '{k} each appear in {c} of {n} dreams.', { k: join(topThreads.slice(0, 3).map(r => r[0])), c: rows[0][1], n: total }) : I18n.t('Save a few dreams and their tags will gather here.'),
-        body: rows.length ? `<div class="trows">${rows.map(([k, c]) => `
-          <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em></button>
+        body: rows.length ? `<div class="trows"><div class="trhead" aria-hidden="true"><em>Dreams</em></div>${rows.map(([k, c]) => `
+          <button class="trow" data-a="pthread:${k}" aria-expanded="${pthread === k}" aria-label="${esc(I18n.t(k))}, ${esc(pl(c, '1 dream', '{n} dreams'))}">${I.swatch(k)}<b>${k}</b><span class="bar"><i style="width:${c / max * 100}%;background:${I.THREAD[k].c}"></i></span><em>${c}</em><span class="chev" aria-hidden="true">${CHEV}</span></button>
           ${pthread === k ? strip(D.dreams.filter(d => I.threadsOf(d).includes(k))) : ''}`).join('')}</div>`
           : `<p class="empty">Save a few dreams and their tags will gather here.</p>` },
       ...(others.length ? [{ id: 'other', title: 'Unsorted tags', minor: true,
-        sub: 'Tags that are not in any petal family yet. Each gets a plain oval coloured from the word itself; the colour means nothing. You can sort one into a family when you edit a dream.',
+        sub: '',
         body: `<div class="chips">${others.map(([k, c]) => `<span class="chip x">${I.swatch(k)}<span translate="no">${esc(k)}</span><small>${c}</small></span>`).join('')}</div>` }] : []),
       { id: 'key', title: 'Petal key', tab: 'Key', ask: 'How to read the petals', minor: true,
-        sub: 'Each tag family has its own petal shape. A petal only shows that a dream has that tag, not what it means.',
+        sub: 'A petal only shows that a dream has that tag, not what it means.',
         body: `<div class="pkey">${Object.keys(I.THREAD).map(k => `<span class="${rows.some(r => r[0] === k) ? '' : 'unseen'}">${I.swatch(k)}${k}</span>`).join('')}</div>
           <p class="note">Faded ones have not appeared in your dreams yet. <a href="petals.html" target="_blank" rel="noopener">See every rule</a></p>` }
     ];
   }
   function patterns() {
     const S = pSections(), by = Object.fromEntries(S.map(x => [x.id, x])), main = S.filter(x => !x.minor), minor = S.filter(x => x.minor);
-    const head = `<header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header><h1 class="ptitle">Patterns</h1><p class="sub pintro">What your saved dreams have in common, counted from what you wrote. Nothing here interprets them.</p>`;
-    const plain = x => `<h2 class="khead">${x.title}</h2><p class="sub">${x.sub}</p>${x.body}`;
+    const head = `<header class="top"><button data-a="home">‹ Home</button><span>Patterns</span></header><h1 class="ptitle">Patterns</h1>`;
+    const sub = x => x.sub ? `<p class="sub">${x.sub}</p>` : '';
+    const plain = x => `<h2 class="khead">${x.title}</h2>${sub(x)}${x.body}`;
     /* Option 1 · tabs: one section at a time, so each one has the whole screen. */
     if (PL === 'tabs') {
       const cur = by[ptab] ? ptab : 'again', panes = { key: minor };
       return `${head}<p class="psum">${I18n.t('{n} dreams kept', { n: D.dreams.length })}</p>
         <div class="ptabs" role="tablist">${[...main, by.key].map(x => `<button role="tab" aria-selected="${cur === x.id}" data-a="ptab:${x.id}">${x.tab}${x.id !== 'key' ? `<small>${x.count}</small>` : ''}</button>`).join('')}</div>
         <section class="ppane" role="tabpanel" aria-label="${esc(I18n.t(by[cur].title))}">
-          ${(panes[cur] || [by[cur]]).map(x => `${minor.length > 1 && cur === 'key' ? `<h2 class="khead">${x.title}</h2>` : ''}<p class="sub">${x.sub}</p>${x.body}`).join('')}</section>`;
+          ${(panes[cur] || [by[cur]]).map(x => `${minor.length > 1 && cur === 'key' ? `<h2 class="khead">${x.title}</h2>` : ''}${sub(x)}${x.body}`).join('')}</section>`;
     }
     /* Option 2 · overview (default): three numbers on top that jump to their cards; the key and other words fold away. */
     if (PL === 'cards') {
@@ -487,14 +479,14 @@
       return `${head}<div class="ptiles">
           ${[by.again, by.kinds].map(x => `<button data-a="pjump:${x.id}"><b>${x.count}</b><span>${x.tile}</span></button>`).join('')}
           <button data-a="pjump:threads">${t.top.length ? `<span class="sws">${t.top.slice(0, 3).map(k => I.swatch(k)).join('')}</span><b class="tw${t.top.length > 1 ? ' many' : ''}">${t.top.slice(0, 3).map(k => `<span>${k}</span>`).join(' · ')}${t.top.length > 3 ? ` +${t.top.length - 3}` : ''}</b>` : '<b>–</b>'}<span>${t.tile}</span></button></div>
-        ${main.map(x => `<section class="patcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.badge}</em></header><p class="sub">${x.sub}</p>${x.body}</section>`).join('')}
+        ${main.map(x => `<section class="patcard" id="p-${x.id}"><header><h2>${x.title}</h2><em>${x.badge}</em></header>${sub(x)}${x.body}</section>`).join('')}
         <details class="pmore"><summary>What the petals mean</summary>${minor.map(plain).join('')}</details>`;
     }
     /* Option 3 · questions: numbered chapters, each opens with a plain count and keeps the method folded. */
     if (PL === 'ask') {
       return `${head}<nav class="pindex" aria-label="${esc(I18n.t('Sections'))}">${main.map((x, i) => `<button data-a="pjump:${x.id}"><i>${i + 1}</i>${x.tab}</button>`).join('')}<button data-a="pjump:key">${by.key.tab}</button></nav>
         ${main.map((x, i) => `<section class="pchap" id="p-${x.id}"><span class="pnum">0${i + 1}</span><h2>${x.ask}</h2><p class="pfact">${esc(x.fact)}</p>
-          ${x.body}<details class="phow"><summary>How this is counted</summary><p>${x.sub}</p></details></section>`).join('')}
+          ${x.body}${x.sub ? `<details class="phow"><summary>How this is counted</summary><p>${x.sub}</p></details>` : ''}</section>`).join('')}
         <section class="pchap appendix" id="p-key"><h2>${by.key.ask}</h2>${minor.map(plain).join('')}</section>`;
     }
     return head + S.map(plain).join('');
@@ -558,7 +550,7 @@
       <p class="c-intro">A little of last night, shared today.</p>
       <div class="posts">${mine.map(p => postCard(p, { own: true, fresh: p.id === freshPost })).join('')}${others.map(p => postCard(p)).join('')}</div>
       <div class="row"><button class="pill big" data-a="shareFromCircle">Share one of yours</button></div>
-      <p class="note">${sentences(mine.length && 'Your posts are kept in this browser only — nobody else sees them in this demo.', 'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.', 'Mentions use sample names; nobody is notified.', !kept.length && 'Start the preview over in Settings to reply to them.')}</p>`;
+      <p class="note">${sentences(mine.length && 'Your posts are kept in this browser only — nobody else sees them in this demo.', 'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.', !kept.length && 'Start the preview over in Settings to reply to them.')}</p>`;
   }
 
   /* Sharing: choose what goes in → see exactly what others will see → share. Nothing is posted before that. */
@@ -589,7 +581,6 @@
     return `
       <header class="top"><button data-a="pubBack">‹ ${pub.back === 'circle' ? 'Circle' : 'Dream'}</button><span>Share to Circle</span></header>
       <section class="paper">
-        <p class="note" style="margin-top:0">Sharing makes a separate public copy. Your journal stays exactly as it is.</p>
         <span class="lbl">From</span>
         <div class="srcstrip" role="group" aria-label="Choose a dream or free writing">
           <button aria-pressed="${!pub.from}" data-a="pubSrc:"><span class="free" aria-hidden="true">✎</span><small>Free writing</small></button>
@@ -600,13 +591,13 @@
           <textarea class="reading edit" data-p="text" maxlength="2000" aria-label="Public words" placeholder="${d ? '' : 'Write what you would like to share.'}">${esc(pub.text)}</textarea>
           <div class="row" style="margin-top:4px"><button class="tlink" data-a="mention:pub">@ Mention a neighbour</button></div>
           <p class="note" id="pubNames">${namesNote(names.map(esc), d)}</p>`
-        : '<p class="note">Only the tags below are shared — none of your words.</p>'}
+        : ''}
         <span class="lbl">Tags to show</span>
         <div class="chips" id="pubThreads">${themes.length ? themes.map(k => `<button class="chip" aria-pressed="${pub.tags.includes(k)}" data-a="pubTag:${k}">${I.swatch(k)}${k}</button>`).join('') : '<span class="note">None matched yet</span>'}</div>
         ${d && d.tags.some(t => !D.THEMES[t]) ? '<p class="note">People and places you added are never shared as tags.</p>' : ''}
         ${d && d.pictures.length ? `<span class="lbl">Add a picture</span><div class="pickrow">${[{ id: '' }, ...d.pictures.slice().reverse()].map(p => p.id ? `<button aria-pressed="${pub.picId === p.id}" data-a="pubPic:${p.id}" aria-label="${p.style} picture"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}</small></button>` : `<button aria-pressed="${!pub.picId}" data-a="pubPic:"><span class="none">None</span></button>`).join('')}</div>` : ''}
         ${d && d.cards.length ? `<span class="lbl">Add a reflection card</span><div class="list">${[{ id: '' }, ...d.cards].map(c => c.id ? `<button class="pill light pickcard" aria-pressed="${pub.cardId === c.id}" data-a="pubCard:${c.id}">${c.guide} · ${esc(c.fields.title || 'Reflection')}</button>` : `<button class="pill light pickcard" aria-pressed="${!pub.cardId}" data-a="pubCard:">No card</button>`).join('')}</div>
-          ${pub.cardId ? '<p class="note">The card goes as it is, including the dream detail and your associations. Check it in the preview.</p>' : ''}` : ''}
+          ${pub.cardId ? '<p class="note">The card goes as it is, including the dream detail and your associations.</p>' : ''}` : ''}
         <div class="row"><button class="pill big" data-a="pubPreview" id="pubGo" ${pubReady() ? '' : 'disabled'}>Preview what others see</button></div>
         <p class="note" id="pubMsg">${pubReady() ? '' : pub.mode === 'words' ? 'Write a few words, or add a picture or card.' : 'Choose at least one tag, or add a picture or card.'}</p>
       </section>`;
@@ -615,7 +606,6 @@
     const p = pubPost();
     return `
       <header class="top"><button data-a="back:publish">‹ Edit</button><span>What others will see</span></header>
-      <p class="c-intro" style="font-size:20px">Shown in Circle as:</p>
       <div class="posts">${postCard(p, { own: true, preview: true })}</div>
       <p class="note">Only what is shown above is shared — not your first words, earlier versions, people and places you added, or any conversation.</p>
       <div class="row"><button class="pill big" data-a="pubShare">Share · demo</button><button class="tlink" data-a="back:publish">Back to edit</button></div>
@@ -645,10 +635,10 @@
       body = `<p class="transcript" id="live" aria-live="polite" translate="no"></p>`;
       controls = `<button class="pill big" data-a="stop">I’m done</button>`;
     } else if (voice && empty && !d.secs) {
-      body = `<p class="transcript"><span class="wait">Speak in any order. Stuck? Tap a question above.</span></p>`;
+      body = '';
       controls = `<button class="pill big" data-a="more"><span class="ring" style="width:14px;height:14px;border-radius:50%;background:var(--coral)"></span>Start speaking</button>`;
     } else if (voice && empty) {
-      body = `<p class="notice"><b>Nothing came through.</b>Try once more, or write a few words.</p>`;
+      body = `<p class="notice"><b>Nothing came through.</b></p>`;
       controls = `<button class="pill" data-a="more">Speak again</button><button class="pill light" data-a="mode:text">Write instead</button>`;
     } else {
       body = `<textarea data-f="text" aria-label="Dream text" placeholder="Anything — a place, a face, a feeling you had there.">${esc(d.text)}</textarea>`;
@@ -660,7 +650,7 @@
       <header class="top rec-top"><button data-a="home">‹ Back</button>${whenBtn(d.date)}<span id="timer">${live ? 'Listening · ' + D.mmss(d.secs) : voice ? (d.secs ? 'Paused · ' + D.mmss(d.secs) : 'Ready') : 'Writing'}</span></header>
       <div class="stage rec-stage" id="stage"><div class="tlabels" id="tlabels" aria-hidden="true"></div><div class="livepetals" id="livep" aria-hidden="true"></div>${cue ? `<p class="cue-show">${esc(cue)}</p>` : ''}</div>
       <div class="cuebar">
-        <p class="cue-lbl" id="cueLbl">Stuck? ${voice ? 'Tap a question and answer it out loud.' : 'Tap a question to start a line.'}</p>
+        <p class="cue-lbl" id="cueLbl">Stuck?</p>
         <div class="cues" role="group" aria-labelledby="cueLbl">${CUES.map(c => `<button class="cue" data-a="cue:${c}" aria-pressed="${cue === c}">${c}</button>`).join('')}</div>
       </div>
       <section class="paper">
@@ -688,7 +678,7 @@
   /* Dream types you mark yourself (optional). Stored ids stay English; only the labels translate. */
   const DTYPES = [['nightmare', 'Nightmare'], ['recurring', 'Recurring'], ['vivid', 'Vivid'], ['lucid', 'Lucid']];
   const DTYPE_LABEL = Object.fromEntries(DTYPES);
-  const typeBlock = d => `<span class="lbl">What kind of dream? <small>optional · only you choose this</small></span>
+  const typeBlock = d => `<span class="lbl">What kind of dream? <small>optional</small></span>
     <div class="chips dtypes" role="group" aria-label="${esc(I18n.t('What kind of dream?'))}">${DTYPES.map(([k, l]) => `<button class="chip" aria-pressed="${(d.types || []).includes(k)}" data-a="dtype:${k}">${l}</button>`).join('')}</div>`;
   /* People, places and things you add yourself; kept as tags with their kind. Each gets a petal by the
      library's rules, and you can file a word under a family (kept in this browser, used for every dream). */
@@ -709,11 +699,11 @@
   function extraBlock(d) {
     const list = d.extra || [], k = d.xtype || 'person';
     return `<span class="lbl">People, places and things</span>
-      ${list.length ? `<div class="filedlist">${list.map(petalRow).join('')}</div><p class="note">Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.</p>` : ''}
+      ${list.length ? `<div class="filedlist">${list.map(petalRow).join('')}</div><p class="note">The family you choose applies in every dream.</p>` : ''}
       <div class="addrow"><input id="xname" maxlength="40" placeholder="Add a person, place or thing" aria-label="Name of a person, place or thing" autocomplete="off">
         <div class="seg">${KINDS.map(x => `<button aria-pressed="${k === x}" data-a="xtype:${x}">${KIND_LABEL[x]}</button>`).join('')}</div>
         <button class="tlink" data-a="addextra">Add</button></div>
-      ${d === S.draft && view === 'review' && d.suggested?.length ? `<p class="note sugnote">${BAI.live ? 'Suggested by the AI · added only if you tap' : 'Suggested by the stand-in’s word list · added only if you tap'}</p>
+      ${d === S.draft && view === 'review' && d.suggested?.length ? `<p class="note sugnote">${BAI.live ? 'Suggested by the AI' : 'Suggested by the stand-in’s word list'}</p>
         <div class="chips">${d.suggested.map((s, i) => `<button class="chip sug" data-a="sugAdd:${i}" aria-label="${esc(I18n.t('Add {name} ({kind})', { name: s.name, kind: I18n.t(s.type) }))}"><span translate="no">${esc(s.name)}</span><small>${s.type === 'place' ? 'place' : 'person'}</small><span aria-hidden="true">+</span></button>`).join('')}</div>` : ''}`;
   }
   /* The threads controls serve both the new dream and a kept dream being edited. */
@@ -762,17 +752,17 @@
       <section class="paper">
         <div class="tabs"><button aria-pressed="${rtab === 'gathered'}" data-a="rtab:gathered">Gathered</button><button aria-pressed="${rtab === 'original'}" data-a="rtab:original">Your words</button></div>
         ${rtab === 'gathered' ? `<textarea class="reading edit" data-f="gathered" aria-label="Gathered text — you can edit it">${esc(d.gathered ?? r.text)}</textarea>
-        <p class="note">Change anything here. Your words stay as they are.</p>`
+`
         : `<div class="reading" translate="no">${r.removed.length ? D.markFillers(d.text) : esc(d.text)}</div>${r.removed.length ? `<p class="note">Struck through: filler words the tidy-up removes.</p>` : ''}`}
         <div class="pmeta" style="margin-top:12px;border-top:1px solid var(--line);border-bottom:0;padding-top:6px"><input data-f="title" value="${esc(d.title)}" placeholder="Give it a title — or later" aria-label="Title" autocomplete="off"></div>
         <div class="threads">
-          <div class="th-head"><span id="pv">${preview(d)}</span><p>Tags to keep · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="th-head"><span id="pv">${preview(d)}</span><p>Tags to keep</p></div>
           <div class="chips">${Object.entries(r.hits).map(([k, w]) => `<button class="chip" aria-pressed="${d.chosen.includes(k)}" data-a="tag:${k}">${I.swatch(k)}${k}<small>${esc(w.join(', '))}</small></button>`).join('') || '<span class="note">None matched</span>'}</div>
         </div>
         <div class="extra" id="dtypes">${typeBlock(d)}</div>
         <div class="extra" id="extra">${extraBlock(d)}</div>
         <div class="row"><button class="pill big" data-a="save">Keep this dream</button><button class="tlink" data-a="keepRaw">Keep my words only</button></div>
-        <p class="note">${BAI.live ? 'Tidied by AI. It can change a detail — compare it with your words before keeping. Your words are always kept.' : 'Stand-in tidy-up: rules in this browser, nothing sent — filler words removed, capitals fixed. Your words are always kept.'}</p>
+        <p class="note">${BAI.live ? 'Tidied by AI. It can change a detail — compare it with your words before keeping.' : 'Stand-in tidy-up: rules in this browser, nothing sent.'}</p>
       </section>`;
   }
 
@@ -790,7 +780,7 @@
       <header class="top"><button data-a="archive">‹ Imprints</button><span>${n - i} of ${n}</span></header>
       <div class="d-head" id="swipe">
         <div class="d-imp" id="dimp" role="button" tabindex="0" aria-label="Enlarge the ${draft || d.picture ? 'picture' : 'imprint'}">${I.art(artOf(d), swapIn ? 'imprint grow' : 'imprint')}</div>
-        <div class="d-meta"><span class="date">${long(d.date)}</span><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="${I18n.t('Untitled')}" translate="no">${esc(d.title)}</h1><small>${D.words(d.original)} words</small><span class="edit-hint">${ICON.pencil}Tap the title to rename</span></div>
+        <div class="d-meta"><span class="date">${long(d.date)}</span><div class="ttl"><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="${I18n.t('Untitled')}" translate="no">${esc(d.title)}</h1><span class="edit-hint" data-a="focusTitle" aria-hidden="true">${ICON.pencil}</span></div><small>${D.words(d.original)} words</small></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
       ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>Not kept yet. Demo — the same sample scene, styled by rule.</p>
@@ -799,9 +789,9 @@
       <section class="paper">
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button aria-pressed="${cur === k}" data-a="tab:${k}">${l}</button>`).join('')}</div>` : ''}
         <div class="reading" translate="no">${reading}</div>
-        ${cur === 'transcript' ? '<p class="note">Simulated transcript, kept as it was heard.</p>' : ''}
+        ${cur === 'transcript' ? '<p class="note">Simulated transcript.</p>' : ''}
         ${threadChips(d.tags, d.kinds)}
-        ${d.types?.length ? `<p class="dtypes-line">${d.types.map(t => `<span>${DTYPE_LABEL[t]}</span>`).join('')}<small>marked by you</small></p>` : ''}
+        ${d.types?.length ? `<p class="dtypes-line">${d.types.map(t => `<span>${DTYPE_LABEL[t]}</span>`).join('')}</p>` : ''}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.pictures.length ? 'New picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
       </section>
       ${d.unfinished ? '' : `<nav class="dtools" aria-label="This dream"><button data-a="editDream">Edit</button><button data-a="sheet:history">History · ${d.versions.length} ${d.versions.length === 1 ? 'version' : 'versions'}</button><button data-a="sheet:export">Export</button><button data-a="sheet:delete" class="danger">Delete</button></nav>`}
@@ -809,8 +799,8 @@
         <button class="pmini" data-a="viewPic:${p.id}" aria-label="${p.style} picture, made from version ${p.from}"><img src="${BStore.pictureUrl(p.id)}" alt=""><small>${p.style}<br>v${p.from} · ${short(p.at.slice(0, 10))}</small></button>`).join('')}</div></section>` : ''}
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b${c.fields.title ? ' translate="no"' : ''}>${esc(c.fields.title || 'Reflection')}</b><span translate="no">${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
-      <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span>swipe for nearby dreams</span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.' : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
+      <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span></span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
+      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule.' : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
   }
 
 
@@ -846,9 +836,8 @@
         <span class="lbl">Night of the dream</span><input type="date" class="datepick on" data-e="date" value="${ed.date}" max="${D.today}" aria-label="Night of the dream">
         <span class="lbl">The dream</span>
         <textarea class="reading edit" data-e="text" aria-label="Dream text">${esc(ed.text)}</textarea>
-        <p class="note">Saving keeps this as version ${next}. Your first words stay as you wrote them, and earlier versions stay in History.</p>
         <div class="threads">
-          <div class="th-head"><span id="pv">${preview(ed)}</span><p>Tags · words that matched.<br>Your petals change as you choose.</p></div>
+          <div class="th-head"><span id="pv">${preview(ed)}</span><p>Tags</p></div>
           <div class="chips" id="edchips">${edThreads()}</div>
         </div>
         <div class="extra" id="dtypes">${typeBlock(ed)}</div>
@@ -1009,10 +998,9 @@
       <header class="top"><button data-a="back:detail">‹ ${esc(d.title || 'This dream')}</button><span>Interpret</span></header>
       <div class="stage short" id="stage"></div>
       <h1 class="g-h">Choose a guide</h1>
-      <p class="g-sub">Pick a way to talk this dream through. You answer; the guide asks.</p>
       <div class="guides">${Object.entries(GUIDES).map(([k, g]) => `
         <button class="gcard" data-a="guide:${k}" style="--gc:${g.c}">${AV === 'orb' ? '<span class="orb" aria-hidden="true"></span>' : `<span class="av av-${AV}">${GuideArt.draw(AV, k, g.c)}</span>`}<span><b>${k}</b><span>${g.line}</span></span></button>`).join('')}</div>
-      <p class="note">Perspectives inspired by these traditions, not the people themselves. Demo: the guide’s replies are questions built from your own words; nothing is sent anywhere. In the app this is an AI conversation.</p>`;
+      <p class="note">Perspectives inspired by these traditions, not the people themselves. Demo: replies are questions built from your own words; nothing is sent anywhere.</p>`;
   }
 
   function room() {
@@ -1022,7 +1010,7 @@
       <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
       <p class="r-intro">${g.intro} <span>Demo · stays on this page and is cleared when you leave the dream.</span></p>
       <details class="r-dream"><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary><p translate="no">${esc(d.body || d.original)}</p></details>
-      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}${m.demo ? ' · demo reply' : ''}</small>` : ''}<p translate="no">${esc(m.text)}</p></div>`).join('')}
+      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}<p translate="no">${esc(m.text)}</p></div>`).join('')}
         ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
       ${full ? `<p class="note">This conversation has reached ${CHAT_LIMIT} replies. Start again to continue.</p>` : `
       <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
@@ -1063,13 +1051,12 @@
       <div class="stage short" id="stage"></div>
       <div id="cardface">${cardFace(c, d)}</div>
       <section class="paper cedit">
-        <p class="note">This is the card above. Change anything here and it updates there. Filled in from the dream and your answers; the reading is optional.</p>
         ${field('title', 'Card title', 'A name for this card')}
-        ${field('detail', 'Dream detail', 'A moment or image from the dream', 'quoted from the dream')}
-        ${field('association', 'Your associations', 'What it brings to mind', 'your answers')}
-        ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'optional · yours to write', starters)}
+        ${field('detail', 'Dream detail', 'A moment or image from the dream')}
+        ${field('association', 'Your associations', 'What it brings to mind')}
+        ${field('reading', 'One possible reading', 'In your own words — one way it could be read', 'optional', starters)}
         ${field('basis', 'What supports it', 'What in the dream or your answers points there', 'optional')}
-        ${field('question', 'A question to keep', 'Something to carry into today', 'the guide’s last question')}
+        ${field('question', 'A question to keep', 'Something to carry into today')}
         ${field('fortune', 'Today’s fortune', 'A line for fun', 'demo line, for fun')}
         <div class="row"><button class="pill big" data-a="keepCard" id="keepCard" ${missing.length ? 'disabled' : ''}>Keep with this dream</button><button class="tlink" data-a="toCircle">Share to Circle</button></div>
         <p class="note" id="cardMissing">${missingText(missing)}</p>
@@ -1378,18 +1365,18 @@
       <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 240))}</textarea>
       <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
-      ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet. Kept pictures stay.</p>' : ''}
-      <p class="note">In the app this sends the scene and style to your image model — one paid call. In this demo a sample scene develops instead, the same one for every dream, with the style applied by rule. You choose whether to keep it.</p>`;
+      ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet.</p>' : ''}
+      <p class="note">Demo: a sample scene, the same for every dream, styled by rule.</p>`;
     if (kind === 'pic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Picture</h3><div class="art"><img class="big" src="${BStore.pictureUrl(p.id)}" alt="${p.style} picture of this dream"></div>
       <p><b>${p.style}</b> · ${I18n.t(p.from < d.versions.length ? 'made from version {n} (the text has changed since)' : 'made from version {n}', { n: p.from })} · ${I18n.t('kept {when}', { when: stamp(p.at) })}</p>
       ${p.scene ? `<span class="lbl">Scene</span><p class="pscene" translate="no">${esc(p.scene)}</p>` : ''}
-      <p class="note">Demo picture — the same sample scene for every dream, styled by rule. Shown as it was kept.</p>
+      <p class="note">Demo picture — the same sample scene for every dream, styled by rule.</p>
       <div class="list"><button class="pill light" data-a="shared">Save to photos</button><button class="tlink" data-a="delPic:${p.id}">Remove this picture</button></div>`; }
     if (kind === 'delPic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Remove this picture?</h3>
       <p>${sentences(I18n.t('The {style} picture is removed from this dream in this browser. It cannot be undone.', { style: I18n.t(p.style) }), I18n.t('Your dream, its versions and cards stay as they are; a copy you posted to Circle stays in Circle.'))}</p>
       <div class="list"><button class="pill danger" data-a="delPicYes:${p.id}">Remove</button><button class="pill light" data-a="viewPic:${p.id}">Keep it</button></div>`; }
-    if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div><p>Kept with this dream. The fortune is a demo line, for fun.</p>`; }
-    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle</button></div><p>Your dreams stay private unless you choose one of these. Posting to Circle shows you a preview first.</p>`;
+    if (kind === 'card') { const c = d?.cards.find(x => x.id === extra); if (c) body = `<h3>Reflection</h3><div class="cardsheet">${cardFace(c, d)}</div>`; }
+    if (kind === 'share') body = `<h3>Share</h3><div class="list"><button class="pill light" data-a="shared">Send the words</button><button class="pill light" data-a="shared">Send the ${d && d.picture ? 'picture' : 'imprint'}</button><button class="pill light" data-a="toCircle">Post to Circle</button></div>`;
     if (kind === 'date' && S.draft) {
       const dd = S.draft.date, nb = nightBefore(), other = dd !== D.today && dd !== nb;
       body = `<h3>Which night?</h3><div class="list">
@@ -1407,11 +1394,10 @@
         <button aria-pressed="${I18n.locale() === 'zh-CN'}" data-a="setLang:zh-CN" lang="zh-CN">简体中文</button></div>
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
     if (kind === 'backup') body = `<h3>Backup &amp; restore</h3>
-      <p>A backup holds this preview’s dreams with their first words, every version, tags, pictures, reflection cards and your Circle posts. Keep the file private.</p>
+      <p>Keep the file private: it contains your dreams.</p>
       <div class="row"><button class="pill big" data-a="backupNow">Download backup</button></div>
       <span class="lbl">Restore from a backup</span>
-      <label class="pill light filepick"><input type="file" id="restoreFile" accept="application/json,.json"><span>Choose a backup file</span></label>
-      <p class="note">You will see what is in the file before anything is replaced. Restoring changes only this preview, not the app’s own dreams.</p>`;
+      <label class="pill light filepick"><input type="file" id="restoreFile" accept="application/json,.json"><span>Choose a backup file</span></label>`;
     if (kind === 'restore' && restorePending) { const r = restorePending.info; body = `<h3>Replace with this backup?</h3>
       <p>${I18n.t('“{file}” holds {what}. Everything now in this preview will be replaced. This can’t be undone — download a backup first if you want to keep it.', { file: esc(restorePending.name), what: listOf([plural(r.dreams, 'dream', 'dreams'), r.posts && plural(r.posts, 'Circle post', 'Circle posts')].filter(Boolean)) })}</p>
       <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
@@ -1421,16 +1407,16 @@
       <p class="note">Clearing this browser’s data removes the preview. Download a backup if you want to keep it.</p>`;
     if (kind === 'history' && d) {
       const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
-      body = `<h3>History</h3><p>Every saved text of this dream, newest first. Your first words are kept apart and never change.</p>
+      body = `<h3>History</h3>
         <div class="hist">${d.versions.slice().reverse().map((v, i, all) => {
           const prev = all[i + 1], same = prev && prev.text === v.text, made = mark(v.n);
           return `<details${i === 0 ? ' open' : ''}><summary><b>Version ${v.n}</b>${i === 0 ? '<em>current</em>' : ''}<small>${stamp(v.at)}</small></summary>
             ${same ? `<p class="note">Same text as version ${prev.n} — the title, night or tags changed.</p>` : `<div class="htext" translate="no">${esc(v.text)}</div>`}
             ${made.length ? `<p class="note">${I18n.t('Made from this version: {list}.', { list: made.join(I18n.t(', ')) })}</p>` : ''}</details>`; }).join('')}
-          <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : 'as you wrote them'}</small></summary><div class="htext" translate="no">${esc(d.original)}</div></details></div>
+          <details><summary><b>Your first words</b><small>${d.original === d.versions[0]?.text ? 'same as version 1' : ''}</small></summary><div class="htext" translate="no">${esc(d.original)}</div></details></div>
         ${d.isDemo ? '<p class="note">Sample dream: version 1 is its rule-based gathered text.</p>' : ''}`;
     }
-    if (kind === 'export' && d) body = `<h3>Export</h3><p>A Markdown file of this dream, made in your browser. Nothing is uploaded.</p>
+    if (kind === 'export' && d) body = `<h3>Export</h3>
       <span class="lbl">Include</span><div class="opts">
         <button aria-pressed="${xopt.original}" data-a="xopt:original">Your first words</button>
         <button aria-pressed="${xopt.versions}" data-a="xopt:versions" ${earlier(d).length ? '' : 'disabled'}>Earlier texts${earlier(d).length ? ' · ' + earlier(d).length : ''}</button>
@@ -1458,11 +1444,10 @@
       <div class="list"><button class="pill" data-a="resetPreview">Delete and start over</button><button class="pill light" data-a="sheet:settings">Cancel</button></div>`;
     if (kind === 'sound') {
       const s = Sound.state();
-      body = `<h3>Sleep sounds</h3><p>Made live in your browser — no recordings, nothing downloaded.</p>
+      body = `<h3>Sleep sounds</h3>
         <div class="opts">${Object.entries(Sound.KINDS).map(([k, l]) => `<button aria-pressed="${s.kind === k}" data-a="skind:${k}">${l}</button>`).join('')}</div>
         <span class="lbl">Turn off after</span><div class="seg">${[15, 30, 60, 0].map(m => `<button aria-pressed="${s.minutes === m}" data-a="smin:${m}">${m ? m + ' min' : 'Never'}</button>`).join('')}</div>
-        <div class="row"><button class="pill big" data-a="sound">${s.on ? 'Stop' : 'Play'}</button></div>
-        <p class="note">Fades out gently at the end. Not yet tested with a phone screen locked.</p>`;
+        <div class="row"><button class="pill big" data-a="sound">${s.on ? 'Stop' : 'Play'}</button></div>`;
     }
     sheetKind = kind;
     sheetEl.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div><button class="x" data-a="close">Close</button>${body}</div>`;
@@ -1515,6 +1500,7 @@
       case 'patterns': go('patterns'); break;
       case 'pthread': pthread = pthread === v ? '' : v; render(); break;
       case 'ptab': ptab = v; render(); break;
+      case 'focusTitle': document.getElementById('dtitle')?.focus(); break;
       case 'pjump': document.getElementById('p-' + v)?.scrollIntoView({ behavior: D.reduced || document.hidden ? 'auto' : 'smooth', block: 'start' }); break;
       case 'circle': go('circle'); break;
       case 'shareFromCircle': startPublish('', 'circle'); break;

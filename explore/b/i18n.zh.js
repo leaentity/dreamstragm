@@ -40,7 +40,6 @@ window.B_ZH = {
   '‹ Back': '‹ 返回', 'Writing': '书写中', 'Ready': '准备好了', 'Last night': '昨晚', 'Night before last': '前天晚上', 'Which night?': '哪一晚？', 'Another night': '其他日期', 'Pick another night': '选择其他日期',
   'Where were you?': '你在哪里？', 'Who was there?': '有谁在？', 'What colour was it?': '是什么颜色？', 'What could you hear?': '听到了什么？', 'How did it end?': '怎么结束的？',
   'I was in ': '我在', 'There was ': '那里有', 'The colour was ': '颜色是', 'I could hear ': '我听到', 'It ended when ': '结束的时候，',
-  'Stuck? Tap a question and answer it out loud.': '卡住了？点一个问题，说出答案。', 'Stuck? Tap a question to start a line.': '卡住了？点一个问题，开始写一行。',
   'Tap a question and answer it out loud.': '点一个问题，说出答案。', 'Tap a question to start a line.': '点一个问题，开始写一行。',
   'Anything — a place, a face, a feeling you had there.': '什么都可以——一个地方、一张脸、当时的感觉。',
   'Gather it': '整理一下', 'Keep as written': '按原样保留', 'Speak instead': '改为说', 'Write instead': '改为写', 'Discard': '放弃', 'Stop': '停止', 'Keep talking': '继续说',
@@ -52,8 +51,7 @@ window.B_ZH = {
 
   /* ---- Gather / review / keep ---- */
   'Gathering': '整理中', 'Gathering your words…': '正在整理你的话……', 'Simulated tidy-up · no AI': '模拟整理 · 不调用 AI', 'Cancel': '取消',
-  'Ready to keep': '可以保留了', '‹ Edit': '‹ 修改', 'Gathered': '整理后', 'Edited': '已修改', 'Your words': '你的原话', 'Transcript': '转写',
-  'Change anything here. Your words stay as they are.': '这里可以随意改，你的原话不会变。', 'Struck through: filler words the tidy-up removes.': '划线的是整理时会去掉的口头语。',
+  'Ready to keep': '可以保留了', '‹ Edit': '‹ 修改', 'Gathered': '整理后', 'Edited': '已修改', 'Your words': '你的原话', 'Transcript': '转写', 'Struck through: filler words the tidy-up removes.': '划线的是整理时会去掉的口头语。',
   'Give it a title — or later': '起个标题——或者晚点', 'Tags to keep · words that matched.': '要保留的标签 · 匹配到的词。', 'Your petals change as you choose.': '花瓣会随你的选择变化。',
   'None matched': '没有匹配到', 'People and places': '人物和地点', 'Add a person or place': '添加人物或地点', 'Name of a person or place': '人物或地点的名字', 'Person': '人物', 'Place': '地点', 'Add': '添加', 'person': '人物', 'place': '地点',
   'Keep this dream': '保留这个梦', 'Keep my words only': '只保留我的原话', 'Rule-based demo — filler words removed, capitals fixed. Your words are always kept.': '按规则的演示——去掉口头语、修正大小写。你的原话始终保留。',
@@ -64,15 +62,14 @@ window.B_ZH = {
   'Local storage refused the save.': '本地存储拒绝了保存。',
 
   /* ---- Dream page ---- */
-  '‹ Imprints': '‹ 印记', 'Tap the title to rename': '点标题可以改名', 'Title — tap to edit': '标题——点击编辑', 'Untitled': '未命名', 'Renamed': '已改名', 'Title cleared': '标题已清除', 'Could not rename.': '没能改名。',
+  '‹ Imprints': '‹ 印记', 'Title — tap to edit': '标题——点击编辑', 'Untitled': '未命名', 'Renamed': '已改名', 'Title cleared': '标题已清除', 'Could not rename.': '没能改名。',
   'Not finished — your words were saved before gathering.': '还没完成——整理前已保存你的话。',
   'Make a picture': '画一张画', 'New picture': '再画一张', 'Painting…': '正在画……', 'Interpret': '解梦', 'Share': '分享',
-  'History': '历史', 'Reflections': '反思卡', 'Pictures': '插画', 'Older dream': '更早的梦', 'Newer dream': '更新的梦', 'swipe for nearby dreams': '左右滑动看相邻的梦',
+  'History': '历史', 'Reflections': '反思卡', 'Pictures': '插画', 'Older dream': '更早的梦', 'Newer dream': '更新的梦',
   'Petals drawn by rule from this dream’s tags — not an interpretation.': '花瓣按规则从这个梦的标签画出——不是解读。', 'Petals drawn by rule from this dream’s tags.': '花瓣按规则从这个梦的标签画出。',
   'Demo picture — the same sample scene for every dream, styled by rule. The petal badge is this dream’s imprint.': '演示插画——每个梦都是同一个示例场景，按规则加上风格。花瓣徽章是这个梦的印记。',
   'Demo picture — the same sample scene for every dream.': '演示插画——每个梦都是同一个示例场景。', 'Not kept yet — demo picture, styled by rule.': '还没保留——演示插画，按规则加上风格。',
-  'Enlarge the imprint': '放大印记', 'Enlarge the picture': '放大插画', 'Imprint': '印记', 'Picture': '插画', 'Tap anywhere to close': '点任意处关闭',
-  'Simulated transcript, kept as it was heard.': '模拟的转写，按听到的样子保留。', 'This dream': '这个梦',
+  'Enlarge the imprint': '放大印记', 'Enlarge the picture': '放大插画', 'Imprint': '印记', 'Picture': '插画', 'Tap anywhere to close': '点任意处关闭', 'This dream': '这个梦',
 
   /* ---- Edit / history / export / delete ---- */
   'Edit dream': '编辑这个梦', 'Night of the dream': '做梦的日期', 'The dream': '梦的内容', 'Dream text': '梦的文字', 'Tags · words that matched.': '标签 · 匹配到的词。', 'None matched yet': '还没有匹配到', 'kept before': '之前保留的',
@@ -99,13 +96,12 @@ window.B_ZH = {
   'Save to photos': '存到相册', 'Send the words': '发送文字', 'Send the picture': '发送插画', 'Send the imprint': '发送印记', 'Demo — nothing was sent': '演示——什么都没有发送',
 
   /* ---- Interpret ---- */
-  '‹ This dream': '‹ 这个梦', 'Choose a guide': '选一位向导', 'Pick a way to talk this dream through. You answer; the guide asks.': '选一种方式来聊这个梦。向导提问，你来回答。',
+  '‹ This dream': '‹ 这个梦', 'Choose a guide': '选一位向导',
   'Perspectives inspired by these traditions, not the people themselves. Demo: the guide’s replies are questions built from your own words; nothing is sent anywhere. In the app this is an AI conversation.': '视角来自这些传统，不代表本人。演示：向导的回复是用你自己的话拼出的问题，不会发送到任何地方。正式应用里这是一段 AI 对话。',
   'Wishes and inner tensions': '愿望与内心的张力', 'Symbols and your own associations': '象征与你自己的联想', 'Traditional imagery and sayings': '传统意象与俗语',
   'Inspired by Freud. For personal reflection, not therapy.': '受弗洛伊德启发，用于个人反思，不是治疗。', 'Inspired by Jung. Explore your own associations with the images.': '受荣格启发，探索你对这些意象的联想。', 'Folklore and imagery, for reflection and fun.': '民俗与意象，用来反思，也图个乐。',
   '‹ Guides': '‹ 向导', 'Start again': '重新开始', 'Start again?': '重新开始？', 'This conversation will be cleared. Nothing from it has been kept.': '这段对话会被清空，其中的内容都没有保留。',
-  'Demo · stays on this page and is cleared when you leave the dream.': '演示 · 只留在这一页，离开这个梦就会清空。', 'Answer in your own words': '用你自己的话回答', 'Send': '发送', 'Waiting for a reply…': '等待回复……',
-  'demo reply': '演示回复', 'Make a reflection card': '做一张反思卡', 'That’s enough for one sitting. Make a card, or start again.': '这次就聊到这里吧。做一张卡片，或者重新开始。',
+  'Demo · stays on this page and is cleared when you leave the dream.': '演示 · 只留在这一页，离开这个梦就会清空。', 'Answer in your own words': '用你自己的话回答', 'Send': '发送', 'Waiting for a reply…': '等待回复……', 'Make a reflection card': '做一张反思卡', 'That’s enough for one sitting. Make a card, or start again.': '这次就聊到这里吧。做一张卡片，或者重新开始。',
   /* New conversations start in the chosen language; once written they stay as they are. */
   'Which moment from this dream has stayed with you?': '这个梦里，哪一刻一直留在你心里？', 'Which image stands out, and what does it bring to mind?': '哪个画面最突出？它让你想到什么？', 'Which image would you like to explore through folklore?': '你想从民俗的角度看看哪个画面？',
   'When you think of “{f}”, what did you want in that moment?': '想到“{f}”的时候，那一刻你想要什么？', 'Does “{f}” remind you of anyone in your waking life?': '“{f}”让你想起醒着时生活里的谁吗？',
@@ -122,7 +118,7 @@ window.B_ZH = {
   'Everything here is yours to change. Filled in from the dream and your answers; the reading is left for you.': '这里的一切都可以改。内容来自梦和你的回答；读法留给你自己写。',
   'A name for this card': '给这张卡起个名字', 'A moment or image from the dream': '梦里的一个时刻或画面', 'What it brings to mind': '它让你想到什么', 'In your own words — one way it could be read': '用你自己的话——一种可能的读法',
   'What in the dream or your answers points there': '梦里或你的回答中，哪里指向这个读法', 'Something to carry into today': '带进今天的一句话', 'A line for fun': '一句好玩的话',
-  'optional': '选填', 'quoted from the dream': '引自梦', 'your answers': '你的回答', 'yours to write': '由你来写', 'the guide’s last question': '向导的最后一个问题', 'demo line, for fun': '演示句，图个乐', 'for fun · demo line': '图个乐 · 演示句',
+  'optional': '选填', 'your answers': '你的回答', 'demo line, for fun': '演示句，图个乐', 'for fun · demo line': '图个乐 · 演示句',
   'Keep with this dream': '和这个梦一起保留', 'Kept with this dream': '已和这个梦一起保留', 'Share to Circle': '分享到梦圈', 'The card could not be kept.': '卡片没能保留。',
   'dream detail': '梦境细节', 'a reading': '一种读法', 'a question': '一个问题', 'a fortune': '一句运势',
   'This is the card above. Change anything here and it updates there. Filled in from the dream and your answers; the reading is optional.': '这里编辑的就是上面那张卡，改动会立刻显示在卡上。内容来自梦和你的回答；读法可以不写。',
@@ -137,8 +133,7 @@ window.B_ZH = {
   'Shared tags only.': '只分享了标签。', 'Picture shared with this post': '随帖子分享的插画', 'Delete post': '删除帖子', 'Delete this post?': '删除这条帖子？',
   'It is removed from Circle in this browser. Your dream and its pictures and cards stay as they are.': '它会从这个浏览器的梦圈中移除。你的梦以及插画和卡片都保持不变。',
   'Post deleted. Your journal is unchanged.': '帖子已删除，你的日志没有变化。', 'The post is still there.': '帖子还在。',
-  'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.': 'Hazel、Floyd 和 Diana 是演示用的虚构帖子，他们的回复也是虚构的。',
-  'Mentions use sample names; nobody is notified.': '@ 只能选示例用户，不会通知任何人。', 'Start the preview over in Settings to reply to them.': '在设置里重新开始预览后，就可以回复这些帖子。',
+  'Hazel, Floyd and Diana are fictional posts for the demo, and so are their replies.': 'Hazel、Floyd 和 Diana 是演示用的虚构帖子，他们的回复也是虚构的。', 'Start the preview over in Settings to reply to them.': '在设置里重新开始预览后，就可以回复这些帖子。',
   'or write it down': '或者写下来',
   'AI tidy-up · sent through this app’s server': 'AI 整理 · 通过本应用的服务器发送', 'Stand-in tidy-up · nothing sent': '替身整理 · 不发送任何内容',
   'Too long to gather in one go.': '太长了，一次整理不了。', 'Nothing was sent.': '没有发送任何内容。', 'You can also come back to it from Home.': '也可以之后从首页回来继续。',
@@ -172,15 +167,15 @@ window.B_ZH = {
   'Your dream, its versions and cards stay as they are; a copy you posted to Circle stays in Circle.': '梦本身、它的版本和卡片都不变；如果这张画发到过梦圈，梦圈里的那份会保留。',
   'Picture removed. The dream is unchanged.': '画已删除，梦本身没有变化。', 'Could not remove.': '没能删除。', 'The picture is still there.': '画还在。',
   'Post to Circle': '发到梦圈', 'Your dreams stay private unless you choose one of these. Posting to Circle shows you a preview first.': '除非你选了其中一项，你的梦都是私密的。发到梦圈前会先给你看预览。',
-  '‹ Circle': '‹ 梦圈', '‹ Dream': '‹ 这个梦', 'Sharing makes a separate public copy. Your journal stays exactly as it is.': '分享会生成一份独立的公开副本，你的日志完全不变。',
+  '‹ Circle': '‹ 梦圈', '‹ Dream': '‹ 这个梦',
   'From': '来自', 'Choose a dream or free writing': '选一个梦，或自由书写', 'Free writing': '自由书写', 'What to share': '分享什么', 'Words': '文字', 'Tags only': '只分享标签',
   'Public words · check for names and private details': '公开文字 · 请检查名字和隐私细节', 'Public words': '公开文字', 'Write what you would like to share.': '写下你想分享的内容。',
-  'Changing these words here does not change your dream.': '在这里改文字，不会改动你的梦。', 'Only the tags below are shared — none of your words.': '只分享下面的标签——你的文字一个字都不会分享。',
+  'Changing these words here does not change your dream.': '在这里改文字，不会改动你的梦。',
   'Tags to show': '要显示的标签', 'People and places you added are never shared as tags.': '你添加的人物和地点永远不会作为标签分享出去。',
   'Add a picture': '附一张画', 'None': '不附', 'Add a reflection card': '附一张反思卡', 'No card': '不附卡片',
   'The card goes as it is, including the dream detail and your associations. Check it in the preview.': '卡片会原样附上，包括梦境细节和你的联想。请在预览中确认。',
   'Preview what others see': '预览别人会看到什么', 'Write a few words, or add a picture or card.': '写几个字，或附上一张画或卡片。', 'Choose at least one tag, or add a picture or card.': '至少选一个标签，或附上一张画或卡片。',
-  'What others will see': '别人会看到的样子', 'Shown in Circle as:': '在梦圈中显示为：',
+  'What others will see': '别人会看到的样子',
   'Only what is shown above is shared — not your first words, earlier versions, people and places you added, or any conversation.': '只会分享上面显示的内容——不包括你最初的话、更早的版本、你添加的人物地点或任何对话。',
   'Share · demo': '分享 · 演示', 'Back to edit': '返回修改', 'Sharing…': '正在分享……', 'Demo: the post is kept in this browser’s Circle only. Nobody else receives it.': '演示：帖子只保存在这个浏览器的梦圈里，没有人会收到。',
   'Shared to this browser’s Circle': '已分享到这个浏览器的梦圈', 'Could not share.': '没能分享。', 'Nothing was posted.': '什么都没有发出去。',
@@ -202,9 +197,7 @@ window.B_ZH = {
   'Clearing this browser’s data removes the preview. Download a backup if you want to keep it.': '清除浏览器数据会删掉这个预览。想保留的话请先下载备份。',
   'Start the preview over?': '重置这个预览？', 'Delete and start over': '删除并重新开始', 'Could not reset.': '没能重置。', 'Close other B tabs, then try again.': '请关闭其他 B 标签页后重试。',
   'This deletes the dreams kept in this preview, on this browser only, and brings back the sample dreams. The app’s own dreams are stored separately and are not touched.': '这会删除这个预览在本浏览器中保留的梦，并恢复示例梦。正式应用的梦单独保存，不受影响。',
-  'Dreams changed in another tab. Reload this page to see them.': '梦已在另一个标签页中改动，请刷新本页查看。', 'Same as the current app': '和现有应用一样',
-  'Made live in your browser — no recordings, nothing downloaded.': '在浏览器里实时生成——没有录音，不下载任何东西。', 'Turn off after': '定时关闭', 'Never': '不关闭', 'Play': '播放',
-  'Fades out gently at the end. Not yet tested with a phone screen locked.': '结束时会慢慢淡出。还没在手机锁屏时测试过。', 'Sound could not start in this browser': '这个浏览器无法播放声音',
+  'Dreams changed in another tab. Reload this page to see them.': '梦已在另一个标签页中改动，请刷新本页查看。', 'Same as the current app': '和现有应用一样', 'Turn off after': '定时关闭', 'Never': '不关闭', 'Play': '播放', 'Sound could not start in this browser': '这个浏览器无法播放声音',
   'Rain': '雨声', 'Ocean': '海浪', 'Wind': '风声', 'Brown noise': '棕噪音',
 
   /* ---- Patterns, archive ---- */
@@ -228,6 +221,7 @@ window.B_ZH = {
   'You marked {n} of {total} dreams.': '{total} 个梦里，你标记了 {n} 个。', '{k} each appear in {c} of {n} dreams.': '{n} 个梦里，{k}各出现在 {c} 个梦中。',
   
   'You have not marked any dreams yet.': '你还没有标记过梦的类型。', '{k} appears in {c} of {n} dreams.': '{n} 个梦里，{k}出现在 {c} 个梦中。',
+  'Stuck?': '卡住了？', 'The family you choose applies in every dream.': '选的家族会用在所有梦里。', 'Suggested by the AI': 'AI 建议的', 'Suggested by the stand-in’s word list': '替身词表建议的', 'Tags to keep': '要保留的标签', 'Tidied by AI. It can change a detail — compare it with your words before keeping.': '由 AI 整理，可能改动细节——保存前请和你的原话对照一下。', 'Stand-in tidy-up: rules in this browser, nothing sent.': '替身整理：在这个浏览器里按规则处理，什么都没有发出去。', 'Simulated transcript.': '模拟的转写。', 'Demo picture — the same sample scene for every dream, styled by rule.': '演示插画——每个梦都是同一个示例场景，按规则套用风格。', 'The card goes as it is, including the dream detail and your associations.': '卡片会原样分享，包括梦的细节和你的联想。', 'Perspectives inspired by these traditions, not the people themselves. Demo: replies are questions built from your own words; nothing is sent anywhere.': '这些视角受相关传统启发，不代表本人。演示：回复是用你自己的话组成的问题，什么都不会发出去。', 'This replaces the picture you have not kept yet.': '这会替换你还没保留的那张画。', 'Demo: a sample scene, the same for every dream, styled by rule.': '演示：每个梦都是同一个示例场景，按规则套用风格。', 'Keep the file private: it contains your dreams.': '请妥善保管这个文件：里面有你的梦。', 'A petal only shows that a dream has that tag, not what it means.': '花瓣只表示梦里有这个标签，不代表它有什么含义。', 'Dreams': '梦的数量', '1 dream': '1 个梦',
   'Dreams with things in common': '有共同点的梦', 'In common': '共同点', 'Which dreams have things in common?': '哪些梦有共同点？',
   '1 group': '1 组', '{n} groups': '{n} 组', 'group with things in common': '组梦有共同点', 'groups with things in common': '组梦有共同点',
   'Dreams that mention at least two of the same things, such as a room and a door. Tap a dream to open it.': '至少提到两样相同东西的梦，比如都有房间和门。点一个梦可以打开它。',
@@ -248,8 +242,8 @@ window.B_ZH = {
   
   
   
-  'What kind of dream?': '这是什么样的梦？', 'optional · only you choose this': '选填 · 只由你决定',
-  'Nightmare': '噩梦', 'Recurring': '重复的梦', 'Vivid': '特别清晰', 'Lucid': '清醒梦', 'marked by you': '你标记的',
+  'What kind of dream?': '这是什么样的梦？',
+  'Nightmare': '噩梦', 'Recurring': '重复的梦', 'Vivid': '特别清晰', 'Lucid': '清醒梦',
   'Petal key': '花瓣图例', 
   'Faded ones have not appeared in your dreams yet.': '颜色淡的还没在你的梦里出现过。', 'See every rule': '查看全部规则',
 
