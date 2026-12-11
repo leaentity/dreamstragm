@@ -98,12 +98,12 @@ window.B_ZH = {
   /* ---- Interpret ---- */
   '‹ This dream': '‹ 这个梦', 'Choose a guide': '选一位向导',
   'Perspectives inspired by these traditions, not the people themselves. Demo: the guide’s replies are questions built from your own words; nothing is sent anywhere. In the app this is an AI conversation.': '视角来自这些传统，不代表本人。演示：向导的回复是用你自己的话拼出的问题，不会发送到任何地方。正式应用里这是一段 AI 对话。',
-  'Wishes and inner tensions': '愿望与内心的张力', 'Symbols and your own associations': '象征与你自己的联想', 'Traditional imagery and sayings': '传统意象与俗语',
-  'Inspired by Freud. For personal reflection, not therapy.': '受弗洛伊德启发，用于个人反思，不是治疗。', 'Inspired by Jung. Explore your own associations with the images.': '受荣格启发，探索你对这些意象的联想。', 'Folklore and imagery, for reflection and fun.': '民俗与意象，用来反思，也图个乐。',
+  'Wishes and inner tensions': '愿望与内心的张力', 'Symbols and your own associations': '象征与你自己的联想', 'Chinese folk imagery and sayings': '中国民间意象与俗语',
+  'Inspired by Freud. For personal reflection, not therapy.': '受弗洛伊德启发，用于个人反思，不是治疗。', 'Inspired by Jung. Explore your own associations with the images.': '受荣格启发，探索你对这些意象的联想。', 'Chinese folklore and imagery, for reflection and fun.': '中国民俗与意象，用来反思，也图个乐。',
   '‹ Guides': '‹ 向导', 'Start again': '重新开始', 'Start again?': '重新开始？', 'This conversation will be cleared. Nothing from it has been kept.': '这段对话会被清空，其中的内容都没有保留。',
   'Demo · stays on this page and is cleared when you leave the dream.': '演示 · 只留在这一页，离开这个梦就会清空。', 'Answer in your own words': '用你自己的话回答', 'Send': '发送', 'Waiting for a reply…': '等待回复……', 'Make a reflection card': '做一张反思卡', 'That’s enough for one sitting. Make a card, or start again.': '这次就聊到这里吧。做一张卡片，或者重新开始。',
   /* New conversations start in the chosen language; once written they stay as they are. */
-  'Which moment from this dream has stayed with you?': '这个梦里，哪一刻一直留在你心里？', 'Which image stands out, and what does it bring to mind?': '哪个画面最突出？它让你想到什么？', 'Which image would you like to explore through folklore?': '你想从民俗的角度看看哪个画面？',
+  'Which moment from this dream has stayed with you?': '这个梦里，哪一刻一直留在你心里？', 'Which image stands out, and what does it bring to mind?': '哪个画面最突出？它让你想到什么？', 'Which image would you like to explore through Chinese folklore?': '你想从中国民俗的角度看看哪个画面？',
   'When you think of “{f}”, what did you want in that moment?': '想到“{f}”的时候，那一刻你想要什么？', 'Does “{f}” remind you of anyone in your waking life?': '“{f}”让你想起醒着时生活里的谁吗？',
   'What would you have done next, if nothing had stopped you?': '如果没有什么拦住你，接下来你会做什么？', 'Which part of this would you rather not look at?': '这里面哪一部分你不太想去看？',
   'If “{i}” could speak, what might it say to you?': '如果“{i}”会说话，它可能会对你说什么？', 'Where else in your life has something like “{i}” appeared?': '你生活里还有哪里出现过像“{i}”这样的东西？',
