@@ -73,3 +73,14 @@ The server uses `OPENAI_API_KEY` and defaults to `gpt-image-2.5-flare`. Set `OPE
 Open a dream, select **Explore this dream → Explore your dream → Freud, Jung or Folklore**, and send a message. The app sends the selected original dream and current conversation to OpenAI using the existing server-side key and text model. For originals above 8,000 characters, paste the excerpt you want to discuss. Each message supports up to 1,500 characters. A conversation supports 12 replies and can be reset with **Start again**.
 
 Chat lives in the open page, and reopening a guide or refreshing starts a new session. The fixed server prompt guides exploratory reflection and accepts the user's corrections. After at least one reply, choose **Generate reflection card** to review and edit a titled card with a dream detail, personal associations, a possible reading, its basis, a question and a dated fortune for cultural entertainment. Each guide has its own card design. Save the card to the dream or preview it as a local Circle post.
+
+## Deploying (Render)
+
+`render.yaml` describes the service. In Render: **New → Blueprint**, pick this repository, then fill in the three secrets when asked:
+
+- `OPENAI_API_KEY`: a separate key for the deployment, with a monthly budget limit set in OpenAI's settings
+- `OPENAI_MODEL`: e.g. `gpt-6-luna`
+- `ACCESS_CODE`: the code you give interviewers for Settings → Real AI (leave empty to keep the site demo-only)
+
+Render provides `PORT` and HTTPS. The free plan sleeps after 15 idle minutes; switch to a paid instance before sharing the link if the first open must be fast.
+
