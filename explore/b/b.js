@@ -3,6 +3,11 @@
 (() => {
   'use strict';
   const D = DS, esc = D.esc, S = D.session, sig = new D.Signal(), I = Imprint, P = new URLSearchParams(location.search);
+  /* Real voice (voice.js) where the phone or browser can turn speech into text; otherwise, or by choice,
+     the simulated voice. voiceErr says why listening stopped, until the next try. */
+  const V = window.BVoice;
+  let simVoice = !V.kind, voiceErr = '', voiceT0 = 0;
+  const realVoice = () => !simVoice && !!V.kind;
   const app = document.getElementById('app'), sheetEl = document.getElementById('sheet'), cv = document.getElementById('field');
   let view = 'home', curId = null, tab = 'gathered', rtab = 'gathered', rec = 'stopped', review = { state: 'processing' }, cue = '', token = 0, liveTimer = null;
   let cueHold = 0, sheetKind = '', pthread = '', pstyle = 'Watercolour', cueIdx = 0, autoCues = 0;
@@ -55,7 +60,7 @@
     step(t, quiet) {
       const dt = this.last ? Math.min(64, Math.max(0, t - this.last)) : 16; this.last = t;
       const listening = this.mode === 'listen' && !quiet;
-      const lvl = listening ? sig.level() : 0;
+      const lvl = listening ? (V.on ? V.level() : sig.level()) : 0;
       const gather = this.mode === 'gather' || this.mode === 'condense';
       if (listening) {
         const wasQuiet = this.quietFor;
@@ -341,7 +346,9 @@
 
   /* Where kept dreams live, said plainly. */
   function storeNote() {
-    const base = BAI.live ? 'Demo — voice and pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.';
+    const base = V.kind
+      ? (BAI.live ? 'Demo — pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — tidy-up and pictures are simulated.')
+      : (BAI.live ? 'Demo — voice and pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.');
     /* Each sentence is translated on its own, so every combination reads in both languages. */
     return sentences(base, P.get('empty') === '1' ? 'Empty-archive demo: nothing is kept.' : !BStore.persistent ? 'This browser blocked local storage, so dreams reset on refresh.' : 'Dreams you keep stay in this browser.');
   }
@@ -633,11 +640,11 @@
     if (live) {
       body = `<p class="transcript" id="live" aria-live="polite" translate="no"></p>`;
       controls = `<button class="pill big" data-a="stop">I’m done</button>`;
-    } else if (voice && empty && !d.secs) {
+    } else if (voice && empty && !d.secs && !voiceErr) {
       body = '';
       controls = `<button class="pill big" data-a="more"><span class="ring" style="width:14px;height:14px;border-radius:50%;background:var(--coral)"></span>Start speaking</button>`;
     } else if (voice && empty) {
-      body = `<p class="notice"><b>Nothing came through.</b></p>`;
+      body = voiceErr ? `<p class="notice" role="status"><b>Couldn’t listen.</b> <span>${VOICE_ERR[voiceErr] || VOICE_ERR.failed}</span></p>` : `<p class="notice"><b>Nothing came through.</b></p>`;
       controls = `<button class="pill" data-a="more">Speak again</button><button class="pill light" data-a="mode:text">Write instead</button>`;
     } else {
       body = `<textarea data-f="text" aria-label="Dream text" placeholder="Anything — a place, a face, a feeling you had there.">${esc(d.text)}</textarea>`;
@@ -657,8 +664,29 @@
         ${body}
         <div class="row">${controls}</div>
         ${BAI.live && !live ? '<p class="note">Gather it sends this note to the AI tidy-up (OpenAI) through this app’s server. Keep as written sends nothing.</p>' : ''}
-        ${voice ? `<p class="note">${sig.note ? esc(sig.note) + '. ' : ''}${D.useMic ? 'Light follows your microphone level (not recorded).' : 'Light follows a simulated voice.'} <button data-a="mic">${D.useMic ? 'Use simulation' : 'Use microphone'}</button> · Transcript is simulated.</p>` : ''}
+        ${voice && voiceErr && !empty ? `<p class="note warn" role="status">${VOICE_ERR[voiceErr] || VOICE_ERR.failed}</p>` : ''}
+        ${voice ? voiceNote() : ''}
       </section>`;
+  }
+
+  /* Under the Speak page: what turns speech into text, said plainly, and the way to the other voice. */
+  const inApp = V.kind === 'native';
+  const VOICE_ERR = {
+    denied: inApp ? 'Allow Microphone and Speech Recognition for Dreamstragm in the Settings app, or write instead.' : 'Allow the microphone for this site, or write instead.',
+    restricted: 'Speech recognition is turned off on this device. Write instead, or use the simulated voice.',
+    network: 'Speech recognition needs a connection right now. Try again, or write instead.',
+    nomic: 'No microphone was found. Write instead, or use the simulated voice.',
+    lang: 'Speech recognition isn’t available for this language here. Write instead, or use the simulated voice.',
+    unavailable: 'Speech recognition isn’t available right now. Try again, or write instead.',
+    failed: 'Listening stopped. Try again, or write instead.'
+  };
+  function voiceNote() {
+    if (!realVoice()) return `<p class="note" id="vnote"><span>${sig.note ? esc(sig.note) + '. ' : ''}${D.useMic ? 'Light follows your microphone level (not recorded).' : 'Light follows a simulated voice.'}</span> <button data-a="mic">${D.useMic ? 'Use simulation' : 'Use microphone'}</button> <span>· Transcript is simulated.</span>${V.kind ? ` <button data-a="voice:real">Use real voice</button>` : ''}</p>`;
+    const how = inApp
+      ? (V.onDevice === false ? 'Apple’s speech service turns your voice into text. Dreamstragm doesn’t keep the audio.' : 'Your voice becomes text on this iPhone. The audio isn’t recorded or sent.')
+      : 'Your browser turns your voice into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm doesn’t keep the audio.';
+    const lang = I18n.locale() === 'zh-CN' ? 'Listens for Chinese, the app language.' : 'Listens for English, the app language.';
+    return `<p class="note" id="vnote"><span>${how}</span> <span>${lang}</span> <button data-a="voice:sim">Use simulated voice</button></p>`;
   }
 
   /* Which night the dream belongs to: a soft chip instead of a raw date field. */
@@ -788,7 +816,7 @@
       <section class="paper">
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button aria-pressed="${cur === k}" data-a="tab:${k}">${l}</button>`).join('')}</div>` : ''}
         <div class="reading" translate="no">${reading}</div>
-        ${cur === 'transcript' ? '<p class="note">Simulated transcript.</p>' : ''}
+        ${cur === 'transcript' ? `<p class="note">${D.sampleWords.join(' ').startsWith(d.transcript.trim()) ? 'Simulated transcript.' : 'What speech recognition heard, before any edits.'}</p>` : ''}
         ${threadChips(d.tags, d.kinds)}
         ${d.types?.length ? `<p class="dtypes-line">${d.types.map(t => `<span>${DTYPE_LABEL[t]}</span>`).join('')}</p>` : ''}
         <div class="acts"><button data-a="picture" ${busy ? 'disabled' : ''}>${ICON.picture}<span>${busy ? 'Painting…' : d.pictures.length ? 'New picture' : 'Make a picture'}</span></button><button data-a="interpret">${ICON.interpret}<span>Interpret</span></button><button data-a="sheet:share">${ICON.share}<span>Share</span></button></div>
@@ -1203,6 +1231,7 @@
   /* Live transcript. If no new words arrive for 6 s, a recall question floats up in the light —
      at most twice per dream, so it nudges without interrupting. */
   function liveTranscript() {
+    if (V.on) return liveHeard();
     const el = document.getElementById('live'), timer = document.getElementById('timer');
     let shown = 0, lastNew = performance.now();
     if (S.draft.textBase) el.innerHTML = esc(S.draft.textBase) + ' ';
@@ -1211,9 +1240,27 @@
       timer.textContent = 'Listening · ' + D.mmss(r.secs);
       if (r.added.length > shown) { lastNew = performance.now(); if (cue && performance.now() > cueHold) setCue(''); growPetals(r.text); }
       else if (!cue && autoCues < 2 && performance.now() - lastNew > 6000) { autoCues++; lastNew = performance.now(); setCue(CUES[cueIdx++ % CUES.length]); }
-      if (!r.added.length && !S.draft.textBase) { el.innerHTML = '<span class="wait">Listening… start anywhere.</span>'; return; }
+      if (!r.added.length && !S.draft.textBase) { el.innerHTML = `<span class="wait">${I18n.t('Listening… start anywhere.')}</span>`; return; }
       if (shown === 0 && !S.draft.textBase) el.innerHTML = '';
       while (shown < r.added.length) { const s = document.createElement('span'); s.className = 'w'; s.textContent = r.added[shown++] + ' '; el.append(s); }
+      el.scrollTop = el.scrollHeight;
+    };
+    tick(); liveTimer = setInterval(tick, 120);
+  }
+  function liveHeard() {
+    const el = document.getElementById('live'), timer = document.getElementById('timer'), base = S.draft.textBase;
+    let last = null, lastNew = performance.now();
+    const tick = () => {
+      timer.textContent = 'Listening · ' + D.mmss(S.draft.secs + V.elapsed());
+      const h = V.heard(), said = V.join(h.final, h.interim), now = performance.now();
+      if (said === last) {
+        if (!cue && autoCues < 2 && now - lastNew > 6000) { autoCues++; lastNew = now; setCue(CUES[cueIdx++ % CUES.length]); }
+        return;
+      }
+      if (last !== null) { lastNew = now; if (cue && now > cueHold) setCue(''); }
+      last = said; growPetals(V.join(base, said));
+      if (!said && !base) { el.innerHTML = `<span class="wait">${I18n.t('Listening… start anywhere.')}</span>`; return; }
+      el.innerHTML = esc(V.join(base, h.final)) + (h.interim ? (base || h.final ? ' ' : '') + `<span class="interim">${esc(h.interim)}</span>` : '');
       el.scrollTop = el.scrollHeight;
     };
     tick(); liveTimer = setInterval(tick, 120);
@@ -1264,13 +1311,31 @@
   }
 
   async function startRec() {
-    D.beginRec(S.draft); rec = 'recording'; view = 'record'; cue = '';
+    D.beginRec(S.draft); rec = 'recording'; view = 'record'; cue = ''; voiceErr = '';
+    if (realVoice()) {
+      V.start({ lang: I18n.locale() === 'zh-CN' ? 'zh-CN' : 'en-US', onError: voiceStopped, onMode: () => { if (view === 'record') document.getElementById('vnote')?.replaceWith(htmlEl(voiceNote())); } });
+      placeField(); render(); return;
+    }
     await sig.start(D.useMic); placeField(); render();
   }
   function stopRec() {
+    if (V.on && S.draft) {
+      const d = S.draft, secs = V.elapsed(), said = V.stop();
+      d.secs += secs;
+      if (said) { d.text = V.join(d.textBase, said); d.transcript = V.join(d.transcript, said); }
+    } else if (V.on) V.stop();
     if (sig.on) { D.endRec(S.draft, sig); S.draft.transcript = D.sampleWords.slice(0, S.draft.wordIdx).join(' '); }
     rec = 'stopped'; if (view === 'record') field.set('idle');
   }
+  /* Listening ended on its own (permission, connection, no microphone): keep what was heard, say why. */
+  function voiceStopped(code) {
+    if (rec !== 'recording') return;
+    stopRec(); voiceErr = code; cue = '';
+    if (view === 'record') render();
+  }
+  const htmlEl = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+  /* Leaving the app mid-sentence stops listening; what was heard stays. */
+  document.addEventListener('visibilitychange', () => { if (document.hidden && V.on) { stopRec(); if (view === 'record') render(); } });
 
   async function startTidy() {
     const my = ++token; review = { state: 'processing' }; rtab = 'gathered'; view = 'review';
@@ -1479,7 +1544,10 @@
       <div class="list"><button class="pill danger" data-a="restoreYes">Replace</button><button class="pill light" data-a="sheet:backup">Cancel</button></div>`; }
     if (kind === 'privacy') body = `<h3>Privacy</h3>
       <p>Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.</p>
-      <p>${BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Voice and pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.'}</p>
+      <p>${V.kind
+        ? (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')
+        : (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Voice and pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')}</p>
+      ${V.kind ? `<p>${V.kind === 'native' ? 'Voice: when you speak, Apple’s speech recognition turns it into text, on this iPhone when it can. The audio is never recorded or kept.' : 'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.'}</p>` : ''}
       <p class="note">Clearing this browser’s data removes them. Download a backup if you want to keep them.</p>`;
     if (kind === 'history' && d) {
       const mark = n => [...d.pictures.filter(p => p.from === n).map(p => I18n.t('{style} picture', { style: I18n.t(p.style) })), ...d.cards.filter(c => c.from === n).map(c => I18n.t('{guide} card', { guide: I18n.t(c.guide) }))];
@@ -1620,6 +1688,7 @@
       case 'stop': stopRec(); cue = ''; render(); break;
       case 'more': startRec(); break;
       case 'mic': D.useMic = !D.useMic; if (sig.on) { stopRec(); startRec(); } else render(); break;
+      case 'voice': { const again = rec === 'recording'; stopRec(); simVoice = v === 'sim'; voiceErr = ''; if (again) startRec(); else render(); break; }
       case 'cue': {
         /* Writing: the question starts a new line for you. Speaking: it shows large in the light. */
         const ta = app.querySelector('textarea');

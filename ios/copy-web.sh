@@ -7,7 +7,7 @@ repo=$(cd "$here/.." && pwd)
 out=${OUT:-"$here/web"}   # Xcode passes the app bundle; ios/web (git-ignored) is for a quick look
 b="$repo/explore/b"
 mkdir -p "$out/icons" "$out/shared/1114"
-for f in index.html petals.html b.css i18n.zh.js i18n.app.js i18n.js imprint.js sound.js ai.js guide-ai.js avatars.js petal-library.js store.js b.js manifest.webmanifest; do
+for f in index.html petals.html b.css i18n.zh.js i18n.app.js i18n.js voice.js imprint.js sound.js ai.js guide-ai.js avatars.js petal-library.js store.js b.js manifest.webmanifest; do
   cp "$b/$f" "$out/$f"
 done
 cp "$b"/icons/icon.svg "$b"/icons/icon-180.png "$b"/icons/icon-192.png "$b"/icons/icon-512.png "$out/icons/"

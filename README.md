@@ -85,6 +85,10 @@ Chat lives in the open page, and reopening a guide or refreshing starts a new se
 Render provides `PORT` and HTTPS. The free plan sleeps after 15 idle minutes; switch to a paid instance before sharing the link if the first open must be fast.
 
 
+## Voice input
+
+Speak (`explore/b/voice.js`) uses real speech recognition where there is one: in the iPhone app, Apple's (see below); in Chrome, Edge and Safari, the browser's own, which may send the audio to its maker (the page says so). It listens in the app language. Elsewhere, or with `?voice=sim`, or after tapping "Use simulated voice", it falls back to the simulated voice, labelled as simulated. Nothing keeps the audio; the words heard are kept as the dream's transcript.
+
 ## iPhone app (`ios/`)
 
 A small native Swift shell around the same app. Open `ios/Dreamstragm.xcodeproj` in Xcode and press Run.
@@ -92,6 +96,7 @@ A small native Swift shell around the same app. Open `ios/Dreamstragm.xcodeproj`
 - **Bundled, so it opens offline.** Each build runs `ios/copy-web.sh`, which copies `explore/b` (and the shared scripts it loads) into the app. Edit the web files, not a copy. `tests/ios.test.cjs` fails if a page loads a file the script does not copy.
 - **Dreams stay on the phone**, in the app's own WebKit storage, kept between launches.
 - **AI goes to the deployed server** (`DSServerURL` in `ios/Info.plist`), with the same access code as the website. The app answers `/api/…` itself and forwards it, naming the server's own origin.
+- **Voice:** Speak turns speech into text with Apple's speech recognition (`ios/Dreamstragm/SpeechBridge.swift`), on the phone when it can; audio is never kept. The first time, iOS asks for Microphone and Speech Recognition. The simulator often has no microphone, so it shows "No microphone was found"; try it on a real iPhone.
 - **App wording:** where the website says "this browser" or "your downloads", the app says "this iPhone" or "save or share", in both languages (`explore/b/i18n.app.js`). The app names itself in its user agent (`Dreamstragm-iOS/…`); add `?shell=ios` to see that wording in a browser.
 - **Native touches:** app icon, launch colour, edge-to-edge with safe areas, backups open the share sheet, other sites open in Safari.
 - **Debug self-check:** `xcrun simctl launch --console-pty booted com.leaentity.dreamstragm -DSSelfCheck YES` prints storage, bundle and server results. Add `-DSServerURL http://127.0.0.1:5182 -DSCheckCode <code>` to try a local server instead (a server without an OpenAI key answers 503, so nothing is billed).
