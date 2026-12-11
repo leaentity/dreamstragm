@@ -11,7 +11,7 @@ for(const weight of ['Light','Regular'])files[`assets/fonts/Gaegu-${weight}.ttf`
 // B 只读写自己的库 dreamstragm-b-preview，旧版仍用 dreamstragm-local，两者互不影响。
 const routes=new Map(Object.entries(files).map(([name,type])=>[`classic/${name}`,[name,type]]));
 const bFiles={'index.html':'text/html','petals.html':'text/html','b.css':'text/css'};
-for(const name of ['i18n.zh.js','i18n.js','imprint.js','sound.js','ai.js','guide-ai.js','avatars.js','petal-library.js','store.js','b.js'])bFiles[name]='text/javascript';
+for(const name of ['i18n.zh.js','i18n.app.js','i18n.js','imprint.js','sound.js','ai.js','guide-ai.js','avatars.js','petal-library.js','store.js','b.js'])bFiles[name]='text/javascript';
 // 装到主屏幕所需：清单、图标和离线缓存脚本。sw.js 必须在根地址，才能管到整个正式版。
 Object.assign(bFiles,{'manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript','icons/icon.svg':'image/svg+xml','icons/icon-180.png':'image/png','icons/icon-192.png':'image/png','icons/icon-512.png':'image/png'});
 for(const [name,type] of Object.entries(bFiles)){routes.set(name,[`explore/b/${name}`,type]);routes.set(`explore/b/${name}`,[`explore/b/${name}`,type]);}
