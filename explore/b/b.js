@@ -1019,6 +1019,13 @@
   /* Live (?ai=live) asks the server's guides; otherwise the stand-in below answers in the same shape. */
   const GAI = GuideAI.create({ live: () => BAI.live, fetcher: BAI.fetch, fail: P.get('fail') || '', wait: D.reduced ? 300 : 1100 });
   const dreamText = d => (d.body || d.original || '').trim();
+  /* The dream as the chat shows it, cut into sentences exactly as written (joined back they give the same text),
+     so one can be tapped and quoted. Chinese and English both split on their own full stops. */
+  const roomText = d => d.body || d.original || '';
+  function sentencesOf(text) {
+    if (window.Intl?.Segmenter) return [...new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)].map(s => s.segment);
+    return text.match(/[^.!?。！？\n]+[.!?。！？]*\s*|\n+/g) || [text];
+  }
   /* What went wrong, in words; codes that need a server change share one line. */
   const SETUP = 'The AI guide isn’t set up on this server yet.';
   const CHAT_ERR = { TIMEOUT: 'The guide took too long to answer.', RATE_LIMITED: 'The guide is busy. Wait a moment, then try again.',
@@ -1028,7 +1035,7 @@
   const chatError = code => CHAT_ERR[code] || 'The guide didn’t answer.';
   /* Leaving the dream or starting over stops anything still on its way. */
   function dropChat() { chat?.ctrl?.abort(); cardDraft?.ctrl?.abort(); chat = null; cardDraft = null; }
-  const newChat = (dreamId, guide) => ({ dreamId, guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[guide].opener) }], typing: '' });
+  const newChat = (dreamId, guide) => ({ dreamId, guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[guide].opener) }], typing: '', quote: '', open: true });
   /* Answers that got a reply (a failed or waiting one does not count yet). */
   const answered = c => c.msgs.filter(m => m.who === 'you' && !m.failed).length - (c.waiting ? 1 : 0);
 
@@ -1041,9 +1048,11 @@
     for (const t of [text, dreamText]) { const h = D.themeHits(t); const k = Object.keys(h)[0]; if (k) return h[k][0]; }
     return shortBit(text).split(' ').slice(-2).join(' ');
   }
-  function demoReply(c, said) {
+  function demoReply(c, said, quote = '') {
     const g = GUIDES[c.guide], d = D.byId(c.dreamId), n = c.msgs.filter(m => m.who === 'guide').length - 1;
-    return I18n.t(g.asks[n % g.asks.length]).replace('{f}', shortBit(said)).replace('{i}', imageWord(said, d.body || d.original));
+    /* Only a quote: the demo picks up an image from it rather than half a sentence. */
+    const img = imageWord(quote || said, d.body || d.original);
+    return I18n.t(g.asks[n % g.asks.length]).replace('{f}', said ? shortBit(said) : img).replace('{i}', img);
   }
 
   function guides() {
@@ -1059,16 +1068,24 @@
 
   function room() {
     const c = chat, g = GUIDES[c.guide], d = D.byId(c.dreamId), replies = answered(c), full = replies >= CHAT_LIMIT && !c.failed;
+    const canQuote = !c.waiting && !c.failed && !full, used = new Set(c.msgs.filter(m => m.who === 'you' && m.quote).map(m => m.quote));
+    /* Each sentence is a button; the spaces between them stay plain text so the dream reads as it was written. */
+    const sents = sentencesOf(roomText(d)).map((s, i) => {
+      const t = s.trim(); if (!t) return esc(s);
+      const lead = s.match(/^\s*/)[0], tail = s.slice(lead.length + t.length);
+      return `${esc(lead)}<button class="sent${used.has(t) ? ' used' : ''}${c.flash === t ? ' flash' : ''}" data-a="quote:${i}" aria-pressed="${c.quote === t}" ${canQuote ? '' : 'disabled'}>${esc(t)}</button>${esc(tail)}`;
+    }).join('');
     return `
       <header class="top"><button data-a="back:guides">‹ Guides</button><span>${c.guide}</span><button data-a="restart">Start again</button></header>
       <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
       <p class="r-intro">${g.intro} <span>${GAI.live ? 'AI replies through this app’s server · cleared when you leave the dream.' : 'Demo · stays on this page and is cleared when you leave the dream.'}</span></p>
-      <details class="r-dream"><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary><p translate="no">${esc(d.body || d.original)}</p></details>
-      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}${m.failed ? ' failed' : ''}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}<p translate="no">${esc(m.text)}</p>${m.failed ? '<small class="unsent">Not sent</small>' : ''}</div>`).join('')}
+      <details class="r-dream" style="--gc:${g.c}" ${c.open ? 'open' : ''}><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary>${canQuote ? '<p class="r-hint">Tap a sentence to answer about it.</p>' : ''}<p class="r-sents" translate="no">${sents}</p></details>
+      <div class="msgs" id="msgs" aria-live="polite" style="--gc:${g.c}">${c.msgs.map((m, i) => `<div class="msg ${m.who}${m.failed ? ' failed' : ''}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}${m.quote ? `<button class="mq" data-a="seeQuote:${i}" translate="no">“${esc(m.quote)}”</button>` : ''}${m.text ? `<p translate="no">${esc(m.text)}</p>` : ''}${m.failed ? '<small class="unsent">Not sent</small>' : ''}</div>`).join('')}
         ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
       ${c.failed ? `<div class="chaterr" role="alert"><p>${esc(I18n.t(chatError(c.failed.code)))}</p><div class="row">${c.failed.retry ? '<button class="pill" data-a="retryReply">Try again</button>' : ''}<button class="${c.failed.retry ? 'tlink' : 'pill'}" data-a="editFailed">Edit your answer</button></div></div>`
         : full ? `<p class="note">${esc(I18n.t(chatError('CHAT_LIMIT')))}</p>` : `
       ${c.note ? `<p class="note" role="alert">${esc(I18n.t(c.note))}</p>` : ''}
+      ${c.quote ? `<div class="qchip" style="--gc:${g.c}"><span translate="no">“${esc(c.quote)}”</span><button class="x" data-a="unquote" aria-label="Remove quote">×</button></div>` : ''}
       <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
         ${c.waiting ? `<button class="tlink" data-a="cancelReply">Cancel</button>` : `<button class="pill" data-a="send">Send</button>`}</div>`}
       ${replies > 0 ? `<div class="row"><button class="pill big" data-a="makeCard" ${c.waiting ? 'disabled' : ''}>Make a reflection card</button></div>` : ''}`;
@@ -1148,11 +1165,11 @@
   }
   /* The stand-in's card: your own words and the dream's, placed by rule; the reading is left for you. */
   function rulesCard(c, d) {
-    const yours = c.msgs.filter(m => m.who === 'you' && !m.failed).map(m => m.text.trim());
+    const mine = c.msgs.filter(m => m.who === 'you' && !m.failed), yours = mine.map(m => m.text.trim()).filter(Boolean), quoted = mine.find(m => m.quote)?.quote;
     const asked = c.msgs.filter(m => m.who === 'guide').map(m => m.text), text = d.body || d.original;
     /* Detail: the dream's own sentence that holds the image you talked about. */
     const img = imageWord(yours[0] || '', text).toLowerCase(), sentences = D.tidy(text).sentences;
-    const detail = sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
+    const detail = quoted || sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
     return { title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
       question: (asked[asked.length - 1] || '').slice(0, 400), fortune: I18n.t(FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length]) };
   }
@@ -1165,18 +1182,20 @@
     toast('Kept with this dream'); document.getElementById('reflections')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
   }
   function sendReply() {
-    const c = chat, box = document.getElementById('say'), raw = box?.value || '', text = raw.trim(); if (!c || !text || c.waiting || c.failed) return;
+    const c = chat, box = document.getElementById('say'), raw = box?.value || '', text = raw.trim(), quote = c?.quote || '';
+    /* A tapped sentence alone is an answer too: "this one". */
+    if (!c || (!text && !quote) || c.waiting || c.failed) return;
     /* Too long never leaves the page: the words stay in the box to shorten. */
-    if (text.length > GuideAI.MAX_MESSAGE) { c.typing = raw; c.note = chatError('INPUT_TOO_LONG'); renderRoom(true); return; }
-    c.msgs.push({ who: 'you', text }); c.typing = ''; c.note = '';
-    ask(c, text);
+    if (GuideAI.said({ text, quote }).length > GuideAI.MAX_MESSAGE) { c.typing = raw; c.note = chatError('INPUT_TOO_LONG'); renderRoom(true); return; }
+    c.msgs.push({ who: 'you', text, quote }); c.typing = ''; c.quote = ''; c.note = '';
+    ask(c, text, quote);
   }
   /* Sends the last answer and waits. Only a reply that arrives adds anything; a failed answer stays, marked, to retry or edit. */
-  async function ask(c, text) {
+  async function ask(c, text, quote = '') {
     const ctrl = c.ctrl = new AbortController();
     c.waiting = true; field.kick = .8; renderRoom();
     try {
-      const reply = await GAI.reply({ guide: c.guide, dream: dreamText(D.byId(c.dreamId)), msgs: c.msgs, signal: ctrl.signal, standIn: () => demoReply(c, text) });
+      const reply = await GAI.reply({ guide: c.guide, dream: dreamText(D.byId(c.dreamId)), msgs: c.msgs, signal: ctrl.signal, standIn: () => demoReply(c, text, quote) });
       if (chat !== c || c.ctrl !== ctrl) return;
       c.msgs.push({ who: 'guide', text: reply, demo: !GAI.live }); field.kick = 1;
     } catch (e) {
@@ -1205,6 +1224,7 @@
     if (view === 'record') { growPetals(S.draft.text, true); requestAnimationFrame(centreOnStage); }
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
+    if (view === 'room') document.querySelector('.r-dream')?.addEventListener('toggle', e => { if (chat) chat.open = e.target.open; });
     if (view === 'edit') edDirty();
   }
   /* On the record page the light fills the screen; keep its heart on the petals. */
@@ -1787,9 +1807,22 @@
         field.clearThreads(); field.addThread(GUIDES[v].c); go('room'); break;
       }
       case 'send': sendReply(); break;
-      case 'cancelReply': if (chat?.waiting) { chat.ctrl?.abort(); chat.ctrl = null; chat.waiting = false; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
-      case 'retryReply': if (chat?.failed) { const last = chat.msgs[chat.msgs.length - 1]; chat.failed = null; last.failed = false; ask(chat, last.text); } break;
-      case 'editFailed': if (chat?.failed) { const last = chat.msgs.pop(); chat.failed = null; chat.typing = last?.text || ''; renderRoom(true); } break;
+      case 'cancelReply': if (chat?.waiting) { chat.ctrl?.abort(); chat.ctrl = null; chat.waiting = false; const last = chat.msgs.pop(); chat.typing = last?.text || ''; chat.quote = last?.quote || ''; renderRoom(true); } break;
+      case 'retryReply': if (chat?.failed) { const last = chat.msgs[chat.msgs.length - 1]; chat.failed = null; last.failed = false; ask(chat, last.text, last.quote); } break;
+      case 'editFailed': if (chat?.failed) { const last = chat.msgs.pop(); chat.failed = null; chat.typing = last?.text || ''; chat.quote = last?.quote || ''; renderRoom(true); } break;
+      /* Quoting: tap a sentence to put it above your answer (tap it again to take it back); words already typed stay. */
+      case 'quote': if (chat && !chat.waiting && !chat.failed) {
+        const t = (sentencesOf(roomText(D.byId(chat.dreamId)))[Number(v)] || '').trim(); if (!t) break;
+        chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.quote = chat.quote === t ? '' : t; chat.flash = ''; renderRoom(true);
+      } break;
+      case 'unquote': if (chat) { chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.quote = ''; renderRoom(true); } break;
+      /* A quote in the chat leads back to its place in the dream. */
+      case 'seeQuote': if (chat) {
+        const q = chat.msgs[Number(v)]?.quote; if (!q) break;
+        chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.open = true; chat.flash = q; render();
+        document.querySelector('.r-dream .sent.flash')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
+        const c = chat; setTimeout(() => { if (c.flash === q) c.flash = ''; }, 1600);
+      } break;
       case 'restart': if (chat && chat.msgs.length > 1) openSheet('restart'); break;
       case 'restartYes': { closeSheet(); const { dreamId, guide } = chat; dropChat(); chat = newChat(dreamId, guide); renderRoom(); break; }
       case 'makeCard': startCard(); break;

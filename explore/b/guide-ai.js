@@ -24,10 +24,12 @@
 
   /* The page's messages ({ who: 'guide' | 'you', text }) as the server takes them: opening questions dropped,
      and only answered turns plus, for a reply, the answer being sent. */
+  /* What an answer says: a sentence quoted from the dream (kept exactly as written, in quotation marks), then your own words. */
+  const said = m => [m.quote ? `“${String(m.quote).trim()}”` : '', String(m.text || '').trim()].filter(Boolean).join('\n');
   function history(msgs) {
     const out = [];
     for (const m of msgs) {
-      const role = m.who === 'you' ? 'user' : 'assistant', text = String(m.text || '').trim();
+      const role = m.who === 'you' ? 'user' : 'assistant', text = said(m);
       if (!text || m.failed) continue;
       if (!out.length && role === 'assistant') continue;
       if (out.length && out[out.length - 1].role === role) continue;
@@ -104,5 +106,5 @@
     };
   }
 
-  root.GuideAI = { create, history, isCancel, FIELDS, ENDPOINT, MAX_DREAM, MAX_MESSAGE, MAX_TURNS };
+  root.GuideAI = { create, history, said, isCancel, FIELDS, ENDPOINT, MAX_DREAM, MAX_MESSAGE, MAX_TURNS };
 })(typeof window !== 'undefined' ? window : globalThis);
