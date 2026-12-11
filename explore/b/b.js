@@ -1450,7 +1450,7 @@
   }
   function paint(id) {
     const d = D.byId(id); if (!d || painting.has(id)) return;
-    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim() || d.body.slice(0, 240);
+    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim() || d.body.slice(0, 1200);
     const real = BAI.live;
     let got = {};
     const until = real ? fetchPicture(scene, style).then(blob => { got = { blob, url: URL.createObjectURL(blob) }; return got.url; }) : null;
@@ -1529,7 +1529,7 @@
   function openSheet(kind, extra) {
     const d = curId && D.byId(curId); let body = '';
     if (kind === 'paint') body = `<h3>${picDrafts.has(d.id) ? 'Try another picture' : 'Make a picture'}</h3>
-      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 240))}</textarea>
+      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 1200))}</textarea>
       <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
       ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet.</p>' : ''}

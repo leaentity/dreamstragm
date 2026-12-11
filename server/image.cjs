@@ -66,6 +66,8 @@ function createGenerator({env = process.env, makeClient = options => new OpenAI(
       prompt: [
         'Create one dream journal illustration with no lettering, captions or watermark.',
         styles.get(style),
+        'Show a single scene, one moment, as one picture: not a comic, a storyboard or a sequence of panels.',
+        'Keep the main subject near the centre; the picture is shown cropped to a circle.',
         'Keep the described people, relationships and objects. Leave ambiguous details visually open.',
         'Use the following scene as visual source material:',
         description,

@@ -73,6 +73,8 @@ test('picture quality follows OPENAI_IMAGE_QUALITY, medium by default', async ()
   await generate({description: 'A greenhouse on the sea.', style: 'Watercolour'});
   assert.equal(sent.quality, 'low');
   assert.match(sent.prompt, /watercolour/i);
+  assert.match(sent.prompt, /single scene/i);
+  assert.match(sent.prompt, /not a comic/i);
 });
 
 test('every picture style the formal app offers is one the server accepts', () => {
