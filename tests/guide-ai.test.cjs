@@ -144,3 +144,11 @@ test('三位向导都要求细节归属不变；卡片的“细节”只写一�
     assert.match(request.instructions, /do not repeat or lightly reword a question the guide already asked/);
   }
 });
+
+test('引用梦里的一句话：原样放在引号里，排在自己的话前面；只引用不写字也算一次回答', () => {
+  const opener = {who: 'guide', text: 'Which moment stayed with you?'};
+  assert.deepEqual(GuideAI.history([opener, {who: 'you', text: ' It felt calm. ', quote: 'The door turned into water.'}]),
+    [{role: 'user', content: '“The door turned into water.”\nIt felt calm.'}]);
+  assert.deepEqual(GuideAI.history([opener, {who: 'you', text: '', quote: '门变成了水。'}]), [{role: 'user', content: '“门变成了水。”'}]);
+  assert.equal(GuideAI.said({text: 'Only words'}), 'Only words');
+});
