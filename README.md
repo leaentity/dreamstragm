@@ -84,3 +84,16 @@ Chat lives in the open page, and reopening a guide or refreshing starts a new se
 
 Render provides `PORT` and HTTPS. The free plan sleeps after 15 idle minutes; switch to a paid instance before sharing the link if the first open must be fast.
 
+
+## iPhone app (`ios/`)
+
+A small native Swift shell around the same app. Open `ios/Dreamstragm.xcodeproj` in Xcode and press Run.
+
+- **Bundled, so it opens offline.** Each build runs `ios/copy-web.sh`, which copies `explore/b` (and the shared scripts it loads) into the app. Edit the web files, not a copy. `tests/ios.test.cjs` fails if a page loads a file the script does not copy.
+- **Dreams stay on the phone**, in the app's own WebKit storage, kept between launches.
+- **AI goes to the deployed server** (`DSServerURL` in `ios/Info.plist`), with the same access code as the website. The app answers `/api/…` itself and forwards it, naming the server's own origin.
+- **App wording:** where the website says "this browser" or "your downloads", the app says "this iPhone" or "save or share", in both languages (`explore/b/i18n.app.js`). The app names itself in its user agent (`Dreamstragm-iOS/…`); add `?shell=ios` to see that wording in a browser.
+- **Native touches:** app icon, launch colour, edge-to-edge with safe areas, backups open the share sheet, other sites open in Safari.
+- **Debug self-check:** `xcrun simctl launch --console-pty booted com.leaentity.dreamstragm -DSSelfCheck YES` prints storage, bundle and server results. Add `-DSServerURL http://127.0.0.1:5182 -DSCheckCode <code>` to try a local server instead (a server without an OpenAI key answers 503, so nothing is billed).
+
+To install on a real iPhone or share through TestFlight you need an Apple Developer account: choose your team under Signing & Capabilities, change the bundle identifier if it is taken, then **Product → Archive → Distribute App**.

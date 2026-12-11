@@ -1,0 +1,68 @@
+/* B · wording inside the iPhone app (ios/).
+   The website says where things live: "this browser", "your downloads". Inside the app that is wrong,
+   so these lines replace them there, in English and in 简体中文. Keys are the website's English, as in
+   i18n.zh.js. On the website this file changes nothing. i18n.js decides which applies.
+   The app announces itself in its user agent (Dreamstragm-iOS/…); ?shell=ios shows the same wording
+   in a browser, for checking it. */
+window.B_APP = {
+  en: {
+    'Local storage is unavailable in this browser. Try a normal browser window.': 'Storage is unavailable on this iPhone right now. Close the app and open it again.',
+    'Dreams you keep stay in this browser.': 'Dreams you keep stay on this iPhone.',
+    'This browser blocked local storage, so dreams reset on refresh.': 'Storage is blocked, so dreams reset when the app restarts.',
+    'Your words, and the copy saved before gathering, will be deleted from this browser.': 'Your words, and the copy saved before gathering, will be deleted from this iPhone.',
+    'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.': 'Your words are saved on this iPhone, so nothing is lost — you can also come back to it from Home.',
+    'Saved on this browser': 'Saved on this iPhone',
+    'Not kept after a refresh': 'Not kept after the app restarts',
+    'A Markdown file of this dream, made in your browser. Nothing is uploaded.': 'A Markdown file of this dream, made on this iPhone. Nothing is uploaded.',
+    'Markdown file ready in your downloads': 'Markdown file ready to save or share',
+    'Backup file ready in your downloads': 'Backup file ready to save or share',
+    'Deleted from this browser': 'Deleted from this iPhone',
+    'Your posts are kept in this browser only — nobody else sees them in this demo. Hazel, Floyd and Diana are fictional posts for the demo.': 'Your posts are kept on this iPhone only — nobody else sees them in this demo. Hazel, Floyd and Diana are fictional posts for the demo.',
+    'It is removed from Circle in this browser. Your dream and its pictures and cards stay as they are.': 'It is removed from Circle on this iPhone. Your dream and its pictures and cards stay as they are.',
+    'Stand-in tidy-up: rules in this browser, nothing sent — filler words removed, capitals fixed. Your words are always kept.': 'Stand-in tidy-up: rules on this iPhone, nothing sent — filler words removed, capitals fixed. Your words are always kept.',
+    'Stand-in tidy-up: rules in this browser, nothing sent.': 'Stand-in tidy-up: rules on this iPhone, nothing sent.',
+    'Reply kept in this browser’s Circle': 'Reply kept in Circle on this iPhone',
+    'The {style} picture is removed from this dream in this browser. It cannot be undone.': 'The {style} picture is removed from this dream on this iPhone. It cannot be undone.',
+    'Demo: the post is kept in this browser’s Circle only. Nobody else receives it.': 'Demo: the post is kept in Circle on this iPhone only. Nobody else receives it.',
+    'Shared to this browser’s Circle': 'Shared to Circle on this iPhone',
+    'Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.': 'Your dreams, pictures, reflection cards and Circle posts are stored only in this app, on this iPhone. There is no account and no sync.',
+    'Clearing this browser’s data removes them. Download a backup if you want to keep them.': 'Deleting the app removes them. Download a backup if you want to keep them.',
+    'This deletes every dream kept in this browser and brings back the sample dreams. It can’t be undone.': 'This deletes every dream kept on this iPhone and brings back the sample dreams. It can’t be undone.',
+    'Sound could not start in this browser': 'Sound could not start',
+    'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': 'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays on this iPhone.',
+    'Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.': 'Real AI is on in this app. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.',
+    'Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.': 'Without a code, the guides, reflection cards and tidy-up use a stand-in on this iPhone, and nothing is sent.',
+    '“{title}”, with its {what}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.': '“{title}”, with its {what}, will be removed from this iPhone. This can’t be undone. Anything already posted to Circle is managed there.',
+    '“{file}” holds {what}. Everything now in this browser will be replaced. This can’t be undone — download a backup first if you want to keep it.': '“{file}” holds {what}. Everything now on this iPhone will be replaced. This can’t be undone — download a backup first if you want to keep it.'
+  },
+  zh: {
+    'Local storage is unavailable in this browser. Try a normal browser window.': '这台 iPhone 暂时无法使用存储。请关闭应用后重新打开。',
+    'Dreams you keep stay in this browser.': '你保留的梦只存在这台 iPhone 上。',
+    'This browser blocked local storage, so dreams reset on refresh.': '存储被阻止了，应用重启后梦会丢失。',
+    'Your words, and the copy saved before gathering, will be deleted from this browser.': '你写的字，以及整理前保存的副本，都会从这台 iPhone 上删除。',
+    'Your words are saved on this browser, so nothing is lost — you can also come back to it from Home.': '你的话已保存在这台 iPhone 上，不会丢失——也可以从首页回来继续。',
+    'Saved on this browser': '已保存在这台 iPhone 上',
+    'Not kept after a refresh': '应用重启后不会保留',
+    'A Markdown file of this dream, made in your browser. Nothing is uploaded.': '在这台 iPhone 上生成这个梦的 Markdown 文件，不会上传。',
+    'Markdown file ready in your downloads': 'Markdown 文件已生成，可以保存或分享',
+    'Backup file ready in your downloads': '备份文件已生成，可以保存或分享',
+    'Deleted from this browser': '已从这台 iPhone 上删除',
+    'Your posts are kept in this browser only — nobody else sees them in this demo. Hazel, Floyd and Diana are fictional posts for the demo.': '你的帖子只保存在这台 iPhone 上——演示中别人看不到。Hazel、Floyd 和 Diana 是演示用的虚构帖子。',
+    'It is removed from Circle in this browser. Your dream and its pictures and cards stay as they are.': '它会从这台 iPhone 上的梦圈中移除。你的梦以及插画和卡片都保持不变。',
+    'Stand-in tidy-up: rules in this browser, nothing sent — filler words removed, capitals fixed. Your words are always kept.': '替身整理：在这台 iPhone 上按规则处理，不发送任何内容——去掉口头填充词、修正大小写。你的原话始终会保留。',
+    'Stand-in tidy-up: rules in this browser, nothing sent.': '替身整理：在这台 iPhone 上按规则处理，什么都没有发出去。',
+    'Reply kept in this browser’s Circle': '回复已保存在这台 iPhone 上的梦圈里',
+    'The {style} picture is removed from this dream in this browser. It cannot be undone.': '这张{style}画会从这个梦里删除（只在这台 iPhone 上），无法撤销。',
+    'Demo: the post is kept in this browser’s Circle only. Nobody else receives it.': '演示：帖子只保存在这台 iPhone 上的梦圈里，没有人会收到。',
+    'Shared to this browser’s Circle': '已分享到这台 iPhone 上的梦圈',
+    'Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.': '你的梦、插画、反思卡和梦圈帖子只保存在这台 iPhone 的这个应用里。没有账号，也不会同步。',
+    'Clearing this browser’s data removes them. Download a backup if you want to keep them.': '删除这个应用会把它们一起删掉。想保留的话请先下载备份。',
+    'This deletes every dream kept in this browser and brings back the sample dreams. It can’t be undone.': '这会删除这台 iPhone 上保留的所有梦，并恢复示例梦。删除后无法撤销。',
+    'Sound could not start in this browser': '无法播放声音',
+    'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': '每个都会按公开规则得到一片花瓣。给一个词选一个家族，以后所有梦里它都用这个家族；这个选择只存在这台 iPhone 上。',
+    'Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.': '这个应用已开启真实 AI。向导、反思卡和整理会经本应用的服务器使用 AI（OpenAI）。只有在你使用这些功能时才会发送文字。',
+    'Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.': '没有访问码时，向导、反思卡和整理都由这台 iPhone 上的替身完成，什么都不会发送。',
+    '“{title}”, with its {what}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.': '“{title}”以及它的 {what} 会从这台 iPhone 上删除，无法撤销。已经发到梦圈的帖子在梦圈里另外管理。',
+    '“{file}” holds {what}. Everything now in this browser will be replaced. This can’t be undone — download a backup first if you want to keep it.': '“{file}”里有 {what}。这台 iPhone 上现有的全部内容都会被替换，无法撤销——想保留的话请先下载备份。'
+  }
+};

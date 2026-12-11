@@ -12,17 +12,25 @@
   const collect = P.get('i18n') === 'collect', missing = new Set();
 
   const zh = window.B_ZH || {};
+  /* Inside the iPhone app a few lines change ("this browser" → "this iPhone"), in both languages:
+     i18n.app.js. The app names itself in its user agent; ?shell=ios shows that wording in a browser. */
+  const inApp = /\bDreamstragm-iOS\//.test(navigator.userAgent) || P.get('shell') === 'ios';
+  const app = inApp ? (window.B_APP || {}) : {};
   /* Counts and other strings with a number in them. */
   const PATTERNS = window.B_ZH_PATTERNS || [];
 
   function lookup(key) {
+    if (locale !== 'zh-CN') return app.en && Object.hasOwn(app.en, key) ? app.en[key] : null;
+    if (app.zh && Object.hasOwn(app.zh, key)) return app.zh[key];
     if (Object.hasOwn(zh, key)) return zh[key];
     for (const [re, f] of PATTERNS) { const m = key.match(re); if (m) return f(m, T); }
     return null;
   }
+  /* The page is rewritten as it renders in Chinese, and in English inside the app. */
+  const active = () => locale === 'zh-CN' || inApp;
   const T = k => lookup(k) ?? k;
   function t(key, values = {}) {
-    let text = locale === 'zh-CN' ? (lookup(key) ?? key) : key;
+    let text = lookup(key) ?? key;
     return text.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
   }
 
@@ -33,7 +41,8 @@
   function trText(node) {
     const raw = node.nodeValue, key = raw.trim(); if (!key || !has(key) || skip(node.parentElement)) return;
     const v = lookup(key);
-    if (v == null) { if (collect) missing.add(key); return; }
+    // Text already in Chinese (with a Latin word such as "iPhone" in it) is done, not missing.
+    if (v == null) { if (collect && locale === 'zh-CN' && !/[\u3400-\u9fff]/.test(key)) missing.add(key); return; }
     if (v !== key) node.nodeValue = raw.replace(key, v);
   }
   /* A text box's own placeholder is interface text; what is typed in it never is. */
@@ -42,12 +51,12 @@
     for (const a of ATTRS) {
       const key = el.getAttribute(a); if (!key || !has(key)) continue;
       const v = lookup(key.trim());
-      if (v == null) { if (collect) missing.add('@' + key.trim()); continue; }
+      if (v == null) { if (collect && locale === 'zh-CN') missing.add('@' + key.trim()); continue; }
       if (v !== key) el.setAttribute(a, v);
     }
   }
   function walk(root) {
-    if (locale !== 'zh-CN' || !root) return;
+    if (!active() || !root) return;
     if (root.nodeType === 3) { trText(root); return; }
     if (root.nodeType !== 1) return;
     trAttrs(root);
@@ -64,14 +73,14 @@
     }
   });
   function watch() {
-    if (watching || locale !== 'zh-CN' || !document.body) return;
+    if (watching || !active() || !document.body) return;
     mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     watching = true; walk(document.body);
   }
   function apply() {
     document.documentElement.lang = locale;
     document.title = 'Dreamstragm';
-    if (locale === 'zh-CN') watch(); else if (watching) { mo.disconnect(); watching = false; }
+    if (active()) watch(); else if (watching) { mo.disconnect(); watching = false; }
   }
   /* Switching back to English: the page is rendered again from its English source by the caller. */
   function set(value) {
@@ -80,5 +89,5 @@
     try { localStorage.setItem(KEY, locale); return true; } catch { return false; }
   }
   if (document.body) apply(); else document.addEventListener('DOMContentLoaded', apply);
-  window.I18n = { t, set, locale: () => locale, intl: () => locale === 'zh-CN' ? 'zh-CN' : 'en-GB', walk, missing: () => [...missing].sort() };
+  window.I18n = { t, set, locale: () => locale, inApp, intl: () => locale === 'zh-CN' ? 'zh-CN' : 'en-GB', walk, missing: () => [...missing].sort() };
 })();
