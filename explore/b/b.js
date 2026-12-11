@@ -449,7 +449,7 @@
         tile: 'dreams you marked',
         sub: ty.rows.length ? 'Only dreams you marked yourself, last six months. One dot is one dream.' : 'When you keep or edit a dream, you can mark it as a nightmare, recurring, vivid or lucid. Those you mark will gather here.',
         fact: marked ? (topTypes.length === 1 ? I18n.t('You marked {n} of {total} dreams. Most often: {t}.', { n: marked, total, t: I18n.t(topTypes[0].l) }) : I18n.t('You marked {n} of {total} dreams.', { n: marked, total })) : I18n.t('You have not marked any dreams yet.'),
-        body: ty.rows.length ? `<div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'narrow' })}</em>`).join('')}<span></span>
+        body: ty.rows.length ? `<div class="tyrows"><span></span>${ty.months.map(m => `<em>${D.fmt(m + '-01', { month: 'short' })}</em>`).join('')}<span></span>
           ${ty.rows.map(r => `<b>${r.l}</b>${r.per.map((c, i) => `<i role="img" aria-label="${esc(D.fmt(ty.months[i] + '-01', { month: 'long' }))}: ${c}">${'<s></s>'.repeat(Math.min(c, 4))}${c > 4 ? `<small>+${c - 4}</small>` : ''}</i>`).join('')}<em>${r.all}</em>`).join('')}</div>` : '' },
       { id: 'threads', title: 'Threads in your dreams', tab: 'Threads', ask: 'What shows up most?', count: rows.length,
         tile: 'appear most often', top: topThreads.map(r => r[0]),
