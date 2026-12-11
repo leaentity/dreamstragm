@@ -26,15 +26,15 @@ window.B_ZH = {
 
   /* ---- Home, top bar, doors ---- */
   'Settings': '设置', 'Sleep sound': '助眠声音', 'Sleep sound, playing': '助眠声音，正在播放', 'Switch to night': '切换到夜间', 'Switch to day': '切换到白天',
-  'Welcome back.': '欢迎回来。', 'Where did you go last night?': '昨晚去了哪里？', 'Hello again.': '又见面了。', 'Anything left from last night?': '昨晚还留下了什么吗？',
-  'Evening.': '晚上好。', 'Put on a sound and let the day go.': '放一点声音，把今天放下。', 'Sleep well.': '睡个好觉。', 'If a dream wakes you, tell it here.': '如果被梦叫醒，就在这里说给我听。',
+  'Welcome back.': '欢迎回来。', 'Where did you go last night?': '昨晚在梦里去了哪儿？', 'Hello again.': '又见面了。', 'Remember anything from last night?': '昨晚的梦，还记得一些吗？',
+  'Evening.': '晚上好。', 'Put on something soft and let the day go.': '放点轻柔的声音，让这一天慢慢过去。', 'Sleep well.': '晚安。', 'If a dream wakes you, tell it here.': '要是被梦惊醒，就来这里记下它。',
   'Speak': '说出来', 'Write': '写下来', 'Recent imprints': '最近的印记', 'Archive': '档案', 'Patterns': '规律', 'More': '更多', 'Continue': '继续',
-  'Demo — voice, tidy-up and pictures are simulated. Dreams you keep stay in this browser’s preview storage, apart from the app’s own.': '演示——语音、整理和插画都是模拟的。保留的梦存在这个浏览器的预览存储里，和正式应用的数据分开。',
+  'Demo — voice, tidy-up and pictures are simulated. Dreams you keep stay in this browser’s preview storage, apart from the app’s own.': '演示——语音、整理和插画都是模拟的。你保留的梦只存在这个浏览器的预览数据里，和正式应用分开。',
   'Demo — voice, tidy-up and pictures are simulated.': '演示——语音、整理和插画都是模拟的。',
   'Empty-archive demo: nothing is kept.': '空档案演示：不会保留任何内容。',
   'Local storage unavailable — dreams reset on refresh': '本地存储不可用——刷新后梦会重置',
-  'No imprints yet. The first dream you keep will leave one here.': '还没有印记。你保留的第一个梦会在这里留下一个。',
-  'After a few dreams': '再多记几个梦', 'Your petals': '你的花瓣',
+  'No imprints yet. The first dream you keep will leave one here.': '还没有印记。保留第一个梦后，它的印记会出现在这里。',
+  'After a few dreams': '多记几个梦后出现', 'Your petals': '你的花瓣',
 
   /* ---- Record ---- */
   '‹ Back': '‹ 返回', 'Writing': '书写中', 'Ready': '准备好了', 'Last night': '昨晚', 'Night before last': '前天晚上', 'Which night?': '哪一晚？', 'Another night': '其他日期', 'Pick another night': '选择其他日期',
@@ -285,8 +285,8 @@ window.B_ZH_PATTERNS = [
   [/^Night of (.+)$/, m => `${m[1]}那晚`],
   [/^Which night: (.+)\. Change$/, (m, T) => `哪一晚：${T(m[1])}。更改`],
   [/^Archive, (\d+) dreams?$/, m => `档案，${m[1]} 个梦`],
-  [/^Patterns, Mostly (\w+)$/, (m, T) => `规律，多为${T(m[1][0].toUpperCase() + m[1].slice(1))}`],
-  [/^Mostly (\w+)$/, (m, T) => `多为${T(m[1][0].toUpperCase() + m[1].slice(1))}`],
+  [/^Patterns, Mostly (\w+)$/, (m, T) => `规律，最常出现${T(m[1][0].toUpperCase() + m[1].slice(1))}`],
+  [/^Mostly (\w+)$/, (m, T) => `最常出现${T(m[1][0].toUpperCase() + m[1].slice(1))}`],
   [/^Patterns, (.+)$/, (m, T) => `规律，${T(m[1])}`],
   [/^Circle, (\d+) new today$/, m => `梦圈，今天 ${m[1]} 条新帖`],
   [/^(\d+) new today$/, m => `今天 ${m[1]} 条新帖`],

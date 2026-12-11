@@ -161,8 +161,8 @@
   const hour = P.has('hour') ? Number(P.get('hour')) : new Date().getHours();
   function greeting() {
     /* Translated before it is split into letters, since each letter is its own element. */
-    const g = hour >= 4 && hour < 11 ? ['Welcome back.', 'Where did you go last night?'] : hour >= 11 && hour < 18 ? ['Hello again.', 'Anything left from last night?']
-      : hour >= 18 && hour < 22 ? ['Evening.', 'Put on a sound and let the day go.'] : ['Sleep well.', 'If a dream wakes you, tell it here.'];
+    const g = hour >= 4 && hour < 11 ? ['Welcome back.', 'Where did you go last night?'] : hour >= 11 && hour < 18 ? ['Hello again.', 'Remember anything from last night?']
+      : hour >= 18 && hour < 22 ? ['Evening.', 'Put on something soft and let the day go.'] : ['Sleep well.', 'If a dream wakes you, tell it here.'];
     return g.map(x => I18n.t(x));
   }
   const letters = s => [...s].map((c, i) => c === ' ' ? ' ' : `<span class="l" style="--i:${i}">${esc(c)}</span>`).join('');
