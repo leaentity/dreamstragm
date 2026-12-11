@@ -178,6 +178,11 @@
       await store.addImage(id, { blob: new Blob([markup], { type: 'image/svg+xml' }), style, description: (scene || '').slice(0, 400), isDemo: true });
       refresh(); return D.byId(id);
     },
+    /* A picture made by the AI image service, kept as it came (JPEG). Not a demo: it was made from your scene. */
+    async addPhoto(id, blob, style, scene) {
+      await store.addImage(id, { blob, style, description: (scene || '').slice(0, 400), isDemo: false });
+      refresh(); return D.byId(id);
+    },
     /* Removes one kept picture of a dream. A copy posted to Circle is its own file and stays. */
     async removePicture(assetId) {
       await store.deleteImage(assetId);

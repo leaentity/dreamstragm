@@ -66,7 +66,9 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` only in the server environment or a Git-
 
 From a saved dream, open **Explore this dream → Illustrate your dream**. The scene starts with the original dream text. Edit it, choose a style, then create one image. The selected description and style are sent to OpenAI when you generate. Save the result to attach the JPEG with its original-text version reference to the dream in IndexedDB. The result page offers JPEG download, system sharing where file sharing is supported, and a separate local Circle post preview.
 
-The server uses `OPENAI_API_KEY` and defaults to `gpt-image-2.5-flare`. Set `OPENAI_IMAGE_MODEL` in the server environment to override it. Image requests use square medium-quality JPEGs. The local endpoint allows one generation at a time and six attempts in ten minutes. The [OpenAI image generation guide](https://developers.openai.com/api/docs/guides/image-generation) describes project access requirements.
+The server uses `OPENAI_API_KEY` and defaults to `gpt-image-2.5-flare`. Set `OPENAI_IMAGE_MODEL` in the server environment to override it. Image requests make square 1024×1024 JPEGs at `OPENAI_IMAGE_QUALITY` (`low`, `medium` or `high`; `medium` if unset). Higher quality draws more detail and costs more per picture; change it in the server environment (in Render: Environment) without touching code.
+
+In the formal app (B), **Make a picture** on a dream does the same when real AI is on: the scene (editable, it starts with the dream) and the style (Watercolour, Ink or Collage) go to the server, the petals keep turning while it paints, and the picture develops in the circle. Only **Keep this picture** stores it, as the dream's own picture (not a demo). Without real AI, it stays the labelled demo: the same sample scene, styled by rule. The local endpoint allows one generation at a time and six attempts in ten minutes. The [OpenAI image generation guide](https://developers.openai.com/api/docs/guides/image-generation) describes project access requirements.
 
 ## Dream conversations
 
@@ -81,6 +83,7 @@ Chat lives in the open page, and reopening a guide or refreshing starts a new se
 - `OPENAI_API_KEY`: a separate key for the deployment, with a monthly budget limit set in OpenAI's settings
 - `OPENAI_MODEL`: e.g. `gpt-6-luna`
 - `ACCESS_CODE`: the code you give interviewers for Settings → Real AI (leave empty to keep the site demo-only)
+- Optional: `OPENAI_IMAGE_QUALITY` (`low` / `medium` / `high`) for pictures; `medium` if not set
 
 Render provides `PORT` and HTTPS. The free plan sleeps after 15 idle minutes; switch to a paid instance before sharing the link if the first open must be fast.
 

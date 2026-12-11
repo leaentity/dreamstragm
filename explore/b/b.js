@@ -347,8 +347,8 @@
   /* Where kept dreams live, said plainly. */
   function storeNote() {
     const base = V.kind
-      ? (BAI.live ? 'Demo — pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — tidy-up and pictures are simulated.')
-      : (BAI.live ? 'Demo — voice and pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.');
+      ? (BAI.live ? 'Tidy-up, pictures and the guides use AI through this app’s server.' : 'Demo — tidy-up and pictures are simulated.')
+      : (BAI.live ? 'Demo — voice is simulated; tidy-up, pictures and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.');
     /* Each sentence is translated on its own, so every combination reads in both languages. */
     return sentences(base, P.get('empty') === '1' ? 'Empty-archive demo: nothing is kept.' : !BStore.persistent ? 'This browser blocked local storage, so dreams reset on refresh.' : 'Dreams you keep stay in this browser.');
   }
@@ -794,7 +794,9 @@
   }
 
   /* What the imprint shows: a picture you are deciding on, else the latest kept picture, else petals. */
-  const artOf = d => ({ ...d, picStyle: picDrafts.get(d.id)?.style || '' });
+  const artOf = d => ({ ...d, picStyle: picDrafts.get(d.id)?.style || '', picUrl: picDrafts.get(d.id)?.url || '' });
+  /* Whether the picture in the circle was made by the AI image service (a draft from it, or the latest kept one). */
+  const realPic = d => { const dr = picDrafts.get(d.id); return dr ? !!dr.url : d.pictures.at(-1)?.isDemo === false; };
   function detail() {
     const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id), draft = !busy && picDrafts.get(d.id);
     /* Tabs only for what this dream has: the gathered text you confirmed, your first words, the transcript. */
@@ -810,7 +812,7 @@
         <div class="d-meta"><span class="date">${long(d.date)}</span><div class="ttl"><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="${I18n.t('Untitled')}" translate="no">${esc(d.title)}</h1><span class="edit-hint" data-a="focusTitle" aria-hidden="true">${ICON.pencil}</span></div><small>${D.words(d.original)} words</small></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
-      ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>Not kept yet. Demo — the same sample scene, styled by rule.</p>
+      ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>${draft.url ? 'Not kept yet. Made by an AI image service (OpenAI) from your scene.' : 'Not kept yet. Demo — the same sample scene, styled by rule.'}</p>
         <div class="row"><button class="pill" data-a="keepPic">Keep this picture</button><button class="tlink" data-a="picture">Try another</button><button class="tlink" data-a="dropPic">Let it go</button></div></div>` : ''}
       ${d.unfinished ? `<p class="unfin">Not finished — your words were saved before gathering. <button data-a="resumeHeld:${d.id}">Continue</button></p>` : ''}
       <section class="paper">
@@ -827,7 +829,7 @@
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b${c.fields.title ? ' translate="no"' : ''}>${esc(c.fields.title || 'Reflection')}</b><span translate="no">${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span></span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule.' : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
+      <p class="caption">${draft || d.picture ? (realPic(d) ? 'AI picture, made from your scene. The petal badge is this dream’s imprint.' : 'Demo picture — the same sample scene for every dream, styled by rule.') : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
   }
 
 
@@ -1292,7 +1294,7 @@
     const from = document.getElementById('dimp').getBoundingClientRect();
     const z = document.createElement('div');
     z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture || picDrafts.has(d.id) ? 'Picture' : 'Imprint');
-    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s tags.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? (realPic(d) ? 'Not kept yet — AI picture, made from your scene.' : 'Not kept yet — demo picture, styled by rule.') : d.picture ? (realPic(d) ? 'AI picture, made from your scene.' : 'Demo picture — the same sample scene for every dream.') : 'Petals drawn by rule from this dream’s tags.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
     document.body.append(z);
     const art = z.querySelector('svg'), to = art.getBoundingClientRect();
     const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
@@ -1421,16 +1423,49 @@
 
   /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
   /* When it has developed, you decide: keep it, try another, or let it go. Only Keep writes anything. */
+  /* With real AI on, the scene and style go to the image service through this app's server, and the
+     picture that comes back develops in the circle. Otherwise the sample scene is styled by rule. */
+  const PIC_ERR = {
+    ACCESS_REQUIRED: 'The access code was not accepted. Check it in Settings → Real AI.',
+    RATE_LIMITED: 'Too many pictures just now. Try again in a few minutes.',
+    REFUSED: 'The image service declined this scene. Try describing it another way.',
+    TIMEOUT: 'The picture took too long. Try again.',
+    OFFLINE: 'No connection. Try again when you are online.',
+    SERVER: 'Pictures aren’t available on this server right now.',
+    UNAVAILABLE: 'The picture could not be made. Try again.'
+  };
+  async function fetchPicture(scene, style) {
+    let r;
+    try {
+      r = await BAI.fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description: scene, style }) });
+    } catch { throw Object.assign(new Error('OFFLINE'), { code: 'OFFLINE' }); }
+    if (!r.ok) {
+      let code = ''; try { const j = await r.json(); code = j.error?.code || j.error || ''; } catch { /* not JSON */ }
+      if (['MISSING_CONFIG', 'AUTH_FAILED', 'MODEL_UNAVAILABLE', 'BILLING_REQUIRED', 'CONFIG_INVALID', 'BAD_ORIGIN'].includes(code)) code = 'SERVER';
+      throw Object.assign(new Error(code || 'UNAVAILABLE'), { code: PIC_ERR[code] ? code : r.status === 401 ? 'ACCESS_REQUIRED' : 'UNAVAILABLE' });
+    }
+    const blob = await r.blob();
+    if (!blob.size || !/^image\//.test(blob.type)) throw Object.assign(new Error('UNAVAILABLE'), { code: 'UNAVAILABLE' });
+    return blob;
+  }
   function paint(id) {
     const d = D.byId(id); if (!d || painting.has(id)) return;
-    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim();
+    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim() || d.body.slice(0, 240);
+    const real = BAI.live;
+    let got = {};
+    const until = real ? fetchPicture(scene, style).then(blob => { got = { blob, url: URL.createObjectURL(blob) }; return got.url; }) : null;
     picDrafts.delete(id); painting.add(id); closeSheet(); render();
-    const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = t; };
+    const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = I18n.t(t); };
     I.develop(document.getElementById('dimp'), d, {
-      style,
-      phase: p => say(p === 'dev' ? 'Developing…' : 'Painting your dream…'),
+      style, until,
+      phase: p => say(p === 'dev' ? 'Developing…' : real ? 'Painting your dream — this can take a minute…' : 'Painting your dream…'),
+      fail: e => {
+        painting.delete(id);
+        if (view === 'detail' && curId === id) render();
+        toast([PIC_ERR[e.code] || PIC_ERR.UNAVAILABLE, 'Nothing was kept.']);
+      },
       done: () => {
-        painting.delete(id); picDrafts.set(id, { style, scene });
+        painting.delete(id); picDrafts.set(id, { style, scene, ...got });
         if (view === 'detail' && curId === id) { render(); document.querySelector('[data-a="keepPic"]')?.focus({ preventScroll: true }); }
         else toast('Your picture is ready — open the dream to keep it');
       }
@@ -1440,7 +1475,8 @@
     const id = curId, d = D.byId(id), p = picDrafts.get(id); if (!d || !p) return;
     const b = document.querySelector('[data-a="keepPic"]'); if (b) { b.disabled = true; b.textContent = 'Keeping…'; }
     try {
-      await BStore.addPicture(id, I.picture(d, 'big', p.style), p.style, p.scene);
+      if (p.blob) await BStore.addPhoto(id, p.blob, p.style, p.scene);
+      else await BStore.addPicture(id, I.picture(d, 'big', p.style), p.style, p.scene);
       picDrafts.delete(id); if (view === 'detail' && curId === id) render(); toast('Picture kept with this dream');
     } catch (e) {
       /* Not written: the picture stays on offer. */
@@ -1497,11 +1533,11 @@
       <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
       ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet.</p>' : ''}
-      <p class="note">Demo: a sample scene, the same for every dream, styled by rule.</p>`;
+      <p class="note">${BAI.live ? 'Paint it sends this scene and the style to an AI image service (OpenAI) through this app’s server. It can take a minute.' : 'Demo: a sample scene, the same for every dream, styled by rule.'}</p>`;
     if (kind === 'pic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Picture</h3><div class="art"><img class="big" src="${BStore.pictureUrl(p.id)}" alt="${p.style} picture of this dream"></div>
       <p><b>${p.style}</b> · ${I18n.t(p.from < d.versions.length ? 'made from version {n} (the text has changed since)' : 'made from version {n}', { n: p.from })} · ${I18n.t('kept {when}', { when: stamp(p.at) })}</p>
       ${p.scene ? `<span class="lbl">Scene</span><p class="pscene" translate="no">${esc(p.scene)}</p>` : ''}
-      <p class="note">Demo picture — the same sample scene for every dream, styled by rule.</p>
+      <p class="note">${p.isDemo === false ? 'Made by an AI image service (OpenAI) from the scene above.' : 'Demo picture — the same sample scene for every dream, styled by rule.'}</p>
       <div class="list"><button class="pill light" data-a="shared">Save to photos</button><button class="tlink" data-a="delPic:${p.id}">Remove this picture</button></div>`; }
     if (kind === 'delPic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Remove this picture?</h3>
       <p>${sentences(I18n.t('The {style} picture is removed from this dream in this browser. It cannot be undone.', { style: I18n.t(p.style) }), I18n.t('Your dream, its versions and cards stay as they are; a copy you posted to Circle stays in Circle.'))}</p>
@@ -1527,10 +1563,10 @@
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
     /* Real AI: a code from the app's owner turns it on in this browser; the server checks it without any AI call. */
     if (kind === 'ai') body = BAI.hasCode() ? `<h3>Real AI</h3>
-      <p>Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
+      <p>Real AI is on in this browser. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
       <div class="list"><button class="pill light" data-a="aiOff">Turn off real AI</button></div>`
       : BAI.live ? `<h3>Real AI</h3><p>Real AI is on for this visit (?ai=live).</p>` : `<h3>Real AI</h3>
-      <p>Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.</p>
+      <p>Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in in this browser, and nothing is sent.</p>
       <span class="lbl">Access code</span><input class="datepick" id="aiCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Access code">
       <div class="row"><button class="pill big" data-a="aiOn" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Checking…' : 'Turn on'}</button></div>
       ${aiNote ? `<p class="note" role="alert">${esc(I18n.t(aiNote))}</p>` : ''}`;
@@ -1545,8 +1581,8 @@
     if (kind === 'privacy') body = `<h3>Privacy</h3>
       <p>Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.</p>
       <p>${V.kind
-        ? (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')
-        : (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Voice and pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')}</p>
+        ? (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Circle is local too; nobody else sees your posts.' : 'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')
+        : (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Voice is simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')}</p>
       ${V.kind ? `<p>${V.kind === 'native' ? 'Voice: when you speak, Apple’s speech recognition turns it into text, on this iPhone when it can. The audio is never recorded or kept.' : 'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.'}</p>` : ''}
       <p class="note">Clearing this browser’s data removes them. Download a backup if you want to keep them.</p>`;
     if (kind === 'history' && d) {
