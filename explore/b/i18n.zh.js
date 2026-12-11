@@ -244,10 +244,10 @@ window.B_ZH = {
   'Real AI · On': '真实 AI · 已开启',
   'Real AI · Off': '真实 AI · 未开启',
   'Real AI': '真实 AI',
-  'Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.': '这个浏览器已开启真实 AI。向导、反思卡和整理会经本应用的服务器使用 AI（OpenAI）。只有在你使用这些功能时才会发送文字。',
+  'Real AI is on in this browser. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.': '这个浏览器已开启真实 AI。向导、反思卡、整理和插画会经本应用的服务器使用 AI（OpenAI）。只有在你使用这些功能时才会发送文字。',
   'Turn off real AI': '关闭真实 AI',
   'Real AI is on for this visit (?ai=live).': '这次访问已开启真实 AI（?ai=live）。',
-  'Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.': '没有访问码时，向导、反思卡和整理都由这个浏览器里的替身完成，什么都不会发送。',
+  'Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in in this browser, and nothing is sent.': '没有访问码时，向导、反思卡、整理和插画都由这个浏览器里的替身完成，什么都不会发送。',
   'Access code': '访问码',
   'Checking…': '核对中……',
   'Turn on': '开启',
@@ -319,7 +319,27 @@ window.B_ZH = {
   'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Pictures are simulated here. Circle is local too; nobody else sees your posts.': '只有在你要求时，文字才会经本应用的服务器发给 OpenAI：点“整理”时发送你的记录，和向导对话或制作卡片时发送这个梦和你的回答。不会发送其他内容。插画在这里是模拟的。梦圈也只在本地，别人看不到你的帖子。',
   'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.': '本应用的服务器不会收到任何内容：整理、插画和向导在这里都是模拟的。梦圈也只在本地，别人看不到你的帖子。',
   'Voice: when you speak, Apple’s speech recognition turns it into text, on this iPhone when it can. The audio is never recorded or kept.': '语音：你说话时，Apple 的语音识别会把它转成文字，能在这台 iPhone 上完成时就在本机完成。音频从不录下或保留。',
-  'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.': '语音：你说话时，浏览器会把它转成文字，可能会把音频发给它的语音服务（Chrome 是 Google，Safari 是 Apple）。Dreamstragm 从不录下或保留音频。'
+  'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.': '语音：你说话时，浏览器会把它转成文字，可能会把音频发给它的语音服务（Chrome 是 Google，Safari 是 Apple）。Dreamstragm 从不录下或保留音频。',
+  /* Real pictures. */
+  "Tidy-up, pictures and the guides use AI through this app’s server.": "整理、插画和向导会经本应用的服务器使用 AI。",
+  "Demo — voice is simulated; tidy-up, pictures and the guides use AI through this app’s server.": "演示——语音是模拟的；整理、插画和向导会经本应用的服务器使用 AI。",
+  "Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Circle is local too; nobody else sees your posts.": "只有在你要求时，文字才会经本应用的服务器发给 OpenAI：点“整理”时发送你的记录，和向导对话或制作卡片时发送这个梦和你的回答，画插画时发送画面描述。不会发送其他内容。梦圈也只在本地，别人看不到你的帖子。",
+  "Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Voice is simulated here. Circle is local too; nobody else sees your posts.": "只有在你要求时，文字才会经本应用的服务器发给 OpenAI：点“整理”时发送你的记录，和向导对话或制作卡片时发送这个梦和你的回答，画插画时发送画面描述。不会发送其他内容。语音在这里是模拟的。梦圈也只在本地，别人看不到你的帖子。",
+  "Nothing was kept.": "什么都没有保留。",
+  "Not kept yet. Made by an AI image service (OpenAI) from your scene.": "还没保留。由 AI 绘图服务（OpenAI）根据你的画面描述画成。",
+  "AI picture, made from your scene. The petal badge is this dream’s imprint.": "AI 插画，根据你的画面描述画成。花瓣徽章是这个梦的印记。",
+  "Not kept yet — AI picture, made from your scene.": "还没保留——AI 插画，根据你的画面描述画成。",
+  "AI picture, made from your scene.": "AI 插画，根据你的画面描述画成。",
+  "Painting your dream — this can take a minute…": "正在画你的梦——可能要等一分钟……",
+  "Paint it sends this scene and the style to an AI image service (OpenAI) through this app’s server. It can take a minute.": "“画出来”会把这段画面描述和风格经本应用的服务器发给 AI 绘图服务（OpenAI），可能要等一分钟。",
+  "Made by an AI image service (OpenAI) from the scene above.": "由 AI 绘图服务（OpenAI）根据上面的画面描述画成。",
+  "The access code was not accepted. Check it in Settings → Real AI.": "访问码没有通过。请在设置 → 真实 AI 里检查。",
+  "Too many pictures just now. Try again in a few minutes.": "刚才画得太多了，请过几分钟再试。",
+  "The image service declined this scene. Try describing it another way.": "绘图服务拒绝了这段描述，换个说法再试试。",
+  "The picture took too long. Try again.": "画得太久了，请再试一次。",
+  "No connection. Try again when you are online.": "没有网络连接。联网后再试。",
+  "Pictures aren’t available on this server right now.": "这台服务器暂时不能画插画。",
+  "The picture could not be made. Try again.": "插画没有画成，请再试一次。"
 };
 
 /* Strings with a number or a name in them. f(match, T) — T translates a part. */

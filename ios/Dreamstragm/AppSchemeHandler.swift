@@ -27,7 +27,7 @@ final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
         #endif
         server = URL(string: configured ?? "") ?? URL(string: "https://dreamstragm.onrender.com")!
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 70
+        config.timeoutIntervalForRequest = 160   // a picture can take up to the server's 150 s
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: config)
         origin = "\(server.scheme ?? "https")://\(server.host ?? "")" + (server.port.map { ":\($0)" } ?? "")

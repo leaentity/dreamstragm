@@ -30,8 +30,8 @@ window.B_APP = {
     'This deletes every dream kept in this browser and brings back the sample dreams. It can’t be undone.': 'This deletes every dream kept on this iPhone and brings back the sample dreams. It can’t be undone.',
     'Sound could not start in this browser': 'Sound could not start',
     'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': 'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays on this iPhone.',
-    'Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.': 'Real AI is on in this app. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.',
-    'Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.': 'Without a code, the guides, reflection cards and tidy-up use a stand-in on this iPhone, and nothing is sent.',
+    'Real AI is on in this browser. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.': 'Real AI is on in this app. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.',
+    'Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in in this browser, and nothing is sent.': 'Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in on this iPhone, and nothing is sent.',
     '“{title}”, with its {what}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.': '“{title}”, with its {what}, will be removed from this iPhone. This can’t be undone. Anything already posted to Circle is managed there.',
     '“{file}” holds {what}. Everything now in this browser will be replaced. This can’t be undone — download a backup first if you want to keep it.': '“{file}” holds {what}. Everything now on this iPhone will be replaced. This can’t be undone — download a backup first if you want to keep it.'
   },
@@ -60,8 +60,8 @@ window.B_APP = {
     'This deletes every dream kept in this browser and brings back the sample dreams. It can’t be undone.': '这会删除这台 iPhone 上保留的所有梦，并恢复示例梦。删除后无法撤销。',
     'Sound could not start in this browser': '无法播放声音',
     'Each gets a petal by the public rules. Choose a family to file a word under it in every dream; this choice stays in this browser.': '每个都会按公开规则得到一片花瓣。给一个词选一个家族，以后所有梦里它都用这个家族；这个选择只存在这台 iPhone 上。',
-    'Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.': '这个应用已开启真实 AI。向导、反思卡和整理会经本应用的服务器使用 AI（OpenAI）。只有在你使用这些功能时才会发送文字。',
-    'Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.': '没有访问码时，向导、反思卡和整理都由这台 iPhone 上的替身完成，什么都不会发送。',
+    'Real AI is on in this browser. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.': '这个应用已开启真实 AI。向导、反思卡、整理和插画会经本应用的服务器使用 AI（OpenAI）。只有在你使用这些功能时才会发送文字。',
+    'Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in in this browser, and nothing is sent.': '没有访问码时，向导、反思卡、整理和插画都由这台 iPhone 上的替身完成，什么都不会发送。',
     '“{title}”, with its {what}, will be removed from this browser. This can’t be undone. Anything already posted to Circle is managed there.': '“{title}”以及它的 {what} 会从这台 iPhone 上删除，无法撤销。已经发到梦圈的帖子在梦圈里另外管理。',
     '“{file}” holds {what}. Everything now in this browser will be replaced. This can’t be undone — download a backup first if you want to keep it.': '“{file}”里有 {what}。这台 iPhone 上现有的全部内容都会被替换，无法撤销——想保留的话请先下载备份。'
   }

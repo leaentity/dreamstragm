@@ -7,7 +7,19 @@ const styles = new Map([
   ['Paper daydream', 'Hand-drawn ink and soft watercolor on warm textured paper. Restrained pastel palette.'],
   ['Midnight crayon', 'Wax crayon on midnight-blue paper, grainy strokes and soft pools of light.'],
   ['Soft collage', 'Layered cut-paper collage, soft edges and a muted palette.'],
+  // The formal app's styles (explore/b).
+  ['Watercolour', 'Loose watercolour on warm textured paper, soft edges and gentle washes. Restrained pastel palette.'],
+  ['Ink', 'Fine ink drawing with a little grey wash on cream paper. Mostly monochrome with one muted accent.'],
+  ['Collage', 'Layered cut-paper collage with soft torn edges and a muted palette.'],
 ]);
+
+/* Detail and cost: OPENAI_IMAGE_QUALITY = low | medium | high (medium if unset or unknown).
+   Higher quality draws more detail and costs more per picture. */
+const QUALITIES = ['low', 'medium', 'high'];
+const qualityOf = env => {
+  const q = env.OPENAI_IMAGE_QUALITY?.trim().toLowerCase();
+  return QUALITIES.includes(q) ? q : 'medium';
+};
 
 class ImageError extends Error {
   constructor(code, status) {
@@ -54,12 +66,14 @@ function createGenerator({env = process.env, makeClient = options => new OpenAI(
       prompt: [
         'Create one dream journal illustration with no lettering, captions or watermark.',
         styles.get(style),
+        'Show a single scene, one moment, as one picture: not a comic, a storyboard or a sequence of panels.',
+        'Keep the main subject near the centre; the picture is shown cropped to a circle.',
         'Keep the described people, relationships and objects. Leave ambiguous details visually open.',
         'Use the following scene as visual source material:',
         description,
       ].join('\n'),
       size: '1024x1024',
-      quality: 'medium',
+      quality: qualityOf(env),
       output_format: 'jpeg',
       output_compression: 85,
       n: 1,
@@ -135,4 +149,4 @@ function createImageHandler({generate = createGenerator(), clock = Date.now} = {
   };
 }
 
-module.exports = {createGenerator, createImageHandler};
+module.exports = {createGenerator, createImageHandler, qualityOf};
