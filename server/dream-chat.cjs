@@ -25,7 +25,7 @@ const cardFormat = {
     additionalProperties: false,
   },
 };
-const cardInstructions = `Make a substantial but easy to scan collectible reflection card from the completed dream dialogue. Respond in the language of the latest user message. Use the selected guide's lens. Preserve corrections and uncertainty. Keep dream events distinct from waking memories, personal associations, and the guide's hypotheses. For example, if a lantern in a dream reminds the dreamer of a friend's lamp, describe the lantern and the association separately. Do not imply the friend left that lantern in the dream. In detail, report only what the dreamer says happened in the dream. Each field is plain text, with no headings or Markdown:
+const cardInstructions = `Make a substantial but easy to scan collectible reflection card from the completed dream dialogue. Use the selected guide's lens. Preserve corrections and uncertainty. Keep dream events distinct from waking memories, personal associations, and the guide's hypotheses. For example, if a lantern in a dream reminds the dreamer of a friend's lamp, describe the lantern and the association separately. Do not imply the friend left that lantern in the dream. In detail, report only what the dreamer says happened in the dream. Each field is plain text, with no headings or Markdown:
 - title: A short evocative title anchored in a real image from the dream, at most 60 characters.
 - detail: Describe the central dream image and the emotional contrast, if one was actually supplied. Use one or two sentences.
 - association: Explain what the dreamer connected the image to in their own words. If no association was offered, say what remains open. Keep it distinct from the dream event.
@@ -34,6 +34,19 @@ const cardInstructions = `Make a substantial but easy to scan collectible reflec
 - question: One gentle question the dreamer can keep reflecting on.
 - fortune: One playful, culturally inspired suggestion for today grounded in the discussion. Give a small optional action, such as leaving a few minutes to pause or write. Do not predict events, score luck or give instructions about health, money, safety or major life choices.
 Keep each field under 400 characters. Give each section a distinct purpose and avoid repeating the same observation across fields. Avoid copying identifying information, long excerpts, private names or the full dream. Never turn crisis, trauma or distress into a fortune or diagnosis. If the conversation contains distress, use a neutral, supportive suggestion and avoid drawing conclusions from it.`;
+
+// 回复和卡片的语言都由服务端按用户最近一条回答决定，替换提示里“默认中文”那句：
+// 只写“默认中文，用户明显用别的语言时跟随”时，一句英文常被当作不够明显，回复和卡片都会变回中文。
+function languageRule(history, forCard) {
+  const said = history.filter(message => message.role === 'user').map(message => String(message.content));
+  const chinese = /[\u3400-\u9fff]/.test(said[said.length - 1] || '');
+  const what = forCard ? 'Write every field of the card' : 'Reply';
+  return chinese
+    ? `${what} in Simplified Chinese, the language of the dreamer's latest message.`
+    : `${what} in the language of the dreamer's latest message (English if it is written in English), even if earlier replies used another language. Do not write in Chinese unless the dreamer does.`;
+}
+const withLanguage = (instructions, history, forCard) =>
+  instructions.replace(/Reply in Chinese by default[^.]*\./g, languageRule(history, forCard));
 
 function validateConversation(body, forCard = false) {
   if (!body || typeof body.dream !== 'string' || !body.dream.trim() ||
@@ -72,7 +85,9 @@ function createReply({env = process.env, makeClient = options => new OpenAI(opti
       : [{role:'user',content:JSON.stringify({originalDream:dream})}, ...history];
     const response = await client.responses.create({
       model,
-      instructions: forCard ? guideInstructions + '\n\n' + cardInstructions : guideInstructions,
+      instructions: forCard
+        ? withLanguage(guideInstructions, history, true) + '\n\n' + cardInstructions + '\n\n' + languageRule(history, true)
+        : withLanguage(guideInstructions, history, false),
       input,
       reasoning:{effort:'none'},
       service_tier:'default',

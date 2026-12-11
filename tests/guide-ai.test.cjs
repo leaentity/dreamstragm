@@ -110,3 +110,21 @@ test('演示模式不联网：替身按同样格式回答，?fail 可模拟错�
   assert.deepEqual(Object.keys(rules), GuideAI.FIELDS);
   assert.equal(rules.reading, '');
 });
+
+test('回复和卡片的语言都跟随用户最近一条回答，提示里不再有“默认中文”', async () => {
+  const sent = [];
+  const reply = createReply({env: {OPENAI_API_KEY: 'synthetic-test-key-not-a-real-credential', OPENAI_MODEL: 'test-model'},
+    makeClient: () => ({responses: {create: async request => { sent.push(request); return {status: 'completed', output: [], output_text: request.text ? JSON.stringify(card) : 'Ok?'}; }}})});
+  const english = [{role: 'user', content: 'The wet sand felt calm.'}], chinese = [{role: 'user', content: '湿沙让我觉得平静。'}];
+  for (const guide of ['Freud', 'Jung', 'Folklore']) {
+    await reply({dream: 'I was in a library.', history: english}, guide, false);
+    await reply({dream: 'I was in a library.', history: [...english, {role: 'assistant', content: '那份平静很重要。'}]}, guide, true);
+    await reply({dream: '我梦见图书馆里涨潮。', history: chinese}, guide, false);
+  }
+  for (const request of sent) assert.doesNotMatch(request.instructions, /Chinese by default/);
+  for (let i = 0; i < sent.length; i += 3) {
+    assert.match(sent[i].instructions, /Reply in the language of the dreamer's latest message \(English/);
+    assert.match(sent[i + 1].instructions, /Do not write in Chinese unless the dreamer does\.$/);
+    assert.match(sent[i + 2].instructions, /Reply in Simplified Chinese/);
+  }
+});
