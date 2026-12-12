@@ -68,10 +68,18 @@ These came from early trials and stayed fixed through every version. Each one be
 <img src="case-study/05-card.jpg" width="200" alt="Reflection card: dream detail, your associations, a question to keep">
 </p>
 
+<p>
+<img src="case-study/13-quote.jpg" width="200" alt="Guide chat: one sentence of the dream is underlined and quoted above the answer">
+<img src="case-study/14-picture.jpg" width="200" alt="A watercolour picture inside the imprint circle, marked New picture, not kept yet">
+</p>
+
 - **Guides are perspectives "inspired by" a tradition**, not impersonations. They ask about your own associations before offering any reading, and your corrections take priority.
+- **Answer about one sentence.** The dream stays open above the chat, split into sentences. Tapping one quotes it above your answer, so the guide knows which part you mean. Quoted sentences stay underlined. Sending only a quote is allowed: half-awake, pointing at the strange part is often easier than describing it.
+- **Guides keep details where you put them.** Early tests showed a model moving a detail onto the wrong thing (a clock that ticked became lights that ticked). The guides are now told to keep each detail attached to what the dreamer attached it to.
 - **Reflection cards are built mostly from your own words**: one detail from the dream, your associations, and a question to keep. The AI may add one possible reading, which is optional and editable. The fortune line is labelled "for fun".
 - **Make a picture**:
-  - With real AI on, the scene you describe goes to an image model. The petals keep turning while it paints, and the picture develops inside the imprint circle. Only "Keep this picture" saves it.
+  - With real AI on, the scene you describe goes to an image model (OpenAI). The petals keep turning while it paints, and the picture develops inside the imprint circle. It is marked "Not kept yet" until you choose "Keep this picture"; "Let it go" leaves nothing behind.
+  - The prompt asks for one moment from the dream as a single scene, not a comic strip of everything that happened. A picture takes about 15 seconds and is stored on the device as a small JPEG. The picture in the screenshot is a real result from the image model.
   - Without real AI, the picture is a sample scene styled by rule, and it is labelled that way.
 
 ### 4. Share a little
@@ -94,7 +102,7 @@ These came from early trials and stayed fixed through every version. Each one be
 - **App.** Plain HTML, CSS and JavaScript; no framework. Dreams live in IndexedDB on the device, with JSON backup and restore.
 - **Server.** A small Node server is the only thing that talks to OpenAI, for tidy-up, guides, cards and pictures. It requires an access code, rate-limits requests, and never stores dreams.
 - **iPhone app.** A native Swift shell (WKWebView) bundles the web app. A small bridge connects the Speak button to Apple's on-device speech recognition.
-- **Tests.** More than 50 automated tests (Node's test runner) cover storage, the AI endpoints with stand-in clients, voice, translations and the iOS bundle. Every AI feature was also checked with a no-cost stand-in before any paid call.
+- **Tests.** 57 automated tests (Node's test runner) cover storage, the AI endpoints with stand-in clients, voice, translations and the iOS bundle. Every AI feature was also checked with a no-cost stand-in before any paid call.
 
 ## What I would do next
 
