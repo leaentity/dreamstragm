@@ -117,9 +117,19 @@
     const id = 'p' + (++uid);
     return `<svg class="${cls} pic" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="46"/></clipPath>${fx(id, style)}</defs><g clip-path="url(#${id}c)">${styled(id, style)}</g>${badge(spec(d))}</svg>`;
   }
-  /* A picture you are looking at but have not kept (picStyle) shows first; then the latest kept one; else petals. */
+  /* A real picture (made by the AI image service): the image itself in the circle, petals kept as a badge. */
+  const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function photo(d, cls, url) {
+    const id = 'q' + (++uid);
+    return `<svg class="${cls} pic" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="46"/></clipPath></defs><g clip-path="url(#${id}c)"><image href="${attr(url)}" width="100" height="100" preserveAspectRatio="xMidYMid slice"/></g>${badge(spec(d))}</svg>`;
+  }
+  /* A picture you are looking at but have not kept (picUrl / picStyle) shows first; then the latest kept one; else petals.
+     A kept AI picture shows as itself; a kept demo picture is redrawn by rule in its style. */
   const art = (d, cls) => {
-    const style = d.picStyle || (d.picture ? (d.pictures?.at(-1)?.style || 'Watercolour') : '');
+    if (d.picUrl) return photo(d, cls, d.picUrl);
+    const last = d.pictures?.at(-1);
+    if (!d.picStyle && last && last.isDemo === false) { const url = window.BStore?.pictureUrl(last.id); if (url) return photo(d, cls, url); }
+    const style = d.picStyle || (d.picture ? (last?.style || 'Watercolour') : '');
     return style ? picture(d, cls, style) : petals(d, cls);
   };
 
@@ -127,8 +137,12 @@
      blurred, grey and grainy → sharp and in colour, inside a circle, petals kept as a badge. */
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const c01 = t => Math.max(0, Math.min(1, t));
+  /* on.until: a promise of a real picture's URL. The petals keep turning until it arrives, then it develops;
+     if it fails, on.fail runs instead of on.done. */
   function develop(el, d, on = {}) {
     const sp = spec(d), id = 'dv' + (++uid), GEN = 2400, DEV = 2600, style = on.style || '';
+    let ready = !on.until, url = '', failed = false;
+    if (on.until) on.until.then(u => { url = u; ready = true; }, e => { failed = true; on.fail && on.fail(e); });
     el.innerHTML = `<svg class="imprint" viewBox="0 0 100 100" role="img" aria-label="Picture developing">
       <defs>
         <clipPath id="${id}cp">${sp.petals.map((p, i) => `<path class="cp" data-i="${i}" d="${p.d}"/>`).join('')}<circle cx="50" cy="50" r="12"/><circle class="cpc" cx="50" cy="50" r="0"/></clipPath>
@@ -146,7 +160,8 @@
     const q = s => el.querySelector(s), cps = el.querySelectorAll('.cp'), tps = el.querySelectorAll('.tp');
     const frame = (gen, gT, dv) => {
       const e = ease(dv), sc = 1 + .15 * e, br = gen ? 1 + Math.sin(gT * 5) * .04 : 1;
-      const spin = gen ? 360 / sp.n * ease(c01(gT / (GEN / 1000))) : 0;
+      /* Past its first turn (still waiting for a real picture), the flower keeps turning slowly. */
+      const spin = gen ? 360 / sp.n * (gT < GEN / 1000 ? ease(gT / (GEN / 1000)) : 1 + (gT - GEN / 1000) * .15) : 0;
       sp.petals.forEach((p, i) => {
         const tf = `translate(50 50) scale(${((p.ring ? 1 : sc) * br).toFixed(4)}) translate(-50 -50) ${rt(p, spin)}`;
         cps[i].setAttribute('transform', tf); tps[i].setAttribute('transform', tf);
@@ -161,14 +176,24 @@
       q('.halo').setAttribute('opacity', gen ? (.5 + Math.sin(gT * 3) * .35).toFixed(3) : (.6 * (1 - e)).toFixed(3));
       q('.badge').setAttribute('opacity', c01((dv - .75) / .25).toFixed(3));
     };
-    if (D.reduced) { frame(false, 0, 1); setTimeout(() => on.done && on.done(), 400); return; }
-    let phase = 'gen'; on.phase && on.phase('gen');
+    const showReal = () => { if (url) q('.picg').innerHTML = `<image href="${attr(url)}" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`; };
+    if (D.reduced) {
+      on.phase && on.phase('gen');
+      const finish = () => { if (failed) return; showReal(); frame(false, 0, 1); on.phase && on.phase('dev'); setTimeout(() => on.done && on.done(), 400); };
+      if (on.until) on.until.then(finish, () => {}); else finish();
+      return;
+    }
+    let phase = 'gen', devAt = 0; on.phase && on.phase('gen');
     const t0 = performance.now();
     const tick = now => {
+      if (failed) return;
       const t = now - t0;
-      if (t < GEN) frame(true, t / 1000, 0);
-      else if (t < GEN + DEV) { if (phase !== 'dev') { phase = 'dev'; on.phase && on.phase('dev'); } frame(false, 0, (t - GEN) / DEV); }
-      else { frame(false, 0, 1); on.done && on.done(); return; }
+      if (t < GEN || !ready) frame(true, t / 1000, 0);
+      else {
+        if (phase !== 'dev') { phase = 'dev'; devAt = now; showReal(); on.phase && on.phase('dev'); }
+        if (now - devAt < DEV) frame(false, 0, (now - devAt) / DEV);
+        else { frame(false, 0, 1); on.done && on.done(); return; }
+      }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

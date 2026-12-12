@@ -347,8 +347,8 @@
   /* Where kept dreams live, said plainly. */
   function storeNote() {
     const base = V.kind
-      ? (BAI.live ? 'Demo — pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — tidy-up and pictures are simulated.')
-      : (BAI.live ? 'Demo — voice and pictures are simulated; tidy-up and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.');
+      ? (BAI.live ? 'Tidy-up, pictures and the guides use AI through this app’s server.' : 'Demo — tidy-up and pictures are simulated.')
+      : (BAI.live ? 'Demo — voice is simulated; tidy-up, pictures and the guides use AI through this app’s server.' : 'Demo — voice, tidy-up and pictures are simulated.');
     /* Each sentence is translated on its own, so every combination reads in both languages. */
     return sentences(base, P.get('empty') === '1' ? 'Empty-archive demo: nothing is kept.' : !BStore.persistent ? 'This browser blocked local storage, so dreams reset on refresh.' : 'Dreams you keep stay in this browser.');
   }
@@ -794,7 +794,9 @@
   }
 
   /* What the imprint shows: a picture you are deciding on, else the latest kept picture, else petals. */
-  const artOf = d => ({ ...d, picStyle: picDrafts.get(d.id)?.style || '' });
+  const artOf = d => ({ ...d, picStyle: picDrafts.get(d.id)?.style || '', picUrl: picDrafts.get(d.id)?.url || '' });
+  /* Whether the picture in the circle was made by the AI image service (a draft from it, or the latest kept one). */
+  const realPic = d => { const dr = picDrafts.get(d.id); return dr ? !!dr.url : d.pictures.at(-1)?.isDemo === false; };
   function detail() {
     const d = D.byId(curId), { i, older, newer } = D.neighbours(curId), n = D.dreams.length, busy = painting.has(d.id), draft = !busy && picDrafts.get(d.id);
     /* Tabs only for what this dream has: the gathered text you confirmed, your first words, the transcript. */
@@ -810,7 +812,7 @@
         <div class="d-meta"><span class="date">${long(d.date)}</span><div class="ttl"><h1 class="d-title" id="dtitle" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Title — tap to edit" data-ph="${I18n.t('Untitled')}" translate="no">${esc(d.title)}</h1><span class="edit-hint" data-a="focusTitle" aria-hidden="true">${ICON.pencil}</span></div><small>${D.words(d.original)} words</small></div>
       </div>
       <p class="dstatus" id="dstatus" role="status">${busy ? 'Painting your dream…' : ''}</p>
-      ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>Not kept yet. Demo — the same sample scene, styled by rule.</p>
+      ${draft ? `<div class="pdraft" role="group" aria-label="New picture, not kept yet"><p><b>New picture · ${draft.style}</b>${draft.url ? 'Not kept yet. Made by an AI image service (OpenAI) from your scene.' : 'Not kept yet. Demo — the same sample scene, styled by rule.'}</p>
         <div class="row"><button class="pill" data-a="keepPic">Keep this picture</button><button class="tlink" data-a="picture">Try another</button><button class="tlink" data-a="dropPic">Let it go</button></div></div>` : ''}
       ${d.unfinished ? `<p class="unfin">Not finished — your words were saved before gathering. <button data-a="resumeHeld:${d.id}">Continue</button></p>` : ''}
       <section class="paper">
@@ -827,7 +829,7 @@
       ${d.cards.length ? `<section class="reflections" id="reflections"><h2>Reflections</h2>${d.cards.map(c => `
         <button class="rmini" data-a="viewCard:${c.id}" style="--gc:${(GUIDES[c.guide] || GUIDES.Freud).c}"><small>${c.guide} · ${short(c.date)}</small><b${c.fields.title ? ' translate="no"' : ''}>${esc(c.fields.title || 'Reflection')}</b><span translate="no">${esc(c.fields.reading)}</span></button>`).join('')}</section>` : ''}
       <nav class="pager"><button data-a="nav:${older ? older.id : ''}" ${older ? '' : 'disabled'} aria-label="Older dream">‹</button><span></span><button data-a="nav:${newer ? newer.id : ''}" ${newer ? '' : 'disabled'} aria-label="Newer dream">›</button></nav>
-      <p class="caption">${draft || d.picture ? 'Demo picture — the same sample scene for every dream, styled by rule.' : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
+      <p class="caption">${draft || d.picture ? (realPic(d) ? 'AI picture, made from your scene. The petal badge is this dream’s imprint.' : 'Demo picture — the same sample scene for every dream, styled by rule.') : 'Petals drawn by rule from this dream’s tags — not an interpretation.'}</p>`;
   }
 
 
@@ -1017,6 +1019,13 @@
   /* Live (?ai=live) asks the server's guides; otherwise the stand-in below answers in the same shape. */
   const GAI = GuideAI.create({ live: () => BAI.live, fetcher: BAI.fetch, fail: P.get('fail') || '', wait: D.reduced ? 300 : 1100 });
   const dreamText = d => (d.body || d.original || '').trim();
+  /* The dream as the chat shows it, cut into sentences exactly as written (joined back they give the same text),
+     so one can be tapped and quoted. Chinese and English both split on their own full stops. */
+  const roomText = d => d.body || d.original || '';
+  function sentencesOf(text) {
+    if (window.Intl?.Segmenter) return [...new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)].map(s => s.segment);
+    return text.match(/[^.!?。！？\n]+[.!?。！？]*\s*|\n+/g) || [text];
+  }
   /* What went wrong, in words; codes that need a server change share one line. */
   const SETUP = 'The AI guide isn’t set up on this server yet.';
   const CHAT_ERR = { TIMEOUT: 'The guide took too long to answer.', RATE_LIMITED: 'The guide is busy. Wait a moment, then try again.',
@@ -1026,7 +1035,7 @@
   const chatError = code => CHAT_ERR[code] || 'The guide didn’t answer.';
   /* Leaving the dream or starting over stops anything still on its way. */
   function dropChat() { chat?.ctrl?.abort(); cardDraft?.ctrl?.abort(); chat = null; cardDraft = null; }
-  const newChat = (dreamId, guide) => ({ dreamId, guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[guide].opener) }], typing: '' });
+  const newChat = (dreamId, guide) => ({ dreamId, guide, msgs: [{ who: 'guide', text: I18n.t(GUIDES[guide].opener) }], typing: '', quote: '', open: true });
   /* Answers that got a reply (a failed or waiting one does not count yet). */
   const answered = c => c.msgs.filter(m => m.who === 'you' && !m.failed).length - (c.waiting ? 1 : 0);
 
@@ -1039,9 +1048,11 @@
     for (const t of [text, dreamText]) { const h = D.themeHits(t); const k = Object.keys(h)[0]; if (k) return h[k][0]; }
     return shortBit(text).split(' ').slice(-2).join(' ');
   }
-  function demoReply(c, said) {
+  function demoReply(c, said, quote = '') {
     const g = GUIDES[c.guide], d = D.byId(c.dreamId), n = c.msgs.filter(m => m.who === 'guide').length - 1;
-    return I18n.t(g.asks[n % g.asks.length]).replace('{f}', shortBit(said)).replace('{i}', imageWord(said, d.body || d.original));
+    /* Only a quote: the demo picks up an image from it rather than half a sentence. */
+    const img = imageWord(quote || said, d.body || d.original);
+    return I18n.t(g.asks[n % g.asks.length]).replace('{f}', said ? shortBit(said) : img).replace('{i}', img);
   }
 
   function guides() {
@@ -1057,16 +1068,24 @@
 
   function room() {
     const c = chat, g = GUIDES[c.guide], d = D.byId(c.dreamId), replies = answered(c), full = replies >= CHAT_LIMIT && !c.failed;
+    const canQuote = !c.waiting && !c.failed && !full, used = new Set(c.msgs.filter(m => m.who === 'you' && m.quote).map(m => m.quote));
+    /* Each sentence is a button; the spaces between them stay plain text so the dream reads as it was written. */
+    const sents = sentencesOf(roomText(d)).map((s, i) => {
+      const t = s.trim(); if (!t) return esc(s);
+      const lead = s.match(/^\s*/)[0], tail = s.slice(lead.length + t.length);
+      return `${esc(lead)}<button class="sent${used.has(t) ? ' used' : ''}${c.flash === t ? ' flash' : ''}" data-a="quote:${i}" aria-pressed="${c.quote === t}" ${canQuote ? '' : 'disabled'}>${esc(t)}</button>${esc(tail)}`;
+    }).join('');
     return `
       <header class="top"><button data-a="back:guides">‹ Guides</button><span>${c.guide}</span><button data-a="restart">Start again</button></header>
       <div class="stage room-stage" id="stage" style="--gc:${g.c}"></div>
       <p class="r-intro">${g.intro} <span>${GAI.live ? 'AI replies through this app’s server · cleared when you leave the dream.' : 'Demo · stays on this page and is cleared when you leave the dream.'}</span></p>
-      <details class="r-dream"><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary><p translate="no">${esc(d.body || d.original)}</p></details>
-      <div class="msgs" id="msgs" aria-live="polite">${c.msgs.map(m => `<div class="msg ${m.who}${m.failed ? ' failed' : ''}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}<p translate="no">${esc(m.text)}</p>${m.failed ? '<small class="unsent">Not sent</small>' : ''}</div>`).join('')}
+      <details class="r-dream" style="--gc:${g.c}" ${c.open ? 'open' : ''}><summary>${esc(d.title || I18n.t('This dream'))} · ${short(d.date)}</summary>${canQuote ? '<p class="r-hint">Tap a sentence to answer about it.</p>' : ''}<p class="r-sents" translate="no">${sents}</p></details>
+      <div class="msgs" id="msgs" aria-live="polite" style="--gc:${g.c}">${c.msgs.map((m, i) => `<div class="msg ${m.who}${m.failed ? ' failed' : ''}">${m.who === 'guide' ? `<small>${c.guide}</small>` : ''}${m.quote ? `<button class="mq" data-a="seeQuote:${i}" translate="no">“${esc(m.quote)}”</button>` : ''}${m.text ? `<p translate="no">${esc(m.text)}</p>` : ''}${m.failed ? '<small class="unsent">Not sent</small>' : ''}</div>`).join('')}
         ${c.waiting ? `<div class="msg guide wait"><small>${c.guide}</small><p>Waiting for a reply…</p></div>` : ''}</div>
       ${c.failed ? `<div class="chaterr" role="alert"><p>${esc(I18n.t(chatError(c.failed.code)))}</p><div class="row">${c.failed.retry ? '<button class="pill" data-a="retryReply">Try again</button>' : ''}<button class="${c.failed.retry ? 'tlink' : 'pill'}" data-a="editFailed">Edit your answer</button></div></div>`
         : full ? `<p class="note">${esc(I18n.t(chatError('CHAT_LIMIT')))}</p>` : `
       ${c.note ? `<p class="note" role="alert">${esc(I18n.t(c.note))}</p>` : ''}
+      ${c.quote ? `<div class="qchip" style="--gc:${g.c}"><span translate="no">“${esc(c.quote)}”</span><button class="x" data-a="unquote" aria-label="Remove quote">×</button></div>` : ''}
       <div class="say"><textarea id="say" rows="2" placeholder="Answer in your own words" aria-label="Your answer" ${c.waiting ? 'disabled' : ''}>${esc(c.typing || '')}</textarea>
         ${c.waiting ? `<button class="tlink" data-a="cancelReply">Cancel</button>` : `<button class="pill" data-a="send">Send</button>`}</div>`}
       ${replies > 0 ? `<div class="row"><button class="pill big" data-a="makeCard" ${c.waiting ? 'disabled' : ''}>Make a reflection card</button></div>` : ''}`;
@@ -1146,11 +1165,11 @@
   }
   /* The stand-in's card: your own words and the dream's, placed by rule; the reading is left for you. */
   function rulesCard(c, d) {
-    const yours = c.msgs.filter(m => m.who === 'you' && !m.failed).map(m => m.text.trim());
+    const mine = c.msgs.filter(m => m.who === 'you' && !m.failed), yours = mine.map(m => m.text.trim()).filter(Boolean), quoted = mine.find(m => m.quote)?.quote;
     const asked = c.msgs.filter(m => m.who === 'guide').map(m => m.text), text = d.body || d.original;
     /* Detail: the dream's own sentence that holds the image you talked about. */
     const img = imageWord(yours[0] || '', text).toLowerCase(), sentences = D.tidy(text).sentences;
-    const detail = sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
+    const detail = quoted || sentences.find(x => x.toLowerCase().includes(img)) || sentences[0] || '';
     return { title: d.title || '', detail: detail.slice(0, 400), association: yours.join(' ').slice(0, 400), reading: '', basis: '',
       question: (asked[asked.length - 1] || '').slice(0, 400), fortune: I18n.t(FORTUNES[D.hash(D.today + c.guide) % FORTUNES.length]) };
   }
@@ -1163,18 +1182,20 @@
     toast('Kept with this dream'); document.getElementById('reflections')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
   }
   function sendReply() {
-    const c = chat, box = document.getElementById('say'), raw = box?.value || '', text = raw.trim(); if (!c || !text || c.waiting || c.failed) return;
+    const c = chat, box = document.getElementById('say'), raw = box?.value || '', text = raw.trim(), quote = c?.quote || '';
+    /* A tapped sentence alone is an answer too: "this one". */
+    if (!c || (!text && !quote) || c.waiting || c.failed) return;
     /* Too long never leaves the page: the words stay in the box to shorten. */
-    if (text.length > GuideAI.MAX_MESSAGE) { c.typing = raw; c.note = chatError('INPUT_TOO_LONG'); renderRoom(true); return; }
-    c.msgs.push({ who: 'you', text }); c.typing = ''; c.note = '';
-    ask(c, text);
+    if (GuideAI.said({ text, quote }).length > GuideAI.MAX_MESSAGE) { c.typing = raw; c.note = chatError('INPUT_TOO_LONG'); renderRoom(true); return; }
+    c.msgs.push({ who: 'you', text, quote }); c.typing = ''; c.quote = ''; c.note = '';
+    ask(c, text, quote);
   }
   /* Sends the last answer and waits. Only a reply that arrives adds anything; a failed answer stays, marked, to retry or edit. */
-  async function ask(c, text) {
+  async function ask(c, text, quote = '') {
     const ctrl = c.ctrl = new AbortController();
     c.waiting = true; field.kick = .8; renderRoom();
     try {
-      const reply = await GAI.reply({ guide: c.guide, dream: dreamText(D.byId(c.dreamId)), msgs: c.msgs, signal: ctrl.signal, standIn: () => demoReply(c, text) });
+      const reply = await GAI.reply({ guide: c.guide, dream: dreamText(D.byId(c.dreamId)), msgs: c.msgs, signal: ctrl.signal, standIn: () => demoReply(c, text, quote) });
       if (chat !== c || c.ctrl !== ctrl) return;
       c.msgs.push({ who: 'guide', text: reply, demo: !GAI.live }); field.kick = 1;
     } catch (e) {
@@ -1203,6 +1224,7 @@
     if (view === 'record') { growPetals(S.draft.text, true); requestAnimationFrame(centreOnStage); }
     if (view === 'record' && rec === 'recording') liveTranscript();
     if (view === 'detail') bindSwipe();
+    if (view === 'room') document.querySelector('.r-dream')?.addEventListener('toggle', e => { if (chat) chat.open = e.target.open; });
     if (view === 'edit') edDirty();
   }
   /* On the record page the light fills the screen; keep its heart on the petals. */
@@ -1292,7 +1314,7 @@
     const from = document.getElementById('dimp').getBoundingClientRect();
     const z = document.createElement('div');
     z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.picture || picDrafts.has(d.id) ? 'Picture' : 'Imprint');
-    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? 'Not kept yet — demo picture, styled by rule.' : d.picture ? 'Demo picture — the same sample scene for every dream.' : 'Petals drawn by rule from this dream’s tags.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
+    z.innerHTML = `<figure>${I.art(artOf(d), 'zbig')}<figcaption><b${d.title ? ' translate="no"' : ''}>${esc(d.title || 'Untitled')}</b><span>${picDrafts.has(d.id) ? (realPic(d) ? 'Not kept yet — AI picture, made from your scene.' : 'Not kept yet — demo picture, styled by rule.') : d.picture ? (realPic(d) ? 'AI picture, made from your scene.' : 'Demo picture — the same sample scene for every dream.') : 'Petals drawn by rule from this dream’s tags.'}</span></figcaption></figure><button class="zx" aria-label="Close">Tap anywhere to close</button>`;
     document.body.append(z);
     const art = z.querySelector('svg'), to = art.getBoundingClientRect();
     const fromT = `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px,${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width})`;
@@ -1421,16 +1443,49 @@
 
   /* The picture develops in place, inside the imprint. It finishes even if you look elsewhere. */
   /* When it has developed, you decide: keep it, try another, or let it go. Only Keep writes anything. */
+  /* With real AI on, the scene and style go to the image service through this app's server, and the
+     picture that comes back develops in the circle. Otherwise the sample scene is styled by rule. */
+  const PIC_ERR = {
+    ACCESS_REQUIRED: 'The access code was not accepted. Check it in Settings → Real AI.',
+    RATE_LIMITED: 'Too many pictures just now. Try again in a few minutes.',
+    REFUSED: 'The image service declined this scene. Try describing it another way.',
+    TIMEOUT: 'The picture took too long. Try again.',
+    OFFLINE: 'No connection. Try again when you are online.',
+    SERVER: 'Pictures aren’t available on this server right now.',
+    UNAVAILABLE: 'The picture could not be made. Try again.'
+  };
+  async function fetchPicture(scene, style) {
+    let r;
+    try {
+      r = await BAI.fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description: scene, style }) });
+    } catch { throw Object.assign(new Error('OFFLINE'), { code: 'OFFLINE' }); }
+    if (!r.ok) {
+      let code = ''; try { const j = await r.json(); code = j.error?.code || j.error || ''; } catch { /* not JSON */ }
+      if (['MISSING_CONFIG', 'AUTH_FAILED', 'MODEL_UNAVAILABLE', 'BILLING_REQUIRED', 'CONFIG_INVALID', 'BAD_ORIGIN'].includes(code)) code = 'SERVER';
+      throw Object.assign(new Error(code || 'UNAVAILABLE'), { code: PIC_ERR[code] ? code : r.status === 401 ? 'ACCESS_REQUIRED' : 'UNAVAILABLE' });
+    }
+    const blob = await r.blob();
+    if (!blob.size || !/^image\//.test(blob.type)) throw Object.assign(new Error('UNAVAILABLE'), { code: 'UNAVAILABLE' });
+    return blob;
+  }
   function paint(id) {
     const d = D.byId(id); if (!d || painting.has(id)) return;
-    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim();
+    const style = pstyle, scene = (sheetEl.querySelector('.scene')?.value || '').trim() || d.body.slice(0, 1200);
+    const real = BAI.live;
+    let got = {};
+    const until = real ? fetchPicture(scene, style).then(blob => { got = { blob, url: URL.createObjectURL(blob) }; return got.url; }) : null;
     picDrafts.delete(id); painting.add(id); closeSheet(); render();
-    const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = t; };
+    const say = t => { const s = document.getElementById('dstatus'); if (s && view === 'detail' && curId === id) s.textContent = I18n.t(t); };
     I.develop(document.getElementById('dimp'), d, {
-      style,
-      phase: p => say(p === 'dev' ? 'Developing…' : 'Painting your dream…'),
+      style, until,
+      phase: p => say(p === 'dev' ? 'Developing…' : real ? 'Painting your dream — this can take a minute…' : 'Painting your dream…'),
+      fail: e => {
+        painting.delete(id);
+        if (view === 'detail' && curId === id) render();
+        toast([PIC_ERR[e.code] || PIC_ERR.UNAVAILABLE, 'Nothing was kept.']);
+      },
       done: () => {
-        painting.delete(id); picDrafts.set(id, { style, scene });
+        painting.delete(id); picDrafts.set(id, { style, scene, ...got });
         if (view === 'detail' && curId === id) { render(); document.querySelector('[data-a="keepPic"]')?.focus({ preventScroll: true }); }
         else toast('Your picture is ready — open the dream to keep it');
       }
@@ -1440,7 +1495,8 @@
     const id = curId, d = D.byId(id), p = picDrafts.get(id); if (!d || !p) return;
     const b = document.querySelector('[data-a="keepPic"]'); if (b) { b.disabled = true; b.textContent = 'Keeping…'; }
     try {
-      await BStore.addPicture(id, I.picture(d, 'big', p.style), p.style, p.scene);
+      if (p.blob) await BStore.addPhoto(id, p.blob, p.style, p.scene);
+      else await BStore.addPicture(id, I.picture(d, 'big', p.style), p.style, p.scene);
       picDrafts.delete(id); if (view === 'detail' && curId === id) render(); toast('Picture kept with this dream');
     } catch (e) {
       /* Not written: the picture stays on offer. */
@@ -1493,15 +1549,15 @@
   function openSheet(kind, extra) {
     const d = curId && D.byId(curId); let body = '';
     if (kind === 'paint') body = `<h3>${picDrafts.has(d.id) ? 'Try another picture' : 'Make a picture'}</h3>
-      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 240))}</textarea>
+      <span class="lbl">Scene</span><textarea class="scene" aria-label="Scene description">${esc((picDrafts.get(d.id)?.scene || d.body).slice(0, 1200))}</textarea>
       <span class="lbl">Style</span><div class="seg">${STYLES.map(s => `<button aria-pressed="${pstyle === s}" data-a="pstyle:${s}">${s}</button>`).join('')}</div>
       <div class="row"><button class="pill big" data-a="paint">Paint it</button></div>
       ${picDrafts.has(d.id) ? '<p class="note">This replaces the picture you have not kept yet.</p>' : ''}
-      <p class="note">Demo: a sample scene, the same for every dream, styled by rule.</p>`;
+      <p class="note">${BAI.live ? 'Paint it sends this scene and the style to an AI image service (OpenAI) through this app’s server. It can take a minute.' : 'Demo: a sample scene, the same for every dream, styled by rule.'}</p>`;
     if (kind === 'pic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Picture</h3><div class="art"><img class="big" src="${BStore.pictureUrl(p.id)}" alt="${p.style} picture of this dream"></div>
       <p><b>${p.style}</b> · ${I18n.t(p.from < d.versions.length ? 'made from version {n} (the text has changed since)' : 'made from version {n}', { n: p.from })} · ${I18n.t('kept {when}', { when: stamp(p.at) })}</p>
       ${p.scene ? `<span class="lbl">Scene</span><p class="pscene" translate="no">${esc(p.scene)}</p>` : ''}
-      <p class="note">Demo picture — the same sample scene for every dream, styled by rule.</p>
+      <p class="note">${p.isDemo === false ? 'Made by an AI image service (OpenAI) from the scene above.' : 'Demo picture — the same sample scene for every dream, styled by rule.'}</p>
       <div class="list"><button class="pill light" data-a="shared">Save to photos</button><button class="tlink" data-a="delPic:${p.id}">Remove this picture</button></div>`; }
     if (kind === 'delPic' && d) { const p = d.pictures.find(x => x.id === extra); if (p) body = `<h3>Remove this picture?</h3>
       <p>${sentences(I18n.t('The {style} picture is removed from this dream in this browser. It cannot be undone.', { style: I18n.t(p.style) }), I18n.t('Your dream, its versions and cards stay as they are; a copy you posted to Circle stays in Circle.'))}</p>
@@ -1527,10 +1583,10 @@
       <p class="note">Only the app’s own words change. Your dreams, titles, cards, conversations and posts stay as you wrote them.</p>`;
     /* Real AI: a code from the app's owner turns it on in this browser; the server checks it without any AI call. */
     if (kind === 'ai') body = BAI.hasCode() ? `<h3>Real AI</h3>
-      <p>Real AI is on in this browser. The guides, reflection cards and tidy-up use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
+      <p>Real AI is on in this browser. The guides, reflection cards, tidy-up and pictures use AI (OpenAI) through this app’s server. Text is sent only when you use them.</p>
       <div class="list"><button class="pill light" data-a="aiOff">Turn off real AI</button></div>`
       : BAI.live ? `<h3>Real AI</h3><p>Real AI is on for this visit (?ai=live).</p>` : `<h3>Real AI</h3>
-      <p>Without a code, the guides, reflection cards and tidy-up use a stand-in in this browser, and nothing is sent.</p>
+      <p>Without a code, the guides, reflection cards, tidy-up and pictures use a stand-in in this browser, and nothing is sent.</p>
       <span class="lbl">Access code</span><input class="datepick" id="aiCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Access code">
       <div class="row"><button class="pill big" data-a="aiOn" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Checking…' : 'Turn on'}</button></div>
       ${aiNote ? `<p class="note" role="alert">${esc(I18n.t(aiNote))}</p>` : ''}`;
@@ -1545,8 +1601,8 @@
     if (kind === 'privacy') body = `<h3>Privacy</h3>
       <p>Your dreams, pictures, reflection cards and Circle posts are stored only in this browser, on this device. There is no account and no sync.</p>
       <p>${V.kind
-        ? (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')
-        : (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, and the dream with your answers when you talk with a guide or make a card. Nothing else is sent. Voice and pictures are simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')}</p>
+        ? (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Circle is local too; nobody else sees your posts.' : 'This app’s server receives nothing: tidy-up, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')
+        : (BAI.live ? 'Text goes to OpenAI through this app’s server only when you ask: your note when you tap Gather it, the dream with your answers when you talk with a guide or make a card, and the scene when you paint a picture. Nothing else is sent. Voice is simulated here. Circle is local too; nobody else sees your posts.' : 'Nothing is sent anywhere: tidy-up, voice, pictures and the guides are simulated here. Circle is local too; nobody else sees your posts.')}</p>
       ${V.kind ? `<p>${V.kind === 'native' ? 'Voice: when you speak, Apple’s speech recognition turns it into text, on this iPhone when it can. The audio is never recorded or kept.' : 'Voice: when you speak, your browser turns it into text and may send the audio to its speech service (Google in Chrome, Apple in Safari). Dreamstragm never records or keeps the audio.'}</p>` : ''}
       <p class="note">Clearing this browser’s data removes them. Download a backup if you want to keep them.</p>`;
     if (kind === 'history' && d) {
@@ -1751,9 +1807,22 @@
         field.clearThreads(); field.addThread(GUIDES[v].c); go('room'); break;
       }
       case 'send': sendReply(); break;
-      case 'cancelReply': if (chat?.waiting) { chat.ctrl?.abort(); chat.ctrl = null; chat.waiting = false; const last = chat.msgs.pop(); chat.typing = last?.text || ''; renderRoom(true); } break;
-      case 'retryReply': if (chat?.failed) { const last = chat.msgs[chat.msgs.length - 1]; chat.failed = null; last.failed = false; ask(chat, last.text); } break;
-      case 'editFailed': if (chat?.failed) { const last = chat.msgs.pop(); chat.failed = null; chat.typing = last?.text || ''; renderRoom(true); } break;
+      case 'cancelReply': if (chat?.waiting) { chat.ctrl?.abort(); chat.ctrl = null; chat.waiting = false; const last = chat.msgs.pop(); chat.typing = last?.text || ''; chat.quote = last?.quote || ''; renderRoom(true); } break;
+      case 'retryReply': if (chat?.failed) { const last = chat.msgs[chat.msgs.length - 1]; chat.failed = null; last.failed = false; ask(chat, last.text, last.quote); } break;
+      case 'editFailed': if (chat?.failed) { const last = chat.msgs.pop(); chat.failed = null; chat.typing = last?.text || ''; chat.quote = last?.quote || ''; renderRoom(true); } break;
+      /* Quoting: tap a sentence to put it above your answer (tap it again to take it back); words already typed stay. */
+      case 'quote': if (chat && !chat.waiting && !chat.failed) {
+        const t = (sentencesOf(roomText(D.byId(chat.dreamId)))[Number(v)] || '').trim(); if (!t) break;
+        chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.quote = chat.quote === t ? '' : t; chat.flash = ''; renderRoom(true);
+      } break;
+      case 'unquote': if (chat) { chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.quote = ''; renderRoom(true); } break;
+      /* A quote in the chat leads back to its place in the dream. */
+      case 'seeQuote': if (chat) {
+        const q = chat.msgs[Number(v)]?.quote; if (!q) break;
+        chat.typing = document.getElementById('say')?.value ?? chat.typing; chat.open = true; chat.flash = q; render();
+        document.querySelector('.r-dream .sent.flash')?.scrollIntoView({ block: 'center', behavior: D.reduced ? 'auto' : 'smooth' });
+        const c = chat; setTimeout(() => { if (c.flash === q) c.flash = ''; }, 1600);
+      } break;
       case 'restart': if (chat && chat.msgs.length > 1) openSheet('restart'); break;
       case 'restartYes': { closeSheet(); const { dreamId, guide } = chat; dropChat(); chat = newChat(dreamId, guide); renderRoom(); break; }
       case 'makeCard': startCard(); break;

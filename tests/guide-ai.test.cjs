@@ -128,3 +128,27 @@ test('回复和卡片的语言都跟随用户最近一条回答，提示里不�
     assert.match(sent[i + 2].instructions, /Reply in Simplified Chinese/);
   }
 });
+
+test('三位向导都要求细节归属不变；卡片的“细节”只写一句，结尾问题不能重复对话里问过的', async () => {
+  const sent = [];
+  const reply = createReply({env: {OPENAI_API_KEY: 'synthetic-test-key-not-a-real-credential', OPENAI_MODEL: 'test-model'},
+    makeClient: () => ({responses: {create: async request => { sent.push(request); return {status: 'completed', output: [], output_text: request.text ? JSON.stringify(card) : 'Ok?'}; }}})});
+  const history = [{role: 'user', content: 'The wet sand felt calm.'}];
+  for (const guide of ['Freud', 'Jung', 'Folklore']) {
+    await reply({dream: 'I was in a library.', history}, guide, false);
+    await reply({dream: 'I was in a library.', history: [...history, {role: 'assistant', content: 'What does calm bring to mind?'}]}, guide, true);
+  }
+  for (const request of sent) assert.match(request.instructions, /Keep each dream detail attached to what the dreamer attached it to/);
+  for (const request of sent.filter(r => r.text)) {
+    assert.match(request.instructions, /detail: Name the central dream image[^\n]*in one sentence/);
+    assert.match(request.instructions, /do not repeat or lightly reword a question the guide already asked/);
+  }
+});
+
+test('引用梦里的一句话：原样放在引号里，排在自己的话前面；只引用不写字也算一次回答', () => {
+  const opener = {who: 'guide', text: 'Which moment stayed with you?'};
+  assert.deepEqual(GuideAI.history([opener, {who: 'you', text: ' It felt calm. ', quote: 'The door turned into water.'}]),
+    [{role: 'user', content: '“The door turned into water.”\nIt felt calm.'}]);
+  assert.deepEqual(GuideAI.history([opener, {who: 'you', text: '', quote: '门变成了水。'}]), [{role: 'user', content: '“门变成了水。”'}]);
+  assert.equal(GuideAI.said({text: 'Only words'}), 'Only words');
+});
