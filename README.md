@@ -2,6 +2,20 @@
 
 English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScript with IndexedDB. A small Node server calls the OpenAI Responses API for tidy-up and the Images API for illustrations; there is no frontend framework.
 
+## For reviewers: try it on your phone (5 minutes)
+
+1. Open **https://dreamstragm.onrender.com** on an iPhone (Safari) or Android phone (Chrome). If the site has been idle, the first load can take up to a minute while the server wakes up.
+2. Add it to the home screen: Share → **Add to Home Screen** (iPhone) or ⋮ → **Add to Home screen** (Android). It then opens full screen, like an app, and works offline after the first visit.
+3. Without a code, everything works with a stand-in: tidy-up, guides, reflection cards and pictures answer in the same shape, and nothing is sent. To try the real AI, ask me for an access code and enter it in **Settings → Real AI**.
+4. A short path through the app:
+   - **Speak** or **Write** a dream, then keep it. It gets its own petal imprint.
+   - Open it from **Archive** and tap **Interpret**: choose a guide, then tap a sentence of the dream to answer about it. End with a reflection card.
+   - Tap **Make a picture** on the same dream (Watercolour, Ink or Collage). A picture is only saved when you choose **Keep this picture**.
+   - **Patterns** shows counts only; **Circle** is local to the phone and its other posts are samples.
+5. Settings → **Language** switches between English and 简体中文. Your own dream text is never translated.
+
+Dreams are stored only on the phone (IndexedDB). The design story, with screenshots, is in [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
+
 ## Which version is which
 
 - `/` — **the formal app**: Direction B “Afterglow”. Its source is in `explore/b/` (shared data layer in `explore/shared/`). Dreams are kept in this browser’s IndexedDB `dreamstragm-b-preview`. Speak uses real speech recognition where there is one (see Voice input). Add `?ai=live` to use AI through the server for the tidy-up, the guide conversations, the reflection cards and pictures (each reply, card or picture is one billed OpenAI call; the server needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env`). Without it a stand-in answers in the same shape and nothing is sent; `?fail=CODE` (or `?fail=card:CODE` for the card only, `?fail=1` for one failure) shows the error states.
@@ -12,7 +26,7 @@ English, mobile-first dream journal prototype. Uses native HTML, CSS and JavaScr
 
 ## Local preview
 
-Use Node 24+: run `pnpm install --frozen-lockfile`, then `pnpm start` and open http://localhost:5174/ . Stop the old Python preview first. The Node service serves an explicit frontend whitelist and the tidy-up, illustration and dream chat endpoints on this computer only. Environment files, server code and Git metadata are not served. No production deployment has been made.
+Use Node 24+: run `pnpm install --frozen-lockfile`, then `pnpm start` and open http://localhost:5174/ . Stop the old Python preview first. The Node service serves an explicit frontend whitelist and the tidy-up, illustration and dream chat endpoints on this computer only. Environment files, server code and Git metadata are not served. The public deployment is described under "For reviewers" above.
 
 ## What works now
 
